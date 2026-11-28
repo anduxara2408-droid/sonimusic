@@ -9,7 +9,8 @@ import {
   UserIcon,
   LogOutIcon,
   PlusCircleIcon,
-  ShieldCheck
+  ShieldCheck,
+  Building2
 } from 'lucide-react';
 
 const AdminLayout = ({ children }) => {
@@ -24,6 +25,7 @@ const AdminLayout = ({ children }) => {
   const navItems = [
     { to: '/admin', icon: LayoutDashboardIcon, label: 'Tableau de bord' },
     { to: '/admin/releases', icon: ShieldCheck, label: 'Sorties à vérifier' },
+    { to: '/admin/labels', icon: Building2, label: 'Labels et devises' },
     { to: '/admin/add-song', icon: PlusCircleIcon, label: 'Ajouter une musique' },
     { to: '/admin/songs', icon: MusicIcon, label: 'Musiques' },
     { to: '/admin/artists', icon: UsersIcon, label: 'Artistes' },

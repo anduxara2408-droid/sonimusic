@@ -49,7 +49,7 @@ export const AdminReleases = () => {
               <img src={r.coverUrl} alt="" className="h-16 w-16 flex-shrink-0 rounded-xl bg-white/5 object-cover" loading="lazy" />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold text-white">{r.title}</p>
-                <p className="truncate text-sm text-gray-400">{r.artistName} · {r.kind} · {r.tracks} titre{r.tracks > 1 ? 's' : ''} · {r.mode === 'SALE' ? `${r.price} FCFA` : 'Gratuit'}</p>
+                <p className="truncate text-sm text-gray-400">{r.artistName} · {r.kind} · {r.tracks} titre{r.tracks > 1 ? 's' : ''} · {r.mode === 'SALE' ? `${r.price} MRU` : 'Gratuit'}</p>
                 <p className="text-xs text-gray-500">{r.ref} · {fmtDate(r.createdAt)}</p>
                 {status === 'PENDING_REVIEW' && r.reviewReasons?.length > 0 && <p className="mt-1 truncate text-xs text-amber-300">{r.reviewReasons.join(' · ')}</p>}
               </div>
@@ -117,7 +117,7 @@ export const AdminReleaseDetail = () => {
       <div className="mt-4 flex flex-col gap-6 lg:flex-row">
         <img src={r.coverUrl} alt="Pochette" className="h-56 w-56 flex-shrink-0 rounded-2xl bg-white/5 object-cover" />
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold uppercase tracking-wider text-amber-400">{r.ref} · {r.kind} · {r.mode === 'SALE' ? `À vendre ${r.price} FCFA` : 'Gratuit'} · {r.status}</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-amber-400">{r.ref} · {r.kind} · {r.mode === 'SALE' ? `À vendre ${r.price} MRU` : 'Gratuit'} · {r.status}</p>
           <h1 className="mt-1 text-3xl font-black text-white">{r.title}</h1>
           <p className="text-gray-300">{r.primaryArtist}{r.featuring && ` feat. ${r.featuring}`}</p>
           <p className="mt-1 text-sm text-gray-400">{r.genre} · {r.language} · sortie {r.releaseDate ? new Date(r.releaseDate).toLocaleDateString('fr-FR') : '–'}{r.explicit ? ' · Explicite' : ''}{r.upc ? ` · UPC ${r.upc}` : ''}</p>

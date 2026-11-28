@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Headphones, Mic2, MailCheck } from 'lucide-react';
+import { Building2, Headphones, Mic2, MailCheck } from 'lucide-react';
 import api from '../lib/api';
 import PasswordInput from '../components/PasswordInput';
 import { Alert, AuthShell, Field, inputClass, SubmitButton } from '../components/AuthShell';
@@ -8,6 +8,7 @@ import { Alert, AuthShell, Field, inputClass, SubmitButton } from '../components
 const roles = [
   { id: 'LISTENER', icon: Headphones, title: 'Auditeur', text: 'Écouter, aimer, suivre des artistes' },
   { id: 'ARTIST', icon: Mic2, title: 'Artiste', text: 'Publier ma musique et vendre mes projets' },
+  { id: 'LABEL', icon: Building2, title: 'Label', text: 'Gérer mes artistes et suivre leurs résultats' },
 ];
 
 const strength = (pwd) => {
@@ -40,7 +41,8 @@ const Register = () => {
     setLoading(true);
     try {
       const payload = { ...form, name: form.name.trim(), email: form.email.trim() };
-      if (payload.role !== 'ARTIST') { delete payload.artistName; }
+      if (payload.role === 'LISTENER') { delete payload.artistName; }
+      if (payload.role === 'LABEL' && !payload.country.trim()) { setLoading(false); return setError('Indique le pays du label.'); }
       const { data } = await api.post('/api/auth/register', payload);
       if (data.requiresVerification) {
         setSentTo(payload.email);
@@ -79,13 +81,13 @@ const Register = () => {
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && <Alert>{error}</Alert>}
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
           {roles.map((r) => (
             <button
               key={r.id}
               type="button"
               onClick={() => setForm((f) => ({ ...f, role: r.id }))}
-              className={`rounded-2xl border p-4 text-left transition ${form.role === r.id ? 'border-amber-500 bg-amber-500/10' : 'border-white/10 bg-white/[0.03] hover:border-white/25'}`}
+              className={`rounded-2xl border p-3 text-left transition sm:p-4 ${form.role === r.id ? 'border-amber-500 bg-amber-500/10' : 'border-white/10 bg-white/[0.03] hover:border-white/25'}`}
               aria-pressed={form.role === r.id}
             >
               <r.icon className={`h-6 w-6 ${form.role === r.id ? 'text-amber-400' : 'text-gray-400'}`} />
@@ -103,6 +105,22 @@ const Register = () => {
             <input required maxLength={100} value={form.artistName} onChange={set('artistName')} className={inputClass} placeholder="Ton nom de scène" />
           </Field>
         )}
+        {form.role === 'LABEL' && (
+          <>
+            <Field label="Nom du label" hint="Nom officiel de ta structure, affiché sur ta page publique.">
+              <input required minLength={2} maxLength={100} value={form.artistName} onChange={set('artistName')} className={inputClass} placeholder="Ex. : Sahel Records" />
+            </Field>
+            <div className="rounded-2xl border border-sky-500/20 bg-sky-500/5 p-4 text-xs leading-relaxed text-gray-300">
+              <p className="font-semibold text-sky-300">Conditions pour les labels</p>
+              <ul className="mt-2 list-disc space-y-1 pl-4">
+                <li>Ton label doit être <b>vérifié par l'équipe SONIMUSIC</b> avant de pouvoir inviter des artistes (registre de commerce, NIF ou preuve d'activité à envoyer via le service client).</li>
+                <li>Un artiste rejoint ton label uniquement s'il <b>accepte ton invitation</b>. Il peut le quitter à tout moment.</li>
+                <li>Tu vois les statistiques de tes artistes ; tu ne peux pas modifier leur compte ni leurs titres.</li>
+                <li>Tu peux aussi publier des sorties, soumises aux mêmes vérifications que les artistes.</li>
+              </ul>
+            </div>
+          </>
+        )}
         <Field label="Adresse e-mail">
           <input type="email" required autoComplete="email" value={form.email} onChange={set('email')} className={inputClass} placeholder="toi@exemple.com" />
         </Field>
@@ -116,8 +134,8 @@ const Register = () => {
           )}
           {!form.password && <span className="mt-1 block text-xs text-gray-500">Minimum 8 caractères. Mélange lettres, chiffres et symboles.</span>}
         </Field>
-        <Field label="Pays (facultatif)">
-          <input maxLength={100} value={form.country} onChange={set('country')} className={inputClass} placeholder="Mauritanie, Sénégal, Mali…" />
+        <Field label={form.role === 'LABEL' ? 'Pays du label' : 'Pays (facultatif)'}>
+          <input required={form.role === 'LABEL'} maxLength={100} value={form.country} onChange={set('country')} className={inputClass} placeholder="Mauritanie, Sénégal, Mali…" />
         </Field>
 
         <label className="flex items-start gap-3 text-sm text-gray-300">

@@ -426,7 +426,7 @@ export function registerReleaseRoutes(app, deps) {
       let price = null; let beatSource = null; let beatProducer = ''; let beatLicense = '';
       if (mode === 'SALE') {
         price = Number(b.price);
-        if (!Number.isInteger(price) || price < 200 || price > 1000000) return res.status(400).json({ error: 'Prix invalide (entre 200 et 1 000 000 FCFA).' });
+        if (!Number.isInteger(price) || price < 10 || price > 100000) return res.status(400).json({ error: 'Prix invalide (nombre entier entre 10 et 100 000 MRU).' });
         beatSource = BEAT_SOURCES.includes(b.beatSource) ? b.beatSource : null;
         if (!beatSource) return res.status(400).json({ error: "Indique l'origine de la production (beat)." });
         beatProducer = str(b.beatProducer, 120);
@@ -483,9 +483,7 @@ export function registerReleaseRoutes(app, deps) {
         if (!credits.composer || !credits.producer) return res.status(400).json({ error: `Titre ${i + 1} : indique au moins le compositeur et le producteur.` });
         const dup = audio.checks?.duplicates || [];
         if (dup.some((d) => !d.sameOwner)) reviewReasons.push(`Titre ${i + 1} : correspond à un titre d'un autre compte.`);
-        if (audio.checks?.warnings?.length && mode === 'FREE') {
-          // Les simples avertissements de qualité n'empêchent pas la mise en ligne d'un titre gratuit.
-        }
+        if (audio.checks?.warnings?.length) reviewReasons.push(`Titre ${i + 1} : point(s) à contrôler (${audio.checks.warnings.join(' ; ')}).`);
         tracks.push({
           position: i + 1, title: tTitle, featuring: str(t.featuring, 200), isrc, explicit: t.explicit === true || explicit,
           audio, preview, credits, duration: Math.round(Number(audio.meta?.duration) || 0),
@@ -499,6 +497,16 @@ export function registerReleaseRoutes(app, deps) {
       }
       const noteToTeam = str(b.noteToTeam, 3000);
 
+      // Publication directe réservée aux comptes de confiance : au moins 3 sorties validées,
+      // compte de plus de 14 jours, aucun avertissement reçu. Sinon, vérification par l'équipe.
+      if (req.creator.role !== 'ADMIN') {
+        const trust = (await pool.query(
+          `SELECT (SELECT COUNT(*)::int FROM "Release" WHERE "artistId" = $1 AND status = 'PUBLISHED') AS published,
+                  (SELECT COUNT(*)::int FROM "Strike" WHERE "userId" = $1) AS strikes,
+                  (SELECT "createdAt" < NOW() - INTERVAL '14 days' FROM "User" WHERE id = $1) AS old`, [req.creator.id],
+        )).rows[0];
+        if (trust.published < 3 || trust.strikes > 0 || !trust.old) reviewReasons.push('Compte récent ou en période d’essai : vérification par l’équipe.');
+      }
       const publishNow = mode === 'FREE' && reviewReasons.length === 0;
       const status = publishNow ? 'PUBLISHED' : 'PENDING_REVIEW';
       const songStatus = publishNow ? 'ACCEPTED' : 'PENDING';
@@ -571,7 +579,7 @@ export function registerReleaseRoutes(app, deps) {
         }).catch(() => {});
         sendEmail({
           to: supportEmail, subject: `[À vérifier] ${release.ref} — ${title} (${mode === 'SALE' ? 'vente' : 'gratuit'})`,
-          html: emailLayout('Nouvelle sortie à vérifier', `<p>${who} a soumis « <b>${escapeHtml(title)}</b> » (${kind}, ${mode === 'SALE' ? `à vendre ${price} FCFA` : 'gratuit'}).</p><ul>${reviewReasons.map((r) => `<li>${escapeHtml(r)}</li>`).join('')}</ul><p><a href="${frontendUrl}/admin/releases/${release.id}">Ouvrir dans l'administration</a></p>`),
+          html: emailLayout('Nouvelle sortie à vérifier', `<p>${who} a soumis « <b>${escapeHtml(title)}</b> » (${kind}, ${mode === 'SALE' ? `à vendre ${price} MRU` : 'gratuit'}).</p><ul>${reviewReasons.map((r) => `<li>${escapeHtml(r)}</li>`).join('')}</ul><p><a href="${frontendUrl}/admin/releases/${release.id}">Ouvrir dans l'administration</a></p>`),
         }).catch(() => {});
       }
 

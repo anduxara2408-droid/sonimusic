@@ -46,6 +46,12 @@ import Contact from './pages/Contact';
 import UserProfile from './pages/UserProfile';
 import EditProfile from './pages/EditProfile';
 
+import ReleasePage from './pages/store/ReleasePage';
+import Store from './pages/store/Store';
+import LabelDashboard from './pages/label/LabelDashboard';
+import LabelPage from './pages/label/LabelPage';
+import AdminLabels from './pages/admin/AdminLabels';
+
 const PrivateRoute = ({ children }) => {
   const { isAuthenticated, loading } = useAuth();
   
@@ -115,6 +121,10 @@ function App() {
             <Route path="/artists" element={<Layout><Artists /></Layout>} />
             <Route path="/contact" element={<Layout><Contact /></Layout>} />
             <Route path="/user/:id" element={<Layout><UserProfile /></Layout>} />
+            <Route path="/boutique" element={<Layout><Store /></Layout>} />
+            <Route path="/release/:id" element={<Layout><ReleasePage /></Layout>} />
+            <Route path="/label/:id" element={<Layout><LabelPage /></Layout>} />
+            <Route path="/label-dashboard" element={<PrivateRoute><Layout><LabelDashboard /></Layout></PrivateRoute>} />
             
             <Route path="/dashboard" element={<PrivateRoute><Layout><Dashboard /></Layout></PrivateRoute>} />
             <Route path="/edit-profile" element={<PrivateRoute><Layout><EditProfile /></Layout></PrivateRoute>} />
@@ -127,6 +137,7 @@ function App() {
             <Route path="/artist-dashboard" element={<PrivateRoute><Layout><ArtistDashboard /></Layout></PrivateRoute>} />
             
             <Route path="/admin" element={<AdminRoute><AdminLayout><AdminDashboard /></AdminLayout></AdminRoute>} />
+            <Route path="/admin/labels" element={<AdminRoute><AdminLayout><AdminLabels /></AdminLayout></AdminRoute>} />
             <Route path="/admin/releases" element={<AdminRoute><AdminLayout><AdminReleases /></AdminLayout></AdminRoute>} />
             <Route path="/admin/releases/:id" element={<AdminRoute><AdminLayout><AdminReleaseDetail /></AdminLayout></AdminRoute>} />
             <Route path="/admin/upload" element={<AdminRoute><AdminLayout><AdminUpload /></AdminLayout></AdminRoute>} />

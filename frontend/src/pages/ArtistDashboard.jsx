@@ -20,6 +20,41 @@ const releaseStatus = {
   TAKEN_DOWN: ['Retirée', 'bg-red-500/15 text-red-400'],
 };
 
+// Invitations des labels et label actuel.
+const MyLabel = () => {
+  const [d, setD] = useState(null);
+  const load = () => api.get('/api/me/labels').then(({ data }) => setD(data)).catch(() => setD(null));
+  useEffect(() => { load(); }, []);
+  if (!d || (!d.current && d.invitations.length === 0)) return null;
+  const act = async (id, action) => {
+    if (action === 'leave' && !window.confirm('Quitter ce label ?')) return;
+    try { await api.post(`/api/me/labels/${id}/${action}`); } catch (e) { window.alert(e.response?.data?.error || 'Action impossible'); }
+    load();
+  };
+  return (
+    <section className="mt-8 rounded-2xl border border-sky-500/25 bg-sky-500/5 p-5">
+      <h2 className="font-bold text-white">Label</h2>
+      {d.current && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-gray-300">Tu fais partie du label <Link to={`/label/${d.current.labelId}`} className="font-semibold text-sky-300 hover:underline">{d.current.labelName}</Link>.</p>
+          <button onClick={() => act(d.current.id, 'leave')} className="rounded-full border border-white/15 px-3 py-1.5 text-xs font-semibold text-gray-300 hover:bg-white/5">Quitter le label</button>
+        </div>
+      )}
+      {d.invitations.map((i) => (
+        <div key={i.id} className="mt-3 rounded-xl bg-black/20 p-3">
+          <p className="text-sm text-gray-200"><Link to={`/label/${i.labelId}`} className="font-semibold text-sky-300 hover:underline">{i.labelName}</Link>{i.labelVerified ? ' (vérifié)' : ''} t'invite à rejoindre son label.</p>
+          {i.message && <p className="mt-1 text-xs italic text-gray-400">« {i.message} »</p>}
+          <p className="mt-1 text-xs text-gray-500">Le label pourra voir tes statistiques. Il ne pourra pas modifier ton compte ni tes titres.</p>
+          <div className="mt-2 flex gap-2">
+            <button onClick={() => act(i.id, 'accept')} className="rounded-full bg-amber-500 px-3 py-1.5 text-xs font-bold text-black hover:bg-amber-400">Accepter</button>
+            <button onClick={() => act(i.id, 'decline')} className="rounded-full border border-white/15 px-3 py-1.5 text-xs font-semibold text-gray-300 hover:bg-white/5">Refuser</button>
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+};
+
 const MyReleases = () => {
   const [d, setD] = useState(null);
   useEffect(() => { api.get('/api/releases/mine').then(({ data }) => setD(data)).catch(() => setD({ releases: [], strikes: [] })); }, []);
@@ -45,8 +80,8 @@ const MyReleases = () => {
                 <div key={r.id} className="flex gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
                   <Cover src={r.coverUrl} alt={r.title} className="h-16 w-16 flex-shrink-0 rounded-xl" />
                   <div className="min-w-0">
-                    <p className="truncate font-semibold text-white">{r.title}</p>
-                    <p className="text-xs text-gray-400">{r.kind === 'SINGLE' ? 'Single' : r.kind === 'EP' ? 'EP' : 'Album'} · {r.tracks} titre{r.tracks > 1 ? 's' : ''} · {r.mode === 'SALE' ? `${Number(r.price).toLocaleString('fr-FR')} FCFA` : 'Gratuit'} · {r.ref}</p>
+                    {r.status === 'PUBLISHED' ? <Link to={`/release/${r.id}`} className="block truncate font-semibold text-white hover:text-amber-400">{r.title}</Link> : <p className="truncate font-semibold text-white">{r.title}</p>}
+                    <p className="text-xs text-gray-400">{r.kind === 'SINGLE' ? 'Single' : r.kind === 'EP' ? 'EP' : 'Album'} · {r.tracks} titre{r.tracks > 1 ? 's' : ''} · {r.mode === 'SALE' ? `${Number(r.price).toLocaleString('fr-FR')} MRU` : 'Gratuit'} · {r.ref}</p>
                     <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${cls}`}>{text}</span>
                     {r.rejectionReason && <p className="mt-1 text-xs text-red-300">Motif : {r.rejectionReason}</p>}
                   </div>
@@ -140,6 +175,7 @@ const ArtistDashboard = () => {
         </div>
       </section>
 
+      <MyLabel />
       <MyReleases />
 
       <section className="mt-8">

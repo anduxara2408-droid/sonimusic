@@ -51,6 +51,18 @@ const SongPage = () => {
         </div>
       </section>
 
+      {song.isForSale && (
+        <Link to={song.releaseId ? `/release/${song.releaseId}` : '/boutique'} className="mt-6 flex flex-col gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 transition hover:bg-amber-500/15 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-bold text-amber-300">Titre en vente : tu écoutes un extrait gratuit</p>
+            <p className="text-xs text-gray-300">Achète le titre complet pour l'écouter en entier, le télécharger et soutenir l'artiste.</p>
+          </div>
+          <span className="inline-flex flex-shrink-0 items-center justify-center gap-2 rounded-full bg-amber-500 px-5 py-2.5 text-sm font-extrabold text-black">
+            Acheter{song.price ? ` · ${Number(song.price).toLocaleString('fr-FR')} MRU` : ''}
+          </span>
+        </Link>
+      )}
+
       {stats && (
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
           {[

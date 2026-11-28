@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Home, Rss, Search, Library, Radio, Trophy, Users, Disc3, Heart, ListMusic, Upload,
-  LayoutDashboard, Shield, LogOut, LogIn, UserPlus, Menu, X, Headset, User, Building2,
+  LayoutDashboard, Shield, LogOut, LogIn, UserPlus, Menu, X, Headset, User, Building2, CreditCard,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import PlayerBar from './PlayerBar';
@@ -47,6 +47,7 @@ const Layout = ({ children }) => {
     { to: '/radio', icon: Radio, label: 'Radio 24h/24' },
     { to: '/artists', icon: Users, label: 'Artistes' },
     { to: '/albums', icon: Disc3, label: 'Albums & projets' },
+    { to: '/boutique', icon: CreditCard, label: 'Boutique' },
   ];
   const library = [
     { to: '/library', icon: Library, label: 'Bibliothèque' },
@@ -57,7 +58,10 @@ const Layout = ({ children }) => {
     { to: '/artist-dashboard', icon: LayoutDashboard, label: 'Espace artiste' },
     { to: '/studio/publish', icon: Upload, label: 'Publier un titre' },
   ];
-  const label = [{ to: '/label-dashboard', icon: Building2, label: 'Espace label' }];
+  const label = [
+    { to: '/label-dashboard', icon: Building2, label: 'Espace label' },
+    { to: '/studio/publish', icon: Upload, label: 'Publier une sortie' },
+  ];
   const admin = [{ to: '/admin', icon: Shield, label: 'Administration' }];
   const help = [{ to: '/contact', icon: Headset, label: 'Service client' }];
 
