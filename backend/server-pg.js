@@ -10,6 +10,8 @@ import { registerFeatureRoutes, FEATURES_SCHEMA_SQL } from './features.js';
 import { registerStudioRoutes } from './studio.js';
 import { registerSupportRoutes, SUPPORT_SCHEMA_SQL } from './support.js';
 import { registerReleaseRoutes, RELEASES_SCHEMA_SQL } from './releases.js';
+import { registerLabelRoutes, LABEL_SCHEMA_SQL } from './label.js';
+import { registerProfileRoutes } from './profile.js';
 const { Pool } = pkg;
 
 const app = express();
@@ -61,7 +63,7 @@ const verifyToken = (token) => jwt.verify(token, JWT_SECRET, { algorithms: ['HS2
 // ============================================================
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const ALLOWED_ROLES = ['LISTENER', 'ARTIST'];
+const ALLOWED_ROLES = ['LISTENER', 'ARTIST', 'LABEL'];
 
 const escapeHtml = (value) =>
   String(value ?? '')
@@ -119,19 +121,6 @@ const withArtist = (row) => {
 };
 
 const hashResetToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
-
-const parseLikedBy = (value) => {
-  if (Array.isArray(value)) return value;
-  if (typeof value === 'string') {
-    try {
-      const parsed = JSON.parse(value);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  }
-  return [];
-};
 
 const sendEmail = async ({ to, subject, html }) => {
   if (!resend) {
@@ -330,8 +319,13 @@ app.post('/api/auth/register', registerLimiter, async (req, res) => {
       return res.status(400).json({ error: 'Champs de profil invalides ou trop longs' });
     }
 
-    // Seuls LISTENER et ARTIST sont acceptés (jamais ADMIN).
+    // Seuls LISTENER, ARTIST et LABEL sont acceptés (jamais ADMIN).
     const safeRole = ALLOWED_ROLES.includes(role) ? role : 'LISTENER';
+    if (safeRole === 'LABEL') {
+      const labelName = (artistNameCheck.value || '').trim();
+      if (labelName.length < 2) return res.status(400).json({ error: 'Indique le nom du label (2 caractères minimum).' });
+      if (!(countryCheck.value || '').trim()) return res.status(400).json({ error: 'Indique le pays du label.' });
+    }
     const cleanName = name.trim();
 
     const existing = await pool.query('SELECT id FROM "User" WHERE LOWER(email) = $1', [email]);
@@ -920,23 +914,30 @@ app.post('/api/notifications/read', authenticateToken, async (req, res) => {
 // ROUTES COMMENTAIRES
 // ============================================================
 
-app.get('/api/comments', async (req, res) => {
+const REACTIONS = ['like', 'love', 'haha', 'wow', 'sad', 'angry'];
+
+app.get('/api/comments', optionalAuth, async (req, res) => {
   try {
     const songId = toPositiveInt(req.query.songId);
     if (!songId) return res.status(400).json({ error: 'SongId requis' });
+    const me = req.user?.id || 0;
     const result = await pool.query(`
-      SELECT c.*, u.name as "userName", u."profilePic" as "userProfilePic"
+      SELECT c.id, c.content, c."userId", c."songId", c."parentId", c."createdAt", c."editedAt",
+             COALESCE(u."artistName", u.name) as "userName", u.role as "userRole", u."profilePic" as "userProfilePic",
+             COALESCE((SELECT jsonb_object_agg(r.type, r.n) FROM (SELECT type, COUNT(*)::int AS n FROM "CommentReaction" WHERE "commentId" = c.id GROUP BY type) r), '{}'::jsonb) AS reactions,
+             (SELECT type FROM "CommentReaction" WHERE "commentId" = c.id AND "userId" = $2) AS "myReaction"
       FROM "Comment" c JOIN "User" u ON c."userId" = u.id
-      WHERE c."songId" = $1 ORDER BY c."createdAt" DESC
-    `, [songId]);
+      WHERE c."songId" = $1 ORDER BY c."createdAt" DESC LIMIT 500
+    `, [songId, me]);
     const commentMap = {};
     const rootComments = [];
     result.rows.forEach(c => {
-      commentMap[c.id] = { ...c, name: c.userName, profilePic: c.userProfilePic, replies: [] };
+      const total = Object.values(c.reactions || {}).reduce((n, v) => n + v, 0);
+      commentMap[c.id] = { ...c, name: c.userName, profilePic: c.userProfilePic, likes: total, replies: [] };
     });
     result.rows.forEach(c => {
       if (c.parentId && commentMap[c.parentId]) {
-        commentMap[c.parentId].replies.push(commentMap[c.id]);
+        commentMap[c.parentId].replies.unshift(commentMap[c.id]);
       } else {
         rootComments.push(commentMap[c.id]);
       }
@@ -945,6 +946,49 @@ app.get('/api/comments', async (req, res) => {
   } catch (error) {
     console.error('Erreur commentaires:', error);
     res.status(500).json({ error: 'Erreur lors de la récupération des commentaires' });
+  }
+});
+
+// Modifier son commentaire (dans les 24 h).
+app.put('/api/comments/:id', authenticateToken, async (req, res) => {
+  try {
+    const commentId = toPositiveInt(req.params.id);
+    const content = typeof req.body?.content === 'string' ? req.body.content.trim() : '';
+    if (!content || content.length > 1000) return res.status(400).json({ error: 'Le commentaire doit contenir entre 1 et 1000 caractères' });
+    const c = (await pool.query('SELECT "userId", "createdAt" FROM "Comment" WHERE id = $1', [commentId])).rows[0];
+    if (!c) return res.status(404).json({ error: 'Commentaire non trouvé' });
+    if (c.userId !== req.user.id) return res.status(403).json({ error: 'Tu ne peux modifier que tes propres commentaires' });
+    if (Date.now() - new Date(c.createdAt).getTime() > 24 * 3600 * 1000) return res.status(403).json({ error: 'Un commentaire ne peut plus être modifié après 24 heures' });
+    await pool.query('UPDATE "Comment" SET content = $1, "editedAt" = NOW(), "updatedAt" = NOW() WHERE id = $2', [content, commentId]);
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Erreur modification commentaire:', error);
+    res.status(500).json({ error: 'Erreur lors de la modification' });
+  }
+});
+
+// Réagir à un commentaire (une réaction par personne ; même réaction = retrait).
+app.post('/api/comments/:id/react', authenticateToken, async (req, res) => {
+  try {
+    const commentId = toPositiveInt(req.params.id);
+    const type = String(req.body?.type || '');
+    if (!REACTIONS.includes(type)) return res.status(400).json({ error: 'Réaction inconnue' });
+    const exists = await pool.query('SELECT 1 FROM "Comment" WHERE id = $1', [commentId]);
+    if (!exists.rowCount) return res.status(404).json({ error: 'Commentaire non trouvé' });
+    const cur = (await pool.query('SELECT type FROM "CommentReaction" WHERE "commentId" = $1 AND "userId" = $2', [commentId, req.user.id])).rows[0];
+    if (cur?.type === type) {
+      await pool.query('DELETE FROM "CommentReaction" WHERE "commentId" = $1 AND "userId" = $2', [commentId, req.user.id]);
+    } else {
+      await pool.query(
+        `INSERT INTO "CommentReaction" ("commentId", "userId", type) VALUES ($1,$2,$3)
+         ON CONFLICT ("commentId", "userId") DO UPDATE SET type = EXCLUDED.type, "createdAt" = NOW()`, [commentId, req.user.id, type]);
+    }
+    const { rows } = await pool.query('SELECT type, COUNT(*)::int AS n FROM "CommentReaction" WHERE "commentId" = $1 GROUP BY type', [commentId]);
+    const reactions = Object.fromEntries(rows.map((r) => [r.type, r.n]));
+    res.json({ success: true, reactions, myReaction: cur?.type === type ? null : type });
+  } catch (error) {
+    console.error('Erreur réaction commentaire:', error);
+    res.status(500).json({ error: 'Erreur serveur' });
   }
 });
 
@@ -989,20 +1033,19 @@ app.post('/api/comments', authenticateToken, async (req, res) => {
   }
 });
 
+// Ancienne route « j'aime » : conservée, elle bascule la réaction « like ».
 app.post('/api/comments/:id/like', authenticateToken, async (req, res) => {
   try {
     const commentId = toPositiveInt(req.params.id);
-    if (!commentId) return res.status(404).json({ error: 'Commentaire non trouvé' });
-    const commentResult = await pool.query('SELECT * FROM "Comment" WHERE id = $1', [commentId]);
-    if (commentResult.rows.length === 0) return res.status(404).json({ error: 'Commentaire non trouvé' });
-    const comment = commentResult.rows[0];
-    const likedBy = parseLikedBy(comment.likedBy);
-    const index = likedBy.indexOf(req.user.id);
-    let liked = false;
-    if (index > -1) { likedBy.splice(index, 1); liked = false; }
-    else { likedBy.push(req.user.id); liked = true; }
-    await pool.query('UPDATE "Comment" SET likes = $1, "likedBy" = $2 WHERE id = $3', [likedBy.length, JSON.stringify(likedBy), commentId]);
-    res.json({ success: true, likes: likedBy.length, liked: liked });
+    const exists = commentId && (await pool.query('SELECT 1 FROM "Comment" WHERE id = $1', [commentId])).rowCount;
+    if (!exists) return res.status(404).json({ error: 'Commentaire non trouvé' });
+    const del = await pool.query(`DELETE FROM "CommentReaction" WHERE "commentId" = $1 AND "userId" = $2 AND type = 'like'`, [commentId, req.user.id]);
+    if (!del.rowCount) {
+      await pool.query(`INSERT INTO "CommentReaction" ("commentId", "userId", type) VALUES ($1,$2,'like')
+        ON CONFLICT ("commentId", "userId") DO UPDATE SET type = 'like'`, [commentId, req.user.id]);
+    }
+    const n = (await pool.query('SELECT COUNT(*)::int AS n FROM "CommentReaction" WHERE "commentId" = $1', [commentId])).rows[0].n;
+    res.json({ success: true, likes: n, liked: !del.rowCount });
   } catch (error) {
     console.error('Erreur like commentaire:', error);
     res.status(500).json({ error: 'Erreur lors du like du commentaire' });
@@ -1083,6 +1126,8 @@ registerReleaseRoutes(app, {
   frontendUrl: FRONTEND_URL,
   publicApiUrl: (process.env.PUBLIC_API_URL || 'https://sonimusic-1.onrender.com').replace(/\/+$/, '')
 });
+registerLabelRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, escapeHtml, frontendUrl: FRONTEND_URL, SONG_SELECT, withArtist });
+registerProfileRoutes(app, { pool, authenticateToken, rateLimit });
 
 // ============================================================
 // GESTIONNAIRE D'ERREURS FINAL (JSON)
@@ -1126,7 +1171,7 @@ app.listen(PORT, () => {
       .then(() => {
         console.log('🗄️ Base de données : ✅ connectée');
         return ensureSchema(pool)
-          .then(() => pool.query(FEATURES_SCHEMA_SQL + SUPPORT_SCHEMA_SQL + RELEASES_SCHEMA_SQL))
+          .then(() => pool.query(FEATURES_SCHEMA_SQL + SUPPORT_SCHEMA_SQL + RELEASES_SCHEMA_SQL + LABEL_SCHEMA_SQL))
           .then(() => console.log('🗄️ Schéma : ✅ tables vérifiées'))
           .catch((err) => console.error('🗄️ Schéma : ❌ échec de l\'initialisation -', err.code || err.message));
       })

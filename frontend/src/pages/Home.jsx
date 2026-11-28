@@ -33,6 +33,7 @@ const Home = () => {
   const [fresh, setFresh] = useState(null);
   const [artists, setArtists] = useState(null);
   const [highlights, setHighlights] = useState({});
+  const [forSale, setForSale] = useState([]);
 
   useEffect(() => {
     const t = setInterval(() => setSlide((s) => (s + 1) % slides.length), 6000);
@@ -43,11 +44,16 @@ const Home = () => {
     api.get('/api/charts/top-songs', { params: { period: 'week', limit: 10 } }).then(({ data }) => setTop(data.songs || [])).catch(() => setTop([]));
     api.get('/api/charts/new').then(({ data }) => setFresh(data || [])).catch(() => setFresh([]));
     api.get('/api/artists').then(({ data }) => setArtists(data || [])).catch(() => setArtists([]));
+    api.get('/api/store/songs', { params: { limit: 12 } }).then(({ data }) => setForSale(Array.isArray(data) ? data : [])).catch(() => {});
     api.get('/api/charts/highlights').then(({ data }) => setHighlights(data || {})).catch(() => {});
   }, []);
 
   const heroImages = (artists || []).filter((a) => a.profilePic).slice(0, 8);
-  const marquee = heroImages.length ? [...heroImages, ...heroImages] : [];
+  const marqueeItems = [
+    ...forSale.slice(0, 8).map((s) => ({ key: `s${s.id}`, to: s.releaseId ? `/release/${s.releaseId}` : `/song/${s.id}`, img: s.coverArt, label: s.title, sub: `À vendre · ${Number(s.price || 0).toLocaleString('fr-FR')} MRU` })),
+    ...heroImages.map((a) => ({ key: `a${a.id}`, to: `/artist/${a.id}`, img: a.profilePic, label: a.artistName || a.name })),
+  ];
+  const marquee = marqueeItems.length ? [...marqueeItems, ...marqueeItems] : [];
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
@@ -89,14 +95,29 @@ const Home = () => {
       {marquee.length > 0 && (
         <div className="marquee mt-6 overflow-hidden">
           <div className="marquee-track flex w-max gap-6">
-            {marquee.map((a, i) => (
-              <Link key={`${a.id}-${i}`} to={`/artist/${a.id}`} className="flex items-center gap-2 rounded-full bg-white/5 py-1 pl-1 pr-4 hover:bg-white/10">
-                <img src={mediaUrl(a.profilePic)} alt="" className="h-8 w-8 rounded-full object-cover" />
-                <span className="whitespace-nowrap text-sm font-medium text-gray-200">{a.artistName || a.name}</span>
+            {marquee.map((m, i) => (
+              <Link key={`${m.key}-${i}`} to={m.to} className={`flex items-center gap-2 rounded-full py-1 pl-1 pr-4 ${m.sub ? 'bg-amber-500/15 ring-1 ring-amber-500/40 hover:bg-amber-500/25' : 'bg-white/5 hover:bg-white/10'}`}>
+                {m.img ? <img src={mediaUrl(m.img)} alt="" className={`h-8 w-8 object-cover ${m.sub ? 'rounded-md' : 'rounded-full'}`} /> : <span className="h-8 w-8 rounded-md bg-white/10" />}
+                <span className="whitespace-nowrap text-sm font-medium text-gray-200">{m.label}</span>
+                {m.sub && <span className="whitespace-nowrap text-xs font-bold text-amber-400">{m.sub}</span>}
               </Link>
             ))}
           </div>
         </div>
+      )}
+
+      {/* En vente */}
+      {forSale.length > 0 && (
+        <section className="mt-10">
+          <SectionTitle
+            title="En vente"
+            subtitle="Écoute l'extrait gratuit, puis achète le titre complet pour soutenir l'artiste"
+            action={<Link to="/boutique" className="flex-shrink-0 text-sm font-semibold text-gray-400 hover:text-white">Boutique</Link>}
+          />
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+            {forSale.slice(0, 10).map((s) => <SongCard key={s.id} song={s} list={forSale} />)}
+          </div>
+        </section>
       )}
 
       {/* Artistes du moment */}

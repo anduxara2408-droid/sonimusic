@@ -59,14 +59,20 @@ export const ArtistesLabels = () => (
   <Page title="Artistes & labels : publier et vendre sur SONIMUSIC">
     <p>SONIMUSIC aide les artistes et labels à se faire entendre et à vivre de leur musique. Voici comment ça marche, en toute transparence.</p>
     <H>Publier gratuitement</H>
-    <p>Crée un compte <b>Artiste</b>, puis publie tes titres depuis ton espace artiste. Chaque titre est vérifié par l'équipe avant d'être mis en ligne (qualité du son, droits, contenu).</p>
-    <H>Vendre des albums, EP et mixtapes</H>
+    <p>Crée un compte <b>Artiste</b> ou <b>Label</b>, puis publie tes titres depuis « Publier ». Chaque fichier est contrôlé automatiquement (format, qualité, durée, pochette, doublons). Les sorties des comptes récents, et toutes les sorties à vendre, sont ensuite vérifiées par l'équipe avant la mise en ligne.</p>
+    <H>Vendre des singles, EP et albums</H>
     <ul className="list-disc space-y-1 pl-5">
-      <li>Seuls les comptes artistes ou labels <b>vérifiés</b> peuvent mettre un projet en vente.</li>
-      <li>Tu fixes le prix. Les fans paient par portefeuille mobile (Wave, Bankily, Masrvi, Sedad, Click, selon les pays disponibles).</li>
-      <li>SONIMUSIC encaisse le paiement et garde une <b>commission de 15 %</b> qui couvre l'hébergement, les frais de paiement et la promotion.</li>
-      <li>Tu reçois <b>85 %</b> de chaque vente. Chaque achat est enregistré automatiquement et visible dans tes statistiques.</li>
-      <li>Les reversements sont faits chaque mois sur ton portefeuille mobile, dès 5 000 FCFA (ou équivalent en MRU) de solde, avec un relevé détaillé.</li>
+      <li>Tu fixes le prix en ouguiyas (MRU), entre 10 et 100 000 MRU. Un équivalent indicatif en euros, dollars et francs CFA est affiché aux fans.</li>
+      <li>Les fans écoutent un extrait gratuit, puis paient par Bankily, Masrvi, Sedad, BimBank, BCI Pay ou Amanty (paiement en ligne bientôt disponible).</li>
+      <li>Le prestataire de paiement prélève 1 % par vente. Le reste (le net) est partagé : <b>60 % pour toi</b>, 40 % pour SONIMUSIC (hébergement, promotion, service client).</li>
+      <li>Exemple : vente à 500 MRU, frais 5 MRU, net 495 MRU, tu reçois 297 MRU.</li>
+      <li>Tes gains sont enregistrés à chaque vente et visibles dans ton espace. Les versements sont faits <b>manuellement</b> par SONIMUSIC (virement ou portefeuille mobile) dès 500 MRU de solde, avec un relevé détaillé.</li>
+    </ul>
+    <H>Labels</H>
+    <ul className="list-disc space-y-1 pl-5">
+      <li>Un label doit être vérifié par l'équipe (registre de commerce, NIF ou preuve d'activité) avant d'inviter des artistes.</li>
+      <li>Un artiste rejoint un label seulement s'il accepte l'invitation, et peut le quitter à tout moment. Il ne peut appartenir qu'à un seul label à la fois.</li>
+      <li>Le label voit les statistiques de ses artistes et dispose d'une page publique. Il ne peut pas modifier leurs comptes ni leurs titres.</li>
     </ul>
     <H>Tes droits</H>
     <p>Tu restes propriétaire de ta musique. Tu donnes seulement à SONIMUSIC le droit de la diffuser et de la vendre sur la plateforme. Tu peux retirer un titre ou un projet à tout moment ; les achats déjà faits restent accessibles aux acheteurs.</p>

@@ -1,0 +1,123 @@
+import React, { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { Clock, CreditCard, Disc3, Pause, Play, ShieldCheck } from 'lucide-react';
+import api, { formatDuration } from '../../lib/api';
+import { usePlayer } from '../../context/PlayerContext';
+import { Cover } from '../../components/SongItems';
+import Avatar from '../../components/Avatar';
+import { conversions, formatMRU } from '../../lib/money';
+
+const KIND = { SINGLE: 'Single', EP: 'EP', ALBUM: 'Album' };
+
+// Page produit d'une sortie : pochette, description, extraits et achat.
+const ReleasePage = () => {
+  const { id } = useParams();
+  const { current, isPlaying, playSong } = usePlayer();
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    setData(null);
+    setError('');
+    api.get(`/api/releases/${id}/public`).then(({ data: d }) => setData(d))
+      .catch((e) => setError(e.response?.status === 404 ? 'Ce projet n’existe pas ou n’est plus disponible.' : 'Impossible de charger ce projet.'));
+  }, [id]);
+
+  if (error) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-16 text-center">
+        <Disc3 className="mx-auto h-12 w-12 text-gray-600" />
+        <p className="mt-4 text-gray-300">{error}</p>
+        <Link to="/boutique" className="mt-6 inline-block rounded-full bg-amber-500 px-5 py-2.5 text-sm font-bold text-black">Voir la boutique</Link>
+      </div>
+    );
+  }
+  if (!data) return <div className="flex justify-center py-20"><div className="h-10 w-10 animate-spin rounded-full border-t-2 border-amber-500" /></div>;
+
+  const { release: r, tracks, rates } = data;
+  const forSale = r.mode === 'SALE';
+  const total = tracks.reduce((n, t) => n + (Number(t.duration) || 0), 0);
+  const playing = tracks.some((t) => t.id === current?.id) && isPlaying;
+
+  return (
+    <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
+      <section className="grid gap-6 md:grid-cols-[300px_1fr] md:gap-10">
+        <Cover src={r.coverUrl} alt={r.title} className="aspect-square w-full max-w-[340px] rounded-2xl shadow-2xl md:max-w-none" />
+        <div className="flex min-w-0 flex-col justify-end">
+          <p className="text-xs font-bold uppercase tracking-widest text-amber-400">{KIND[r.kind] || 'Projet'}{r.explicit ? ' · Explicite' : ''}</p>
+          <h1 className="mt-2 break-words text-3xl font-black text-white sm:text-5xl">{r.title}</h1>
+          <Link to={`/artist/${r.artistId}`} className="mt-3 inline-flex items-center gap-2 text-gray-200 hover:text-white">
+            <Avatar src={r.artistPic} name={r.artistName} size={28} />
+            <span className="font-semibold">{r.primaryArtist || r.artistName}</span>
+            {r.featuring && <span className="text-gray-400">feat. {r.featuring}</span>}
+          </Link>
+          <p className="mt-2 text-sm text-gray-400">
+            {[r.genre, r.releaseDate && new Date(r.releaseDate).getFullYear(), `${tracks.length} titre${tracks.length > 1 ? 's' : ''}`, total ? formatDuration(total) : null].filter(Boolean).join(' · ')}
+          </p>
+
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            {tracks.length > 0 && (
+              <button onClick={() => playSong(tracks[0], tracks)} className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-bold text-black hover:bg-amber-400">
+                {playing ? <Pause className="h-4 w-4" fill="currentColor" /> : <Play className="h-4 w-4" fill="currentColor" />}
+                {forSale ? 'Écouter les extraits' : 'Écouter'}
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {forSale && (
+        <section className="mt-8 rounded-3xl border border-amber-500/30 bg-gradient-to-br from-amber-500/10 to-transparent p-5 sm:p-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm text-gray-300">Prix {r.kind === 'SINGLE' ? 'du titre' : 'du projet complet'}</p>
+              <p className="text-3xl font-black text-white">{formatMRU(r.price)}</p>
+              <p className="mt-1 text-xs text-gray-400">≈ {conversions(r.price, rates).join(' · ')} (indicatif, paiement en MRU)</p>
+            </div>
+            <div className="sm:text-right">
+              <button disabled className="inline-flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-full bg-amber-500/60 px-6 py-3.5 text-sm font-extrabold text-black sm:w-auto" title="Le paiement en ligne arrive très bientôt">
+                <CreditCard className="h-5 w-5" /> Acheter · bientôt disponible
+              </button>
+              <p className="mt-2 text-xs text-gray-400">Paiement par Bankily, Masrvi, Sedad, BimBank, BCI Pay ou Amanty (bientôt).</p>
+            </div>
+          </div>
+          <ul className="mt-5 grid gap-2 text-xs text-gray-300 sm:grid-cols-3">
+            <li className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-emerald-400" /> Téléchargement en haute qualité</li>
+            <li className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-emerald-400" /> 60 % du montant net reversé à l'artiste</li>
+            <li className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-emerald-400" /> Reçu et accès dans « Mes achats »</li>
+          </ul>
+        </section>
+      )}
+
+      {r.description && (
+        <section className="mt-8">
+          <h2 className="text-lg font-bold text-white">À propos</h2>
+          <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-gray-300">{r.description}</p>
+        </section>
+      )}
+
+      <section className="mt-8">
+        <h2 className="text-lg font-bold text-white">Titres</h2>
+        {forSale && <p className="mt-1 text-xs text-gray-500">Chaque titre se découvre par un extrait gratuit d'environ 45 secondes.</p>}
+        <div className="mt-3 divide-y divide-white/5 rounded-2xl border border-white/10 bg-white/[0.02]">
+          {tracks.map((t, i) => {
+            const active = current?.id === t.id;
+            return (
+              <button key={t.id} onClick={() => playSong(t, tracks)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-white/5">
+                <span className="w-6 text-center text-sm tabular-nums text-gray-500">{active && isPlaying ? <Pause className="mx-auto h-4 w-4 text-amber-400" fill="currentColor" /> : i + 1}</span>
+                <span className="min-w-0 flex-1">
+                  <span className={`block truncate text-sm font-semibold ${active ? 'text-amber-400' : 'text-white'}`}>{t.title}</span>
+                  {forSale && <span className="text-[11px] font-semibold uppercase text-amber-500/80">Extrait</span>}
+                </span>
+                {t.duration ? <span className="flex items-center gap-1 text-xs tabular-nums text-gray-500"><Clock className="h-3 w-3" />{formatDuration(t.duration)}</span> : null}
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-4 text-xs text-gray-500">Référence {r.ref}</p>
+      </section>
+    </div>
+  );
+};
+
+export default ReleasePage;

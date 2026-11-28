@@ -7,6 +7,7 @@ import api from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { analyzeAudio, analyzeCover, describeAudioChecks, makePreview, sha256File } from '../../lib/mediaChecks';
 import { errorMessage, uploadFile } from '../../lib/upload';
+import { artistNet, conversions, formatMRU, PAYOUT_MIN, useRates } from '../../lib/money';
 
 const GENRES = ['Afrobeat', 'Rap / Hip-hop', 'R&B / Soul', 'Mbalax', 'Pop', 'Reggae', 'Dancehall', 'Coupé-décalé', 'Zouk / Kompa', 'Gospel', 'Musique traditionnelle', 'Électro', 'Jazz', 'Rock', 'Instrumental / Beat', 'Autre'];
 const LANGUAGES = ['Français', 'Anglais', 'Hassaniya', 'Arabe', 'Wolof', 'Pulaar', 'Soninké', 'Bambara', 'Instrumental', 'Autre'];
@@ -72,6 +73,7 @@ const Dropzone = ({ accept, multiple, onFiles, children, disabled }) => {
 
 const Publish = () => {
   const { user } = useAuth();
+  const rates = useRates();
   const [step, setStep] = useState(0);
   const [mode, setMode] = useState(null);
   const [kind, setKind] = useState('SINGLE');
@@ -231,7 +233,7 @@ const Publish = () => {
     if (info.upc && !/^\d{12,13}$/.test(info.upc.replace(/\s/g, ''))) e.push('UPC : 12 ou 13 chiffres');
     if (mode === 'SALE') {
       const p = Number(info.price);
-      if (!Number.isInteger(p) || p < 200 || p > 1000000) e.push('Prix (200 à 1 000 000 FCFA)');
+      if (!Number.isInteger(p) || p < 10 || p > 100000) e.push('Prix (10 à 100 000 MRU)');
       if (!info.beatSource) e.push('Origine du beat');
       if (info.beatSource && info.beatSource !== 'own' && !info.beatProducer.trim()) e.push('Nom du beatmaker');
     }
@@ -244,7 +246,7 @@ const Publish = () => {
       ['samples', 'Ces titres ne contiennent aucun sample, extrait ou reprise non autorisé.'],
       ['beat', 'La production (beat) est à moi ou ma licence autorise explicitement la vente. Je peux le prouver à la demande.'],
       ['accuracy', 'Les crédits et informations fournis sont exacts. Une fausse déclaration entraîne le retrait et un avertissement.'],
-      ['commission', 'J’accepte que SONIMUSIC prélève une commission de 15 % sur chaque vente (je reçois 85 %, versés à partir de 5 000 FCFA).'],
+      ['commission', `J’accepte le partage des ventes : je reçois 60 % du montant net (après les frais de paiement de 1 %), SONIMUSIC conserve 40 %. Mes gains me sont versés manuellement par SONIMUSIC à partir de ${PAYOUT_MIN} MRU.`],
       ['terms', 'J’accepte les conditions d’utilisation et la charte artistes.'],
     ]
     : [
@@ -516,8 +518,13 @@ const Publish = () => {
               <section className="rounded-2xl border border-amber-500/20 bg-amber-500/[0.04] p-5">
                 <h3 className="text-lg font-bold text-white">Vente et droits</h3>
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                  <div><label className={label} htmlFor="r-price">Prix {kind === 'SINGLE' ? 'du single' : 'du projet'} (FCFA)</label><input id="r-price" inputMode="numeric" className={input} value={info.price} onChange={(e) => setInfo((s) => ({ ...s, price: e.target.value.replace(/\D/g, '') }))} placeholder="Ex. 1000" />
-                    {Number(info.price) >= 200 && <p className="mt-1 text-xs text-gray-400">Tu reçois {Math.floor(Number(info.price) * 0.85).toLocaleString('fr-FR')} FCFA par vente (85 %).</p>}</div>
+                  <div><label className={label} htmlFor="r-price">Prix {kind === 'SINGLE' ? 'du single' : 'du projet'} (MRU, ouguiyas)</label><input id="r-price" inputMode="numeric" className={input} value={info.price} onChange={(e) => setInfo((s) => ({ ...s, price: e.target.value.replace(/\D/g, '').slice(0, 6) }))} placeholder={kind === 'SINGLE' ? 'Ex. 50' : 'Ex. 200'} />
+                    {Number(info.price) >= 10 && (
+                      <p className="mt-1 text-xs text-gray-400">
+                        ≈ {conversions(info.price, rates).join(' · ')}<br />
+                        Tu reçois environ <b className="text-amber-300">{formatMRU(artistNet(info.price))}</b> par vente (60 % du net après 1 % de frais de paiement).
+                      </p>
+                    )}</div>
                 </div>
                 <p className={`${label} mt-5`}>Origine de la production (beat)</p>
                 <div className="grid gap-2 sm:grid-cols-2">
@@ -570,7 +577,7 @@ const Publish = () => {
             <section className="flex flex-col gap-5 sm:flex-row">
               {cover?.previewUrl && <img src={cover.previewUrl} alt="" className="h-40 w-40 flex-shrink-0 rounded-2xl object-cover" />}
               <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-wider text-amber-400">{KINDS[kind].label} · {mode === 'SALE' ? `À vendre · ${Number(info.price).toLocaleString('fr-FR')} FCFA` : 'Gratuit'}</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-amber-400">{KINDS[kind].label} · {mode === 'SALE' ? `À vendre · ${formatMRU(info.price)}` : 'Gratuit'}</p>
                 <h2 className="mt-1 text-2xl font-black text-white">{info.title}</h2>
                 <p className="text-gray-300">{info.primaryArtist}{info.featuring && ` feat. ${info.featuring}`}</p>
                 <p className="mt-1 text-sm text-gray-400">{info.genre} · {info.language} · sortie le {new Date(info.releaseDate).toLocaleDateString('fr-FR')}{info.explicit ? ' · Explicite' : ''}</p>

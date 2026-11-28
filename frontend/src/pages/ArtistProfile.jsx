@@ -22,6 +22,7 @@ const ArtistProfile = () => {
   const [artist, setArtist] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [label, setLabel] = useState(null);
 
   useEffect(() => {
     setArtist(null);
@@ -29,6 +30,7 @@ const ArtistProfile = () => {
     api.get(`/api/artists/${id}/profile`)
       .then(({ data }) => setArtist(data))
       .catch((e) => setError(e.response?.status === 404 ? 'Artiste introuvable.' : 'Impossible de charger cet artiste.'));
+    api.get(`/api/artists/${id}/label`).then(({ data }) => setLabel(data || null)).catch(() => setLabel(null));
   }, [id]);
 
   const follow = async () => {
@@ -62,6 +64,7 @@ const ArtistProfile = () => {
             <h1 className="mt-1 break-words text-3xl font-black text-white sm:text-5xl">{name}</h1>
             {artist.country && <p className="mt-2 flex items-center justify-center gap-1 text-sm text-gray-300 sm:justify-start"><MapPin className="h-4 w-4" /> {artist.country}</p>}
             <p className="mt-1 text-sm text-gray-400">{formatCount(artist.stats?.monthlyListeners)} auditeurs ce mois-ci</p>
+            {label && <p className="mt-1 text-sm text-gray-300">Label : <Link to={`/label/${label.id}`} className="font-semibold text-sky-300 hover:underline">{label.name}</Link></p>}
           </div>
         </div>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3 sm:justify-start">

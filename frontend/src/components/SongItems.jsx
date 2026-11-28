@@ -5,6 +5,18 @@ import { usePlayer } from '../context/PlayerContext';
 import { mediaUrl, artistNameOf, formatCount, formatDuration } from '../lib/api';
 import { LikeButton, ShareButton } from './SongActions';
 
+// Pastille « À vendre » : renvoie vers la page d'achat du projet.
+export const SaleBadge = ({ song, className = '' }) => {
+  if (!song?.isForSale) return null;
+  const to = song.releaseId ? `/release/${song.releaseId}` : `/song/${song.id}`;
+  return (
+    <Link to={to} onClick={(e) => e.stopPropagation()} title="Extrait gratuit : achète le titre complet"
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-black hover:bg-amber-400 ${className}`}>
+      À vendre{song.price ? ` · ${Number(song.price).toLocaleString('fr-FR')} MRU` : ''}
+    </Link>
+  );
+};
+
 export const Cover = ({ src, alt, className = '' }) => (
   <div className={`relative overflow-hidden bg-gradient-to-br from-amber-500/30 via-orange-600/20 to-fuchsia-700/30 ${className}`}>
     {src ? (
@@ -22,6 +34,7 @@ export const SongCard = ({ song, list }) => {
     <div className="group w-full min-w-0">
       <div className="relative">
         <Cover src={song.coverArt || song.artist?.profilePic} alt={song.title} className="aspect-square w-full rounded-xl shadow-lg" />
+        <SaleBadge song={song} className="absolute left-2 top-2 shadow-lg" />
         <button
           onClick={() => playSong(song, list)}
           className={`absolute bottom-2 right-2 flex h-11 w-11 items-center justify-center rounded-full bg-amber-500 text-black shadow-xl transition-all ${active ? 'opacity-100' : 'opacity-100 sm:translate-y-2 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100'}`}
@@ -53,7 +66,7 @@ export const SongRow = ({ song, list, rank, showStats = true }) => {
         </div>
       </div>
       <div className="min-w-0 flex-1">
-        <p className={`truncate text-sm font-semibold ${active ? 'text-amber-400' : 'text-white'}`}>{song.title}</p>
+        <p className={`flex min-w-0 items-center gap-2 text-sm font-semibold ${active ? 'text-amber-400' : 'text-white'}`}><span className="truncate">{song.title}</span><SaleBadge song={song} /></p>
         <Link to={song.artist?.id ? `/artist/${song.artist.id}` : '#'} onClick={(e) => e.stopPropagation()} className="truncate text-xs text-gray-400 hover:text-white">
           {artistNameOf(song)}
         </Link>
