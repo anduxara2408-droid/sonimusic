@@ -17,6 +17,7 @@ import { registerSpaceRoutes, SPACES_SCHEMA_SQL } from './spaces.js';
 import { registerAdminRoutes, ADMIN_SCHEMA_SQL } from './admin.js';
 import { registerSecurityRoutes, SECURITY_SCHEMA_SQL } from './security.js';
 import { registerKycRoutes, KYC_SCHEMA_SQL } from './kyc.js';
+import { registerPaymentRoutes, PAYMENTS_SCHEMA_SQL } from './payments.js';
 import { verifyEmailTpl, welcomeTpl, resetPasswordTpl } from './emails.js';
 const { Pool } = pkg;
 
@@ -1097,6 +1098,7 @@ securityApi = registerSecurityRoutes(app, {
 registerAdminRoutes(app, { pool, authenticateToken, sendEmail, invalidateUserCache, purgeUser: accountApi.purge, frontendUrl: FRONTEND_URL, liftSuspension: (u) => securityApi.liftSuspension(u) });
 registerSpaceRoutes(app, { pool, authenticateToken, SONG_SELECT, withArtist });
 registerKycRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, supportEmail: process.env.SUPPORT_EMAIL || 'contact@sonimusic.online' });
+registerPaymentRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, supportEmail: process.env.SUPPORT_EMAIL || 'contact@sonimusic.online', disableJobs: process.env.DISABLE_JOBS === '1' });
 
 // ============================================================
 // GESTIONNAIRE D'ERREURS FINAL (JSON)
@@ -1140,7 +1142,7 @@ app.listen(PORT, () => {
       .then(() => {
         console.log('🗄️ Base de données : ✅ connectée');
         return ensureSchema(pool)
-          .then(() => pool.query(FEATURES_SCHEMA_SQL + SUPPORT_SCHEMA_SQL + RELEASES_SCHEMA_SQL + LABEL_SCHEMA_SQL + ACCOUNTS_SCHEMA_SQL + SPACES_SCHEMA_SQL + ADMIN_SCHEMA_SQL + SECURITY_SCHEMA_SQL + KYC_SCHEMA_SQL))
+          .then(() => pool.query(FEATURES_SCHEMA_SQL + SUPPORT_SCHEMA_SQL + RELEASES_SCHEMA_SQL + LABEL_SCHEMA_SQL + ACCOUNTS_SCHEMA_SQL + SPACES_SCHEMA_SQL + ADMIN_SCHEMA_SQL + SECURITY_SCHEMA_SQL + KYC_SCHEMA_SQL + PAYMENTS_SCHEMA_SQL))
           .then(() => console.log('🗄️ Schéma : ✅ tables vérifiées'))
           .catch((err) => console.error('🗄️ Schéma : ❌ échec de l\'initialisation -', err.code || err.message));
       })

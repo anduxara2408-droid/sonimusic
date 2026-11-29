@@ -64,9 +64,10 @@ export const ArtistesLabels = () => (
     <H>Vendre des singles, EP et albums</H>
     <ul className="list-disc space-y-1 pl-5">
       <li>Tu fixes le prix en ouguiyas (MRU), entre 10 et 100 000 MRU. Un équivalent indicatif en euros, dollars et francs CFA est affiché aux fans.</li>
-      <li>Les fans écoutent un extrait gratuit, puis paient par Bankily, Masrvi, Sedad, BimBank, BCI Pay ou Amanty (paiement en ligne bientôt disponible).</li>
-      <li>Le prestataire de paiement prélève 1 % par vente. Le reste (le net) est partagé : <b>60 % pour toi</b>, 40 % pour SONIMUSIC (hébergement, promotion, service client).</li>
-      <li>Exemple : vente à 500 MRU, frais 5 MRU, net 495 MRU, tu reçois 297 MRU.</li>
+      <li>Les fans écoutent un extrait gratuit, puis paient directement sur les numéros officiels de SONIMUSIC par Bankily ou Masrvi (Mauritanie) ou Wave (Sénégal, en francs CFA). Sedad et Click arrivent bientôt.</li>
+      <li>Une vente n'est comptée qu'après confirmation de la réception de l'argent par l'équipe (ou par le SMS de l'opérateur). Un même identifiant de transaction ne peut servir qu'une fois.</li>
+      <li>Aucun frais d'intermédiaire : le prix est partagé ainsi, <b>60 % pour toi</b>, 40 % pour SONIMUSIC (hébergement, promotion, service client).</li>
+      <li>Exemple : vente à 500 MRU, tu reçois 300 MRU.</li>
       <li>Tes gains sont enregistrés à chaque vente et visibles dans ton espace. Les versements sont faits <b>manuellement</b> par SONIMUSIC (virement ou portefeuille mobile) dès 500 MRU de solde, avec un relevé détaillé.</li>
     </ul>
     <H>Labels</H>

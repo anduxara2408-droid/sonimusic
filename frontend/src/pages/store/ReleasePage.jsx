@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { Clock, CreditCard, Disc3, Pause, Play, ShieldCheck } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Album, Clock, CreditCard, Disc3, Loader, Pause, Play, ShieldCheck } from 'lucide-react';
 import api, { formatDuration } from '../../lib/api';
 import { usePlayer } from '../../context/PlayerContext';
+import { useAuth } from '../../context/AuthContext';
 import { Cover } from '../../components/SongItems';
 import Avatar from '../../components/Avatar';
 import { conversions, formatMRU } from '../../lib/money';
@@ -15,6 +16,31 @@ const ReleasePage = () => {
   const { current, isPlaying, playSong } = usePlayer();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [owned, setOwned] = useState(false);
+  const [buying, setBuying] = useState(false);
+  const [buyError, setBuyError] = useState('');
+
+  useEffect(() => {
+    setOwned(false);
+    if (user) api.get(`/api/me/owns/${id}`).then(({ data: d }) => setOwned(d.owned)).catch(() => {});
+  }, [id, user]);
+
+  const buy = async () => {
+    setBuyError('');
+    if (!user) { navigate('/login', { state: { from: `/release/${id}` } }); return; }
+    setBuying(true);
+    try {
+      const { data: d } = await api.post('/api/orders', { releaseId: Number(id) });
+      navigate(`/paiement/${d.ref}`);
+    } catch (e) {
+      if (e.response?.data?.owned) setOwned(true);
+      setBuyError(e.response?.data?.error || 'Achat impossible pour le moment');
+    } finally {
+      setBuying(false);
+    }
+  };
 
   useEffect(() => {
     setData(null);
@@ -75,15 +101,22 @@ const ReleasePage = () => {
               <p className="mt-1 text-xs text-gray-400">≈ {conversions(r.price, rates).join(' · ')} (indicatif, paiement en MRU)</p>
             </div>
             <div className="sm:text-right">
-              <button disabled className="inline-flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-full bg-amber-500/60 px-6 py-3.5 text-sm font-extrabold text-black sm:w-auto" title="Le paiement en ligne arrive très bientôt">
-                <CreditCard className="h-5 w-5" /> Acheter · bientôt disponible
-              </button>
-              <p className="mt-2 text-xs text-gray-400">Paiement par Bankily, Masrvi, Sedad, BimBank, BCI Pay ou Amanty (bientôt).</p>
+              {owned ? (
+                <Link to="/achats" className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-emerald-500 px-6 py-3.5 text-sm font-extrabold text-black hover:bg-emerald-400 sm:w-auto">
+                  <Album className="h-5 w-5" /> Déjà acheté · écouter
+                </Link>
+              ) : (
+                <button onClick={buy} disabled={buying || user?.id === r.artistId} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-amber-500 px-6 py-3.5 text-sm font-extrabold text-black hover:bg-amber-400 disabled:opacity-50 sm:w-auto">
+                  {buying ? <Loader className="h-5 w-5 animate-spin" /> : <CreditCard className="h-5 w-5" />} Acheter
+                </button>
+              )}
+              {buyError && <p className="mt-2 text-xs text-red-300">{buyError}</p>}
+              <p className="mt-2 text-xs text-gray-400">Paiement par Bankily, Masrvi ou Wave. Sedad et Click bientôt.</p>
             </div>
           </div>
           <ul className="mt-5 grid gap-2 text-xs text-gray-300 sm:grid-cols-3">
             <li className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-emerald-400" /> Téléchargement en haute qualité</li>
-            <li className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-emerald-400" /> 60 % du montant net reversé à l'artiste</li>
+            <li className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-emerald-400" /> 60 % du prix reversé à l'artiste</li>
             <li className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-emerald-400" /> Reçu et accès dans « Mes achats »</li>
           </ul>
         </section>
