@@ -5,6 +5,8 @@ import api, { formatCount } from '../../lib/api';
 import Avatar from '../../components/Avatar';
 import { SongRow } from '../../components/SongItems';
 import { useAuth } from '../../context/AuthContext';
+import LabelVerification from '../../components/label/LabelVerification';
+import LabelCharter from '../../components/label/LabelCharter';
 import { Audience, MyReleases, ProfileCompleteness, QuickActions, RevenueCard } from '../../components/studio/StudioWidgets';
 
 const Stat = ({ icon: Icon, label, value }) => (
@@ -74,12 +76,7 @@ const LabelDashboard = () => {
         </div>
       </div>
 
-      {!d.label.verified && (
-        <div className="mt-6 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100">
-          <p className="font-semibold">Label en attente de vérification</p>
-          <p className="mt-1 text-amber-100/80">Pour inviter des artistes, envoie-nous ton registre de commerce, ton NIF ou une preuve d'activité via le <Link to="/contact?type=artiste" className="underline">service client</Link>. Nous vérifions sous 48 h ouvrées.</p>
-        </div>
-      )}
+      {!d.label.verified && <LabelVerification />}
 
       <div className="mt-6"><QuickActions publicUrl={`/label/${d.label.id}`} /></div>
 
@@ -109,6 +106,8 @@ const LabelDashboard = () => {
       </div>
 
       <div className="mt-8 space-y-8"><MyReleases title="Sorties publiées par le label" /></div>
+
+      <div className="mt-8"><LabelCharter /></div>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_360px]">
         <section>

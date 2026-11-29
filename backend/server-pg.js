@@ -15,6 +15,8 @@ import { registerProfileRoutes } from './profile.js';
 import { registerAccountRoutes, ACCOUNTS_SCHEMA_SQL } from './accounts.js';
 import { registerSpaceRoutes, SPACES_SCHEMA_SQL } from './spaces.js';
 import { registerAdminRoutes, ADMIN_SCHEMA_SQL } from './admin.js';
+import { registerSecurityRoutes, SECURITY_SCHEMA_SQL } from './security.js';
+import { registerKycRoutes, KYC_SCHEMA_SQL } from './kyc.js';
 import { verifyEmailTpl, welcomeTpl, resetPasswordTpl } from './emails.js';
 const { Pool } = pkg;
 
@@ -57,8 +59,9 @@ if (!JWT_SECRET || JWT_SECRET.length < 16) {
 }
 const JWT_OPTIONS = { algorithm: 'HS256', expiresIn: '7d' };
 
-const signToken = (user) =>
-  jwt.sign({ id: user.id, email: user.email, role: user.role, tv: user.tokenVersion || 0 }, JWT_SECRET, JWT_OPTIONS);
+// did = appareil enregistré : permet de déconnecter un appareil précis.
+const signToken = (user, did) =>
+  jwt.sign({ id: user.id, email: user.email, role: user.role, tv: user.tokenVersion || 0, ...(did ? { did } : {}) }, JWT_SECRET, JWT_OPTIONS);
 
 const verifyToken = (token) => jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
 
@@ -70,6 +73,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ALLOWED_ROLES = ['LISTENER', 'ARTIST', 'LABEL'];
 // Dépendances du module « compte » (complétées plus bas, une fois les fonctions définies).
 const accountDeps = {};
+let securityApi = null; // rempli plus bas par registerSecurityRoutes
 
 const escapeHtml = (value) =>
   String(value ?? '')
@@ -200,11 +204,16 @@ const sessionStillValid = async (payload) => {
   if (!id) return false;
   let st = userStateCache.get(id);
   if (!st || st.at < Date.now() - 60 * 1000) {
-    const r = await pool.query('SELECT "tokenVersion", "accountStatus" FROM "User" WHERE id = $1', [id]);
+    const r = await pool.query(
+      `SELECT "tokenVersion", "accountStatus",
+              (SELECT COALESCE(array_agg(d.id), '{}') FROM "UserDevice" d WHERE d."userId" = u.id AND d."revokedAt" IS NOT NULL) AS revoked
+         FROM "User" u WHERE u.id = $1`, [id]);
     if (!r.rows.length) { userStateCache.delete(id); return false; }
-    st = { tv: r.rows[0].tokenVersion || 0, status: r.rows[0].accountStatus || 'ACTIVE', at: Date.now() };
+    st = { tv: r.rows[0].tokenVersion || 0, status: r.rows[0].accountStatus || 'ACTIVE', revoked: new Set((r.rows[0].revoked || []).map(Number)), at: Date.now() };
     userStateCache.set(id, st);
+    if (payload.did) pool.query('UPDATE "UserDevice" SET "lastSeenAt" = NOW() WHERE id = $1', [payload.did]).catch(() => {});
   }
+  if (payload.did && st.revoked?.has(Number(payload.did))) return false;
   return st.status === 'ACTIVE' && (payload.tv || 0) === st.tv;
 };
 
@@ -451,8 +460,11 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
       return res.status(401).json({ error: 'Email ou mot de passe incorrect' });
     }
     const user = result.rows[0];
+    const locked = securityApi.lockMessage(user);
+    if (locked) return res.status(429).json({ error: locked });
     const isValid = await bcrypt.compare(password, user.password);
     if (!isValid) {
+      await securityApi.onBadPassword(user, req).catch((e) => console.error('Sécurité connexion:', e.message));
       return res.status(401).json({ error: 'Email ou mot de passe incorrect' });
     }
     if (user.emailVerified === false) {
@@ -467,11 +479,11 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
         requiresVerification: true
       });
     }
-    if (user.accountStatus === 'SUSPENDED') {
-      return res.status(403).json({ error: 'Ce compte est suspendu. Contacte le service client si tu penses qu’il s’agit d’une erreur.' });
-    }
+    const step = await securityApi.afterPassword(user, req);
+    if (step.block) return res.status(403).json({ error: step.block });
+    if (step.challenge) return res.json({ success: false, twoFactorRequired: true, ...step.challenge });
     const lifecycle = accountDeps.onLogin ? await accountDeps.onLogin(user) : { restored: false };
-    const token = signToken(user);
+    const token = signToken(user, step.deviceId);
     res.json({
       success: true,
       token,
@@ -573,7 +585,7 @@ app.post('/api/auth/reset-password', resetLimiter, async (req, res) => {
     const user = userResult.rows[0];
     const hashedPassword = await bcrypt.hash(newPassword, 10);
     await pool.query(
-      `UPDATE "User" SET password = $1, "resetToken" = NULL, "resetTokenExpiry" = NULL, "emailVerified" = true, "tokenVersion" = "tokenVersion" + 1, "updatedAt" = NOW() WHERE id = $2`,
+      `UPDATE "User" SET password = $1, "resetToken" = NULL, "resetTokenExpiry" = NULL, "emailVerified" = true, "tokenVersion" = "tokenVersion" + 1, "failedLogins" = 0, "lockedUntil" = NULL, "updatedAt" = NOW() WHERE id = $2`,
       [hashedPassword, user.id]
     );
     invalidateUserCache(user.id);
@@ -1078,8 +1090,13 @@ Object.assign(accountDeps, {
   publicApiUrl: (process.env.PUBLIC_API_URL || 'https://sonimusic-1.onrender.com').replace(/\/+$/, ''),
 });
 const accountApi = registerAccountRoutes(app, accountDeps);
-registerAdminRoutes(app, { pool, authenticateToken, sendEmail, invalidateUserCache, purgeUser: accountApi.purge, frontendUrl: FRONTEND_URL });
+securityApi = registerSecurityRoutes(app, {
+  pool, authenticateToken, rateLimit, sendEmail, signToken, invalidateUserCache, frontendUrl: FRONTEND_URL, jwtSecret: JWT_SECRET,
+  sendPasswordReset: processForgotPassword, onLogin: (u) => (accountDeps.onLogin ? accountDeps.onLogin(u) : { restored: false }),
+});
+registerAdminRoutes(app, { pool, authenticateToken, sendEmail, invalidateUserCache, purgeUser: accountApi.purge, frontendUrl: FRONTEND_URL, liftSuspension: (u) => securityApi.liftSuspension(u) });
 registerSpaceRoutes(app, { pool, authenticateToken, SONG_SELECT, withArtist });
+registerKycRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, supportEmail: process.env.SUPPORT_EMAIL || 'contact@sonimusic.online' });
 
 // ============================================================
 // GESTIONNAIRE D'ERREURS FINAL (JSON)
@@ -1123,7 +1140,7 @@ app.listen(PORT, () => {
       .then(() => {
         console.log('🗄️ Base de données : ✅ connectée');
         return ensureSchema(pool)
-          .then(() => pool.query(FEATURES_SCHEMA_SQL + SUPPORT_SCHEMA_SQL + RELEASES_SCHEMA_SQL + LABEL_SCHEMA_SQL + ACCOUNTS_SCHEMA_SQL + SPACES_SCHEMA_SQL + ADMIN_SCHEMA_SQL))
+          .then(() => pool.query(FEATURES_SCHEMA_SQL + SUPPORT_SCHEMA_SQL + RELEASES_SCHEMA_SQL + LABEL_SCHEMA_SQL + ACCOUNTS_SCHEMA_SQL + SPACES_SCHEMA_SQL + ADMIN_SCHEMA_SQL + SECURITY_SCHEMA_SQL + KYC_SCHEMA_SQL))
           .then(() => console.log('🗄️ Schéma : ✅ tables vérifiées'))
           .catch((err) => console.error('🗄️ Schéma : ❌ échec de l\'initialisation -', err.code || err.message));
       })

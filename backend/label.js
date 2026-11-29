@@ -55,7 +55,7 @@ export function registerLabelRoutes(app, deps) {
   const requireLabel = async (req, res, next) => {
     const u = await getUser(req.user?.id).catch(() => null);
     if (!u) return res.status(401).json({ error: 'Compte introuvable' });
-    if (u.role !== 'LABEL' && u.role !== 'ADMIN') return res.status(403).json({ error: 'Espace réservé aux comptes Label.' });
+    if (u.role !== 'LABEL') return res.status(403).json({ error: 'Espace réservé aux comptes Label.' });
     req.label = u;
     next();
   };
@@ -135,7 +135,7 @@ export function registerLabelRoutes(app, deps) {
   app.post('/api/label/invite', authenticateToken, inviteLimiter, requireLabel, async (req, res) => {
     try {
       if (req.label.role === 'LABEL' && !req.label.emailVerified) return res.status(403).json({ error: 'Confirme ton adresse e-mail avant d’inviter des artistes.' });
-      if (req.label.role === 'LABEL' && !req.label.labelVerified) return res.status(403).json({ error: 'Ton label doit d’abord être vérifié par l’équipe SONIMUSIC. Envoie ton registre de commerce ou une preuve d’activité via le service client.' });
+      if (req.label.role === 'LABEL' && !req.label.labelVerified) return res.status(403).json({ error: 'Ton label doit d’abord être vérifié par l’équipe SONIMUSIC. Envoie ta demande de vérification depuis ton espace label (pièce d’identité et photo).' });
       const artistId = toInt(req.body?.artistId);
       const message = typeof req.body?.message === 'string' ? req.body.message.trim().slice(0, 500) : '';
       const artist = artistId ? await getUser(artistId) : null;

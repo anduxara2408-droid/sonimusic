@@ -166,10 +166,10 @@ export function registerReleaseRoutes(app, deps) {
     try {
       const u = await getUser(req.user?.id);
       if (!u) return res.status(401).json({ error: 'Compte introuvable' });
-      if (!['ARTIST', 'LABEL', 'ADMIN'].includes(u.role)) {
+      if (!['ARTIST', 'LABEL'].includes(u.role)) {
         return res.status(403).json({ error: 'La publication est réservée aux comptes Artiste ou Label.' });
       }
-      if (!u.emailVerified && u.role !== 'ADMIN') {
+      if (!u.emailVerified) {
         return res.status(403).json({ error: 'Confirme ton adresse e-mail avant de publier.' });
       }
       req.creator = u;

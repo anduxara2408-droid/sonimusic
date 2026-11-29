@@ -217,7 +217,7 @@ export function registerAccountRoutes(app, deps) {
     await pool.query(`UPDATE "User" SET role = 'ARTIST', "artistName" = $1, "tokenVersion" = "tokenVersion" + 1, "updatedAt" = NOW() WHERE id = $2`, [artistName, u.id]);
     invalidateUserCache(u.id);
     const fresh = await getMe(u.id);
-    res.json({ success: true, token: deps.signToken(fresh), user: publicUser(fresh) });
+    res.json({ success: true, token: deps.signToken(fresh, req.user.did), user: publicUser(fresh) });
   });
 
   app.put('/api/account/preferences', authenticateToken, async (req, res) => {
@@ -240,7 +240,7 @@ export function registerAccountRoutes(app, deps) {
     const mail = passwordChangedTpl({ name: u.name, to: u.email });
     sendEmail({ to: u.email, ...mail }).catch(() => {});
     const fresh = await getMe(u.id);
-    res.json({ success: true, token: deps.signToken(fresh) });
+    res.json({ success: true, token: deps.signToken(fresh, req.user.did) });
   });
 
   app.post('/api/account/email', authenticateToken, sensitiveLimiter, async (req, res) => {

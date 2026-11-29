@@ -38,7 +38,7 @@ const MyLabel = () => {
         <div key={i.id} className="mt-3 rounded-xl bg-black/20 p-3">
           <p className="text-sm text-gray-200"><Link to={`/label/${i.labelId}`} className="font-semibold text-sky-300 hover:underline">{i.labelName}</Link>{i.labelVerified ? ' (vérifié)' : ''} t'invite à rejoindre son label.</p>
           {i.message && <p className="mt-1 text-xs italic text-gray-400">« {i.message} »</p>}
-          <p className="mt-1 text-xs text-gray-500">Le label pourra voir tes statistiques. Il ne pourra pas modifier ton compte ni tes titres.</p>
+          <p className="mt-1 text-xs text-gray-500">Le label pourra voir tes statistiques. Il ne pourra pas modifier ton compte ni tes titres. Avant d’accepter, demande un contrat écrit et lis <Link to="/artistes-labels" className="text-sky-300 underline">la charte des labels</Link> : ce que ton label te doit.</p>
           <div className="mt-2 flex gap-2">
             <button onClick={() => act(i.id, 'accept')} className="rounded-full bg-amber-500 px-3 py-1.5 text-xs font-bold text-black hover:bg-amber-400">Accepter</button>
             <button onClick={() => act(i.id, 'decline')} className="rounded-full border border-white/15 px-3 py-1.5 text-xs font-semibold text-gray-300 hover:bg-white/5">Refuser</button>

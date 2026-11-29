@@ -3,6 +3,7 @@ import axios from 'axios';
 
 const AuthContext = createContext();
 import { API_URL } from '../lib/api';
+import { deviceHeaders } from '../lib/device';
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
@@ -53,25 +54,41 @@ export const AuthProvider = ({ children }) => {
     loadUser();
   }, []);
 
+  // Ouvre la session à partir d'une réponse de connexion (mot de passe seul ou après le code).
+  const openSession = (data) => {
+    const { token: tk, user: u } = data;
+    localStorage.setItem('token', tk);
+    localStorage.setItem('user', JSON.stringify(u));
+    setToken(tk);
+    setUser(u);
+    setIsAuthenticated(true);
+    axios.get(`${API_URL}/api/auth/me`, { headers: { Authorization: `Bearer ${tk}` } })
+      .then((r) => { if (r.data) { setUser(r.data); localStorage.setItem('user', JSON.stringify(r.data)); } })
+      .catch(() => {});
+    return { success: true, restored: Boolean(data.restored), user: u };
+  };
+
   const login = async (email, password) => {
     try {
-      const response = await axios.post(`${API_URL}/api/auth/login`, { email, password });
-      if (response.data.success) {
-        const { token, user } = response.data;
-        localStorage.setItem('token', token);
-        localStorage.setItem('user', JSON.stringify(user));
-        setToken(token);
-        setUser(user);
-        setIsAuthenticated(true);
-        // Mise à jour du profil complet en arrière-plan.
-        axios.get(`${API_URL}/api/auth/me`, { headers: { Authorization: `Bearer ${token}` } })
-          .then((r) => { if (r.data) { setUser(r.data); localStorage.setItem('user', JSON.stringify(r.data)); } })
-          .catch(() => {});
-        return { success: true, restored: Boolean(response.data.restored), user };
+      const response = await axios.post(`${API_URL}/api/auth/login`, { email, password }, { headers: deviceHeaders() });
+      if (response.data.twoFactorRequired) {
+        return { success: false, twoFactor: { token: response.data.token, method: response.data.method, email: response.data.email } };
       }
+      if (response.data.success) return openSession(response.data);
       return { success: false, error: 'Erreur de connexion' };
     } catch (error) {
       return { success: false, error: error.response?.data?.error || 'Erreur de connexion' };
+    }
+  };
+
+  // Deuxième étape : code reçu par e-mail, code de l'appli ou code de secours.
+  const verifyTwoFactor = async (challengeToken, code, trust) => {
+    try {
+      const response = await axios.post(`${API_URL}/api/auth/2fa/verify`, { token: challengeToken, code, trust }, { headers: deviceHeaders() });
+      if (response.data.success) return openSession(response.data);
+      return { success: false, error: 'Code incorrect' };
+    } catch (error) {
+      return { success: false, error: error.response?.data?.error || 'Code incorrect', expired: Boolean(error.response?.data?.expired) };
     }
   };
 
@@ -136,6 +153,7 @@ export const AuthProvider = ({ children }) => {
       loading,
       isAuthenticated,
       login,
+      verifyTwoFactor,
       register,
       logout,
       refreshUser,

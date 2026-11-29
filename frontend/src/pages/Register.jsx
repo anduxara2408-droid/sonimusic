@@ -113,9 +113,10 @@ const Register = () => {
             <div className="rounded-2xl border border-sky-500/20 bg-sky-500/5 p-4 text-xs leading-relaxed text-gray-300">
               <p className="font-semibold text-sky-300">Conditions pour les labels</p>
               <ul className="mt-2 list-disc space-y-1 pl-4">
-                <li>Ton label doit être <b>vérifié par l'équipe SONIMUSIC</b> avant de pouvoir inviter des artistes (registre de commerce, NIF ou preuve d'activité à envoyer via le service client).</li>
+                <li>Ton label doit être <b>vérifié par l'équipe SONIMUSIC</b> avant de pouvoir inviter des artistes : pièce d'identité du responsable et photo prise en direct, depuis ton espace label.</li>
                 <li>Un artiste rejoint ton label uniquement s'il <b>accepte ton invitation</b>. Il peut le quitter à tout moment.</li>
                 <li>Tu vois les statistiques de tes artistes ; tu ne peux pas modifier leur compte ni leurs titres.</li>
+                <li>Tu t'engages à respecter la <b>charte des labels</b> : contrat écrit, partage clair des revenus, paiement à temps, liberté de partir.</li>
                 <li>Tu peux aussi publier des sorties, soumises aux mêmes vérifications que les artistes.</li>
               </ul>
             </div>

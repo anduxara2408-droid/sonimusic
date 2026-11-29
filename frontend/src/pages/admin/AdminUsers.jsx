@@ -18,6 +18,7 @@ const UserPanel = ({ u, onClose, onDone }) => {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [reason, setReason] = useState('');
+  const [hours, setHours] = useState(24);
   const [confirm, setConfirm] = useState('');
   const run = async (fn, ok) => {
     setBusy(true); setMsg('');
@@ -77,15 +78,25 @@ const UserPanel = ({ u, onClose, onDone }) => {
               {u.accountStatus === 'SUSPENDED' ? (
                 <>
                   <p className="text-sm font-semibold">Compte suspendu</p>
+                  <p className="text-xs text-gray-400">{u.suspendedUntil ? `Réactivation automatique le ${fmtDateTime(u.suspendedUntil)}` : 'Sans date de fin : à lever manuellement.'}</p>
+                  {u.closeReason && <p className="mt-1 text-xs text-gray-500">Raison : {u.closeReason}</p>}
                   <button disabled={busy} onClick={() => run(() => api.patch(`/api/admin/users/${u.id}`, { action: 'unsuspend' }), 'Compte réactivé.')}
                     className="mt-2 rounded-lg bg-emerald-500 px-3 py-2 text-sm font-bold text-black hover:bg-emerald-400">Lever la suspension</button>
                 </>
               ) : (
                 <>
                   <p className="text-sm font-semibold">Suspendre le compte</p>
-                  <p className="text-xs text-gray-500">La personne est déconnectée, ses titres sont masqués et elle reçoit un e-mail avec la raison.</p>
+                  <p className="text-xs text-gray-500">La personne est déconnectée, ses titres sont masqués et elle reçoit un e-mail avec la raison et la date de fin. Le compte se réactive tout seul à la fin de la durée.</p>
+                  <select value={hours} onChange={(e) => setHours(Number(e.target.value))} className={`${inputCls} mt-2 w-full`}>
+                    <option value={1}>1 heure</option>
+                    <option value={24}>24 heures</option>
+                    <option value={72}>3 jours</option>
+                    <option value={168}>7 jours</option>
+                    <option value={720}>30 jours</option>
+                    <option value={0}>Sans date de fin (je lèverai moi-même)</option>
+                  </select>
                   <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Raison (envoyée par e-mail)" className={`${inputCls} mt-2 w-full`} />
-                  <button disabled={busy || reason.trim().length < 5} onClick={() => run(() => api.patch(`/api/admin/users/${u.id}`, { action: 'suspend', reason }), 'Compte suspendu.')}
+                  <button disabled={busy || reason.trim().length < 5} onClick={() => run(() => api.patch(`/api/admin/users/${u.id}`, { action: 'suspend', reason, hours }), 'Compte suspendu.')}
                     className="mt-2 rounded-lg bg-red-500/80 px-3 py-2 text-sm font-bold text-white hover:bg-red-500 disabled:opacity-40">Suspendre</button>
                 </>
               )}
@@ -171,7 +182,7 @@ const AdminUsers = () => {
                       </div>
                     </td>
                     <td className="p-3"><Badge tone={ROLE[u.role]?.[1]}>{ROLE[u.role]?.[0] || u.role}</Badge>{u.role === 'LABEL' && u.labelVerified && <BadgeCheck className="ml-1 inline h-4 w-4 text-sky-400" />}</td>
-                    <td className="p-3"><Badge tone={STATUS[u.accountStatus]?.[1]}>{STATUS[u.accountStatus]?.[0] || u.accountStatus}</Badge></td>
+                    <td className="p-3"><Badge tone={STATUS[u.accountStatus]?.[1]}>{STATUS[u.accountStatus]?.[0] || u.accountStatus}</Badge>{u.accountStatus === 'SUSPENDED' && u.suspendedUntil && <p className="mt-1 text-[11px] text-gray-500">jusqu’au {fmtDate(u.suspendedUntil)}</p>}</td>
                     <td className="p-3">{u.songs}</td>
                     <td className="p-3 text-xs">{fmtDate(u.createdAt)}</td>
                     <td className="p-3 text-xs">{fmtDate(u.lastLoginAt)}</td>

@@ -9,6 +9,7 @@ import Avatar from '../components/Avatar';
 import PasswordInput from '../components/PasswordInput';
 import { cropToSquare } from '../lib/image';
 import { SOCIAL_NETWORKS } from '../lib/socials';
+import SecurityPanel from '../components/security/SecurityPanel';
 
 const input = 'w-full rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-white placeholder-gray-500 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500';
 const label = 'mb-1 block text-sm font-medium text-gray-300';
@@ -353,6 +354,8 @@ const SecurityTab = ({ data }) => {
         {pwMsg && <Notice kind={pwMsg.ok ? 'ok' : 'err'}>{pwMsg.text}</Notice>}
         <button type="submit" disabled={busy === 'pw'} className="rounded-full bg-white/10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/15 disabled:opacity-50">Modifier le mot de passe</button>
       </form>
+
+      <SecurityPanel />
     </div>
   );
 };
