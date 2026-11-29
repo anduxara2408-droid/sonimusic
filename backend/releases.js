@@ -1,5 +1,6 @@
 // Publication de musique : envois sécurisés, contrôles automatiques,
 // validation par l'équipe, avertissements et diffusion protégée.
+import { layout } from './emails.js';
 import crypto from 'crypto';
 import {
   storageConfigured, buckets, presign, publicUrl, headObject, readRange, deleteObject, putStream,
@@ -203,11 +204,7 @@ export function registerReleaseRoutes(app, deps) {
     'INSERT INTO "Notification" ("userId", type, title, message) VALUES ($1, $2, $3, $4)', [userId, type, title, message],
   ).catch(() => {});
 
-  const emailLayout = (title, body) => `
-    <div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:24px;color:#111">
-      <h2 style="color:#b45309;margin:0 0 16px">${title}</h2>${body}
-      <p style="margin-top:28px;color:#666;font-size:12px">SONIMUSIC — ${escapeHtml(frontendUrl)}</p>
-    </div>`;
+  const emailLayout = (title, body, accent = 'gold') => layout({ title, bodyHtml: body, badge: 'Mes sorties', accent, cta: { label: 'Ouvrir mon espace', url: `${frontendUrl}/artist-dashboard` } });
 
   // ------------------------------------------------------------
   // 1. Demande d'envoi : le serveur choisit l'emplacement du fichier.

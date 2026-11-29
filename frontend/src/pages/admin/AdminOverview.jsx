@@ -1,0 +1,112 @@
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { AlertCircle, ChevronRight, LayoutDashboard, Loader } from 'lucide-react';
+import api, { formatCount } from '../../lib/api';
+import Avatar from '../../components/Avatar';
+import { Badge, MiniBars, PageTitle, Stat, fmtDate } from './ui';
+
+const ROLE = { LISTENER: ['Auditeur', 'gray'], ARTIST: ['Artiste', 'amber'], LABEL: ['Label', 'violet'], ADMIN: ['Admin', 'blue'] };
+const REASONS = {
+  pause: 'Faire une pause', notifications: 'Trop de notifications', other_account: 'Autre compte', privacy: 'Vie privée',
+  not_useful: 'Ne trouve pas ce qu’il cherche', bugs: 'Le site fonctionne mal', other: 'Autre raison',
+};
+
+const AdminOverview = () => {
+  const [d, setD] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    api.get('/api/admin/overview').then(({ data }) => setD(data)).catch((e) => setError(e.response?.data?.error || 'Chargement impossible'));
+  }, []);
+
+  if (error) return <p className="flex items-center gap-2 text-red-300"><AlertCircle className="h-5 w-5" />{error}</p>;
+  if (!d) return <Loader className="h-6 w-6 animate-spin text-amber-400" />;
+  const t = d.totals;
+  const todo = [
+    t.pendingReleases && { to: '/admin/releases', label: `${t.pendingReleases} sortie(s) à vérifier`, tone: 'amber' },
+    t.openTickets && { to: '/admin/tickets', label: `${t.openTickets} demande(s) au service client`, tone: 'blue' },
+    t.labelsToVerify && { to: '/admin/labels', label: `${t.labelsToVerify} label(s) à vérifier`, tone: 'violet' },
+  ].filter(Boolean);
+
+  return (
+    <div>
+      <PageTitle icon={LayoutDashboard} title="Vue d'ensemble">Tout ce qui se passe sur SONIMUSIC, et ce qui attend ton action.</PageTitle>
+
+      <div className="mb-6 rounded-2xl border border-amber-500/20 bg-amber-500/[0.06] p-4">
+        <p className="text-sm font-bold text-white">À faire maintenant</p>
+        {todo.length === 0 ? <p className="mt-1 text-sm text-gray-400">Rien en attente. Tout est à jour.</p> : (
+          <div className="mt-2 flex flex-wrap gap-2">
+            {todo.map((x) => (
+              <Link key={x.to} to={x.to} className="inline-flex items-center gap-1 rounded-full bg-black/30 px-3 py-1.5 text-sm font-semibold text-amber-200 hover:bg-black/50">
+                {x.label}<ChevronRight className="h-4 w-4" />
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Stat label="Comptes" value={formatCount(t.users)} hint={`+${t.newUsers7} cette semaine`} />
+        <Stat label="Auditeurs" value={formatCount(t.listeners)} />
+        <Stat label="Artistes" value={formatCount(t.artists)} tone="text-amber-400" />
+        <Stat label="Labels" value={formatCount(t.labels)} tone="text-violet-300" />
+        <Stat label="Titres en ligne" value={formatCount(t.songs)} hint={`${t.forSale} en vente`} />
+        <Stat label="Écoutes (7 j)" value={formatCount(t.plays7)} hint={`${formatCount(t.listeners7)} auditeurs uniques`} tone="text-emerald-300" />
+        <Stat label="Comptes fermés" value={t.closedAccounts} hint="désactivés, en suppression ou suspendus" />
+        <Stat label="Service client" value={t.openTickets} hint="demandes ouvertes" tone={t.openTickets ? 'text-sky-300' : 'text-white'} />
+      </div>
+
+      <div className="mt-6 grid gap-4 lg:grid-cols-2">
+        <MiniBars data={d.daily} valueKey="signups" label="Inscriptions par jour" color="bg-amber-500" />
+        <MiniBars data={d.daily} valueKey="plays" label="Écoutes par jour" color="bg-emerald-500" />
+      </div>
+
+      <div className="mt-6 grid gap-4 lg:grid-cols-3">
+        <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 lg:col-span-1">
+          <div className="mb-3 flex items-center justify-between"><h2 className="font-bold">Derniers inscrits</h2><Link to="/admin/users" className="text-xs text-amber-400 hover:underline">Tous les comptes</Link></div>
+          <ul className="space-y-3">
+            {d.recentUsers.map((u) => (
+              <li key={u.id} className="flex items-center gap-3">
+                <Avatar src={u.profilePic} name={u.artistName || u.name} size={34} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold">{u.artistName || u.name}</p>
+                  <p className="truncate text-xs text-gray-500">{fmtDate(u.createdAt)}</p>
+                </div>
+                <Badge tone={ROLE[u.role]?.[1]}>{ROLE[u.role]?.[0] || u.role}</Badge>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+          <div className="mb-3 flex items-center justify-between"><h2 className="font-bold">Titres les plus écoutés</h2><Link to="/admin/songs" className="text-xs text-amber-400 hover:underline">Tous les titres</Link></div>
+          <ol className="space-y-2">
+            {d.topSongs.map((s, i) => (
+              <li key={s.id} className="flex items-center gap-3 text-sm">
+                <span className="w-5 text-right font-bold text-gray-500">{i + 1}</span>
+                <Link to={`/song/${s.id}`} className="min-w-0 flex-1 truncate hover:text-amber-400">{s.title} <span className="text-gray-500">· {s.artist}</span></Link>
+                <span className="text-xs text-gray-400">{formatCount(s.plays || 0)}</span>
+              </li>
+            ))}
+            {d.topSongs.length === 0 && <li className="text-sm text-gray-500">Aucun titre pour l’instant.</li>}
+          </ol>
+        </section>
+
+        <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+          <h2 className="mb-1 font-bold">Pourquoi des comptes partent</h2>
+          <p className="mb-3 text-xs text-gray-500">Raisons données à la fermeture, sur 90 jours.</p>
+          <ul className="space-y-2 text-sm">
+            {d.closures.map((c) => (
+              <li key={`${c.reason}-${c.mode}`} className="flex items-center justify-between gap-2">
+                <span className="truncate text-gray-300">{REASONS[c.reason] || c.reason}</span>
+                <span className="flex items-center gap-2"><Badge tone={c.mode === 'delete' ? 'red' : 'gray'}>{c.mode === 'delete' ? 'Suppression' : 'Pause'}</Badge><b>{c.n}</b></span>
+              </li>
+            ))}
+            {d.closures.length === 0 && <li className="text-gray-500">Aucune fermeture récente.</li>}
+          </ul>
+        </section>
+      </div>
+    </div>
+  );
+};
+
+export default AdminOverview;

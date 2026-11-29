@@ -1,3 +1,4 @@
+import { layout } from './emails.js';
 // Espace label : un label invite des artistes, qui acceptent ou refusent.
 // Le label voit les statistiques regroupées de ses artistes et a une page publique.
 
@@ -152,7 +153,11 @@ export function registerLabelRoutes(app, deps) {
       notify(artistId, 'Invitation d’un label', `${labelName} t’invite à rejoindre son label. Réponds depuis ton Espace artiste.`);
       sendEmail({
         to: artist.email, subject: `${labelName} t'invite sur SONIMUSIC`,
-        html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:24px"><h2 style="color:#b45309">Invitation d'un label</h2><p>Bonjour ${escapeHtml(artist.artistName || artist.name)},</p><p><b>${escapeHtml(labelName)}</b> t'invite à rejoindre son label sur SONIMUSIC.</p>${message ? `<blockquote style="border-left:3px solid #b45309;padding-left:12px">${escapeHtml(message)}</blockquote>` : ''}<p>Si tu acceptes, le label pourra voir tes statistiques et ventes. Il ne pourra pas modifier ton compte ni tes titres.</p><p><a href="${frontendUrl}/artist-dashboard">Répondre à l'invitation</a></p></div>`,
+        html: layout({
+          badge: 'Invitation', accent: 'blue', title: `${labelName} t'invite à rejoindre son label`, to: artist.email,
+          bodyHtml: `<p style="margin:0 0 14px">Bonjour <b style="color:#fff">${escapeHtml(artist.artistName || artist.name)}</b>,</p><p style="margin:0 0 14px"><b style="color:#fff">${escapeHtml(labelName)}</b> t'invite à rejoindre son label sur SONIMUSIC.</p>${message ? `<p style="margin:0 0 14px;padding:12px 16px;border-left:4px solid #38bdf8;background:#0c2a3a;border-radius:10px">${escapeHtml(message)}</p>` : ''}<p style="margin:0 0 14px">Si tu acceptes, le label pourra voir tes statistiques et tes ventes. Il ne pourra pas modifier ton compte ni tes titres, et tu pourras quitter le label quand tu veux.</p>`,
+          cta: { label: 'Répondre à l\'invitation', url: `${frontendUrl}/artist-dashboard` },
+        }),
       }).catch(() => {});
       res.json({ success: true });
     } catch (e) {
@@ -219,8 +224,8 @@ export function registerLabelRoutes(app, deps) {
     try {
       const id = toInt(req.params.id);
       const label = (await pool.query(
-        `SELECT id, COALESCE("artistName", name) AS name, bio, country, "profilePic", "labelVerified" AS verified, "createdAt"
-           FROM "User" WHERE id = $1 AND role = 'LABEL'`, [id],
+        `SELECT id, COALESCE("artistName", name) AS name, bio, country, city, website, socials, CASE WHEN "whatsappPublic" THEN whatsapp END AS whatsapp, "profilePic", "labelVerified" AS verified, "createdAt"
+           FROM "User" WHERE id = $1 AND role = 'LABEL' AND "accountStatus" = 'ACTIVE'`, [id],
       )).rows[0];
       if (!label) return res.status(404).json({ error: 'Label introuvable' });
       const artists = (await pool.query(

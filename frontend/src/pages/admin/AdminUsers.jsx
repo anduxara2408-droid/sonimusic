@@ -1,152 +1,189 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { BadgeCheck, Loader, Search, Trash2, Users, X } from 'lucide-react';
+import api from '../../lib/api';
+import Avatar from '../../components/Avatar';
 import { useAuth } from '../../context/AuthContext';
-import axios from 'axios';
+import { Badge, PageTitle, Pager, fmtDate, fmtDateTime, inputCls } from './ui';
 
-const AdminUsers = () => {
-  const { token } = useAuth();
-  const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+const ROLES = [['', 'Tous'], ['LISTENER', 'Auditeurs'], ['ARTIST', 'Artistes'], ['LABEL', 'Labels'], ['ADMIN', 'Admins']];
+const ROLE = { LISTENER: ['Auditeur', 'gray'], ARTIST: ['Artiste', 'amber'], LABEL: ['Label', 'violet'], ADMIN: ['Admin', 'blue'] };
+const STATUS = {
+  ACTIVE: ['Actif', 'green'], DEACTIVATED: ['Désactivé', 'gray'], PENDING_DELETION: ['Suppression prévue', 'red'], SUSPENDED: ['Suspendu', 'red'],
+};
+const publicLink = (u) => (u.role === 'ARTIST' ? `/artist/${u.id}` : u.role === 'LABEL' ? `/label/${u.id}` : `/user/${u.id}`);
 
-  useEffect(() => {
-    fetchUsers();
-  }, []);
-
-  const fetchUsers = async () => {
-    try {
-      const response = await axios.get('https://sonimusic-1.onrender.com/api/admin/users', {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      setUsers(response.data || []);
-      setLoading(false);
-    } catch (error) {
-      console.error('Erreur:', error);
-      setError('Erreur lors du chargement des utilisateurs');
-      setLoading(false);
-    }
+// Fiche d'un compte : rôle, suspension, vérification de l'e-mail, suppression définitive.
+const UserPanel = ({ u, onClose, onDone }) => {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [reason, setReason] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const run = async (fn, ok) => {
+    setBusy(true); setMsg('');
+    try { await fn(); setMsg(ok); onDone(); } catch (e) { setMsg(e.response?.data?.error || 'Action impossible'); }
+    setBusy(false);
   };
-
-  const changeRole = async (userId, newRole) => {
-    try {
-      await axios.patch(`https://sonimusic-1.onrender.com/api/admin/users/${userId}/role`, 
-        { role: newRole },
-        { headers: { 'Authorization': `Bearer ${token}` } }
-      );
-      setSuccess(`Rôle changé en ${newRole}`);
-      fetchUsers();
-    } catch (error) {
-      setError('Erreur lors du changement de rôle');
-    }
-  };
-
-  const toggleBlock = async (userId, currentStatus) => {
-    const action = currentStatus === 'blocked' ? 'unblock' : 'block';
-    try {
-      await axios.patch(`https://sonimusic-1.onrender.com/api/admin/users/${userId}/${action}`,
-        {},
-        { headers: { 'Authorization': `Bearer ${token}` } }
-      );
-      setSuccess(`Utilisateur ${action === 'block' ? 'bloqué' : 'débloqué'}`);
-      fetchUsers();
-    } catch (error) {
-      setError('Erreur lors de l\'action');
-    }
-  };
-
-  const deleteUser = async (userId) => {
-    if (!confirm('Êtes-vous sûr de vouloir supprimer cet utilisateur ?')) return;
-    try {
-      await axios.delete(`https://sonimusic-1.onrender.com/api/admin/users/${userId}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      setSuccess('Utilisateur supprimé');
-      fetchUsers();
-    } catch (error) {
-      setError('Erreur lors de la suppression');
-    }
-  };
-
-  if (loading) {
-    return <div className="p-6 text-white">Chargement...</div>;
-  }
+  const isAdmin = u.role === 'ADMIN';
 
   return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold mb-6 text-white">Gestion des utilisateurs</h1>
-      
-      {error && <div className="text-red-400 text-sm bg-red-500/20 p-3 rounded-lg mb-4">{error}</div>}
-      {success && <div className="text-green-400 text-sm bg-green-500/20 p-3 rounded-lg mb-4">{success}</div>}
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 sm:items-center sm:p-4" onClick={onClose}>
+      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-white/10 bg-[#161616] p-5 sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-start gap-3">
+          <Avatar src={u.profilePic} name={u.artistName || u.name} size={52} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-lg font-bold">{u.artistName || u.name}</p>
+            <p className="truncate text-sm text-gray-400">{u.email}</p>
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              <Badge tone={ROLE[u.role]?.[1]}>{ROLE[u.role]?.[0]}</Badge>
+              <Badge tone={STATUS[u.accountStatus]?.[1]}>{STATUS[u.accountStatus]?.[0] || u.accountStatus}</Badge>
+              {u.emailVerified ? <Badge tone="green">E-mail vérifié</Badge> : <Badge tone="amber">E-mail non vérifié</Badge>}
+              {u.strikes > 0 && <Badge tone="red">{u.strikes} avertissement(s)</Badge>}
+            </div>
+          </div>
+          <button onClick={onClose} aria-label="Fermer" className="text-gray-400 hover:text-white"><X className="h-5 w-5" /></button>
+        </div>
 
-      <div className="bg-[#1e1e1e] rounded-lg overflow-hidden">
-        <table className="w-full text-left">
-          <thead className="bg-[#2a2a2a] text-gray-400">
-            <tr>
-              <th className="py-3 px-4">Utilisateur</th>
-              <th className="py-3 px-4">Email</th>
-              <th className="py-3 px-4">Rôle</th>
-              <th className="py-3 px-4">Statut</th>
-              <th className="py-3 px-4">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {users.map((user) => (
-              <tr key={user.id} className="border-b border-gray-800 hover:bg-[#2a2a2a]">
-                <td className="py-3 px-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-orange-500 flex items-center justify-center text-black font-bold">
-                      {user.name?.charAt(0).toUpperCase() || 'U'}
-                    </div>
-                    <span className="text-white">{user.name}</span>
-                  </div>
-                </td>
-                <td className="py-3 px-4 text-gray-300">{user.email}</td>
-                <td className="py-3 px-4">
-                  <select
-                    value={user.role}
-                    onChange={(e) => changeRole(user.id, e.target.value)}
-                    className="bg-[#2a2a2a] border border-gray-700 rounded-lg px-3 py-1 text-white text-sm focus:border-orange-500 outline-none"
-                  >
-                    <option value="LISTENER">Auditeur</option>
-                    <option value="ARTIST">Artiste</option>
-                    <option value="ADMIN">Admin</option>
-                    <option value="PREMIUM">Premium</option>
-                  </select>
-                </td>
-                <td className="py-3 px-4">
-                  <span className={`px-2 py-1 rounded-full text-xs ${
-                    user.status === 'blocked' 
-                      ? 'bg-red-500/20 text-red-400' 
-                      : 'bg-green-500/20 text-green-400'
-                  }`}>
-                    {user.status === 'blocked' ? 'Bloqué' : 'Actif'}
-                  </span>
-                </td>
-                <td className="py-3 px-4">
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => toggleBlock(user.id, user.status)}
-                      className={`px-3 py-1 rounded-lg text-xs ${
-                        user.status === 'blocked'
-                          ? 'bg-green-500/20 text-green-400 hover:bg-green-500/30'
-                          : 'bg-red-500/20 text-red-400 hover:bg-red-500/30'
-                      }`}
-                    >
-                      {user.status === 'blocked' ? 'Débloquer' : 'Bloquer'}
-                    </button>
-                    <button
-                      onClick={() => deleteUser(user.id)}
-                      className="bg-red-500/20 text-red-400 px-3 py-1 rounded-lg text-xs hover:bg-red-500/30"
-                    >
-                      Supprimer
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <dl className="mt-4 grid grid-cols-2 gap-2 text-sm">
+          <div><dt className="text-xs text-gray-500">Inscrit le</dt><dd>{fmtDate(u.createdAt)}</dd></div>
+          <div><dt className="text-xs text-gray-500">Dernière connexion</dt><dd>{fmtDateTime(u.lastLoginAt)}</dd></div>
+          <div><dt className="text-xs text-gray-500">Pays</dt><dd>{u.country || '—'}</dd></div>
+          <div><dt className="text-xs text-gray-500">Titres en ligne</dt><dd>{u.songs}</dd></div>
+          {u.deleteAt && <div className="col-span-2"><dt className="text-xs text-gray-500">Suppression automatique le</dt><dd className="text-red-300">{fmtDateTime(u.deleteAt)}</dd></div>}
+        </dl>
+        <Link to={publicLink(u)} target="_blank" className="mt-3 inline-block text-sm text-amber-400 hover:underline">Voir la page publique</Link>
+
+        {isAdmin ? <p className="mt-5 rounded-lg bg-white/5 p-3 text-sm text-gray-400">Les comptes administrateurs ne se modifient pas depuis le site.</p> : (
+          <div className="mt-5 space-y-5">
+            <div>
+              <p className="mb-2 text-sm font-semibold">Type de compte</p>
+              <div className="flex flex-wrap gap-2">
+                {['LISTENER', 'ARTIST', 'LABEL'].map((r) => (
+                  <button key={r} disabled={busy || u.role === r}
+                    onClick={() => window.confirm(`Passer ce compte en « ${ROLE[r][0]} » ? La personne devra se reconnecter.`) && run(() => api.patch(`/api/admin/users/${u.id}`, { role: r }), 'Type de compte modifié.')}
+                    className={`rounded-full px-3 py-1.5 text-xs font-semibold ${u.role === r ? 'bg-amber-500 text-black' : 'bg-white/5 text-gray-300 hover:bg-white/10'} disabled:cursor-default`}>
+                    {ROLE[r][0]}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {!u.emailVerified && (
+              <button disabled={busy} onClick={() => run(() => api.patch(`/api/admin/users/${u.id}`, { action: 'verify-email' }), 'E-mail marqué comme vérifié.')}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-white/5 px-3 py-2 text-sm hover:bg-white/10"><BadgeCheck className="h-4 w-4" /> Marquer l’e-mail comme vérifié</button>
+            )}
+
+            <div className="rounded-xl border border-white/10 p-3">
+              {u.accountStatus === 'SUSPENDED' ? (
+                <>
+                  <p className="text-sm font-semibold">Compte suspendu</p>
+                  <button disabled={busy} onClick={() => run(() => api.patch(`/api/admin/users/${u.id}`, { action: 'unsuspend' }), 'Compte réactivé.')}
+                    className="mt-2 rounded-lg bg-emerald-500 px-3 py-2 text-sm font-bold text-black hover:bg-emerald-400">Lever la suspension</button>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm font-semibold">Suspendre le compte</p>
+                  <p className="text-xs text-gray-500">La personne est déconnectée, ses titres sont masqués et elle reçoit un e-mail avec la raison.</p>
+                  <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Raison (envoyée par e-mail)" className={`${inputCls} mt-2 w-full`} />
+                  <button disabled={busy || reason.trim().length < 5} onClick={() => run(() => api.patch(`/api/admin/users/${u.id}`, { action: 'suspend', reason }), 'Compte suspendu.')}
+                    className="mt-2 rounded-lg bg-red-500/80 px-3 py-2 text-sm font-bold text-white hover:bg-red-500 disabled:opacity-40">Suspendre</button>
+                </>
+              )}
+            </div>
+
+            <div className="rounded-xl border border-red-500/30 p-3">
+              <p className="flex items-center gap-1.5 text-sm font-semibold text-red-300"><Trash2 className="h-4 w-4" /> Supprimer définitivement</p>
+              <p className="text-xs text-gray-500">Efface le compte, ses fichiers et ses titres. Irréversible. Recopie l’adresse e-mail pour confirmer.</p>
+              <input value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder={u.email} className={`${inputCls} mt-2 w-full`} autoComplete="off" />
+              <button disabled={busy || confirm !== u.email}
+                onClick={() => run(() => api.delete(`/api/admin/users/${u.id}`, { data: { confirm } }), 'Compte supprimé.').then(onClose)}
+                className="mt-2 rounded-lg bg-red-600 px-3 py-2 text-sm font-bold text-white hover:bg-red-500 disabled:opacity-40">Supprimer le compte</button>
+            </div>
+          </div>
+        )}
+        {msg && <p className="mt-4 text-sm text-amber-300">{msg}</p>}
       </div>
+    </div>
+  );
+};
+
+const AdminUsers = () => {
+  const { user: me } = useAuth();
+  const [params] = useSearchParams();
+  const [role, setRole] = useState(['LISTENER', 'ARTIST', 'LABEL', 'ADMIN'].includes(params.get('role')) ? params.get('role') : '');
+  const [status, setStatus] = useState('');
+  const [q, setQ] = useState('');
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState(null);
+  const [open, setOpen] = useState(null);
+
+  const load = useCallback(() => {
+    api.get('/api/admin/users', { params: { role: role || undefined, status: status || undefined, q: query || undefined, page } })
+      .then(({ data: d }) => {
+        setData(d);
+        setOpen((o) => (o ? d.users.find((x) => x.id === o.id) || o : o));
+      })
+      .catch(() => setData({ users: [], total: 0, page: 1, pages: 1 }));
+  }, [role, status, query, page]);
+  useEffect(() => { load(); }, [load]);
+
+  return (
+    <div>
+      <PageTitle icon={Users} title="Comptes">Recherche un compte, change son type, suspends-le ou supprime-le. Chaque action est inscrite au journal.</PageTitle>
+      <div className="mb-4 flex flex-wrap gap-2">
+        {ROLES.map(([id, label]) => (
+          <button key={id || 'all'} onClick={() => { setRole(id); setPage(1); }}
+            className={`rounded-full px-4 py-2 text-sm font-semibold ${role === id ? 'bg-amber-500 text-black' : 'bg-white/5 text-gray-300 hover:bg-white/10'}`}>{label}</button>
+        ))}
+      </div>
+      <form onSubmit={(e) => { e.preventDefault(); setQuery(q.trim()); setPage(1); }} className="mb-4 flex flex-wrap gap-2">
+        <div className="relative min-w-[220px] flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nom, nom d’artiste ou e-mail" className={`${inputCls} w-full pl-9`} />
+        </div>
+        <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className={inputCls}>
+          <option value="">Tous les statuts</option>
+          {Object.entries(STATUS).map(([k, [l]]) => <option key={k} value={k}>{l}</option>)}
+        </select>
+        <button className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-bold text-black hover:bg-amber-400">Rechercher</button>
+      </form>
+
+      {!data ? <Loader className="h-6 w-6 animate-spin text-amber-400" /> : (
+        <>
+          <p className="mb-2 text-xs text-gray-500">{data.total} compte(s)</p>
+          <div className="overflow-x-auto rounded-xl border border-white/10">
+            <table className="w-full min-w-[720px] text-left text-sm">
+              <thead className="bg-white/5 text-xs uppercase text-gray-400">
+                <tr><th className="p-3">Compte</th><th className="p-3">Type</th><th className="p-3">Statut</th><th className="p-3">Titres</th><th className="p-3">Inscrit</th><th className="p-3">Connexion</th></tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {data.users.length === 0 && <tr><td colSpan={6} className="p-4 text-gray-500">Aucun compte trouvé.</td></tr>}
+                {data.users.map((u) => (
+                  <tr key={u.id} onClick={() => setOpen(u)} className="cursor-pointer text-gray-200 hover:bg-white/[0.04]">
+                    <td className="p-3">
+                      <div className="flex items-center gap-3">
+                        <Avatar src={u.profilePic} name={u.artistName || u.name} size={32} />
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold">{u.artistName || u.name}{u.id === me?.id && <span className="text-xs text-gray-500"> (toi)</span>}</p>
+                          <p className="truncate text-xs text-gray-500">{u.email}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="p-3"><Badge tone={ROLE[u.role]?.[1]}>{ROLE[u.role]?.[0] || u.role}</Badge>{u.role === 'LABEL' && u.labelVerified && <BadgeCheck className="ml-1 inline h-4 w-4 text-sky-400" />}</td>
+                    <td className="p-3"><Badge tone={STATUS[u.accountStatus]?.[1]}>{STATUS[u.accountStatus]?.[0] || u.accountStatus}</Badge></td>
+                    <td className="p-3">{u.songs}</td>
+                    <td className="p-3 text-xs">{fmtDate(u.createdAt)}</td>
+                    <td className="p-3 text-xs">{fmtDate(u.lastLoginAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <Pager page={data.page} pages={data.pages} onPage={setPage} />
+        </>
+      )}
+      {open && <UserPanel u={open} onClose={() => setOpen(null)} onDone={load} />}
     </div>
   );
 };

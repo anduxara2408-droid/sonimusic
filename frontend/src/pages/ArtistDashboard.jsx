@@ -6,18 +6,12 @@ import {
 import api, { formatCount } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { Cover } from '../components/SongItems';
+import { Audience, MyReleases, ProfileCompleteness, QuickActions, RevenueCard } from '../components/studio/StudioWidgets';
 
 const statusLabel = {
   ACCEPTED: { text: 'En ligne', cls: 'bg-emerald-500/15 text-emerald-400', icon: CheckCircle2 },
   PENDING: { text: 'En vérification', cls: 'bg-amber-500/15 text-amber-400', icon: Clock },
   REJECTED: { text: 'Refusé', cls: 'bg-red-500/15 text-red-400', icon: XCircle },
-};
-
-const releaseStatus = {
-  PUBLISHED: ['En ligne', 'bg-emerald-500/15 text-emerald-400'],
-  PENDING_REVIEW: ['En vérification', 'bg-amber-500/15 text-amber-400'],
-  REJECTED: ['Refusée', 'bg-red-500/15 text-red-400'],
-  TAKEN_DOWN: ['Retirée', 'bg-red-500/15 text-red-400'],
 };
 
 // Invitations des labels et label actuel.
@@ -52,46 +46,6 @@ const MyLabel = () => {
         </div>
       ))}
     </section>
-  );
-};
-
-const MyReleases = () => {
-  const [d, setD] = useState(null);
-  useEffect(() => { api.get('/api/releases/mine').then(({ data }) => setD(data)).catch(() => setD({ releases: [], strikes: [] })); }, []);
-  if (!d) return null;
-  return (
-    <>
-      {d.strikes.length > 0 && (
-        <section className="mt-8 rounded-2xl border border-red-500/30 bg-red-500/10 p-5">
-          <h2 className="font-bold text-red-200">Avertissements : {d.strikes.length}/{d.maxStrikes}</h2>
-          <p className="mt-1 text-sm text-red-100/80">Chaque avertissement expire après 90 jours. À {d.maxStrikes}, la publication est suspendue.</p>
-          <ul className="mt-3 space-y-1 text-sm text-red-100">
-            {d.strikes.map((s) => <li key={s.createdAt}>{new Date(s.createdAt).toLocaleDateString('fr-FR')} : {s.reason} (expire le {new Date(s.expiresAt).toLocaleDateString('fr-FR')})</li>)}
-          </ul>
-        </section>
-      )}
-      {d.releases.length > 0 && (
-        <section className="mt-8">
-          <h2 className="text-lg font-bold text-white">Mes sorties</h2>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            {d.releases.map((r) => {
-              const [text, cls] = releaseStatus[r.status] || releaseStatus.PENDING_REVIEW;
-              return (
-                <div key={r.id} className="flex gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
-                  <Cover src={r.coverUrl} alt={r.title} className="h-16 w-16 flex-shrink-0 rounded-xl" />
-                  <div className="min-w-0">
-                    {r.status === 'PUBLISHED' ? <Link to={`/release/${r.id}`} className="block truncate font-semibold text-white hover:text-amber-400">{r.title}</Link> : <p className="truncate font-semibold text-white">{r.title}</p>}
-                    <p className="text-xs text-gray-400">{r.kind === 'SINGLE' ? 'Single' : r.kind === 'EP' ? 'EP' : 'Album'} · {r.tracks} titre{r.tracks > 1 ? 's' : ''} · {r.mode === 'SALE' ? `${Number(r.price).toLocaleString('fr-FR')} MRU` : 'Gratuit'} · {r.ref}</p>
-                    <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${cls}`}>{text}</span>
-                    {r.rejectionReason && <p className="mt-1 text-xs text-red-300">Motif : {r.rejectionReason}</p>}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
-    </>
   );
 };
 
@@ -142,7 +96,7 @@ const ArtistDashboard = () => {
           <p className="mt-1 text-sm text-gray-400">Tes chiffres en temps réel, calculés sur les vraies écoutes.</p>
         </div>
         <Link to="/studio/publish" className="inline-flex items-center gap-2 rounded-full bg-amber-500 px-5 py-3 text-sm font-bold text-black hover:bg-amber-400">
-          <Plus className="h-4 w-4" /> Publier un titre
+          <Plus className="h-4 w-4" /> Publier une sortie
         </Link>
       </div>
 
@@ -175,8 +129,17 @@ const ArtistDashboard = () => {
         </div>
       </section>
 
+      <div className="mt-6"><QuickActions publicUrl={`/artist/${user?.id}`} /></div>
+
+      <div className="mt-6 grid gap-4 lg:grid-cols-2">
+        <ProfileCompleteness user={user} kind="artist" />
+        <RevenueCard />
+      </div>
+
+      <div className="mt-8"><Audience /></div>
+
       <MyLabel />
-      <MyReleases />
+      <div className="mt-8 space-y-8"><MyReleases /></div>
 
       <section className="mt-8">
         <h2 className="text-lg font-bold text-white">Mes titres</h2>

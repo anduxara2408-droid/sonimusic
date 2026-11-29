@@ -4,6 +4,8 @@ import { BadgeCheck, Building2, Clock, Headphones, Music2, Search, Trash2, UserP
 import api, { formatCount } from '../../lib/api';
 import Avatar from '../../components/Avatar';
 import { SongRow } from '../../components/SongItems';
+import { useAuth } from '../../context/AuthContext';
+import { Audience, MyReleases, ProfileCompleteness, QuickActions, RevenueCard } from '../../components/studio/StudioWidgets';
 
 const Stat = ({ icon: Icon, label, value }) => (
   <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
@@ -14,6 +16,7 @@ const Stat = ({ icon: Icon, label, value }) => (
 );
 
 const LabelDashboard = () => {
+  const { user } = useAuth();
   const [d, setD] = useState(null);
   const [err, setErr] = useState('');
   const [q, setQ] = useState('');
@@ -78,6 +81,8 @@ const LabelDashboard = () => {
         </div>
       )}
 
+      <div className="mt-6"><QuickActions publicUrl={`/label/${d.label.id}`} /></div>
+
       <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat icon={Users} label="Artistes" value={d.totals.artists} />
         <Stat icon={Music2} label="Titres en ligne" value={d.totals.songs} />
@@ -95,6 +100,15 @@ const LabelDashboard = () => {
           </div>
         </section>
       )}
+
+      <div className="mt-8"><Audience scope="label" /></div>
+
+      <div className="mt-6 grid gap-4 lg:grid-cols-2">
+        <ProfileCompleteness user={user} kind="label" />
+        <RevenueCard />
+      </div>
+
+      <div className="mt-8 space-y-8"><MyReleases title="Sorties publiées par le label" /></div>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_360px]">
         <section>

@@ -21,7 +21,8 @@ const Login = () => {
     const result = await login(email.trim(), password);
     setLoading(false);
     if (result.success) {
-      navigate(location.state?.from || '/dashboard');
+      const home = { ARTIST: '/artist-dashboard', LABEL: '/label-dashboard', ADMIN: '/admin' }[result.user?.role] || '/dashboard';
+      navigate(location.state?.from || home, { state: result.restored ? { restored: true } : undefined });
     } else if (result.error?.includes('vérifier votre email')) {
       setInfo("Ton adresse e-mail n'est pas encore vérifiée. Nous venons de t'envoyer un nouveau lien : ouvre-le puis reconnecte-toi.");
     } else {

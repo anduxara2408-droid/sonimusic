@@ -1,3 +1,4 @@
+import { layout } from './emails.js';
 // Service client et réclamations : chaque demande reçoit un numéro de suivi,
 // est enregistrée en base et confirmée par e-mail.
 
@@ -30,6 +31,7 @@ export const TICKET_CATEGORIES = {
   droits: "Droits d'auteur / revendication",
   artiste: 'Espace artiste ou label',
   technique: 'Problème technique',
+  partenariat: 'Partenariat ou financement',
   autre: 'Autre',
 };
 
@@ -72,13 +74,12 @@ export function registerSupportRoutes(app, deps) {
       sendEmail({
         to: email,
         subject: `[${ref}] Nous avons bien reçu ta demande`,
-        html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#111">
-          <h2 style="color:#b45309">SONIMUSIC · Service client</h2>
-          <p>Bonjour ${escapeHtml(name)},</p>
-          <p>Ta demande a bien été enregistrée sous le numéro <strong>${ref}</strong>.</p>
-          <p><strong>Type :</strong> ${escapeHtml(label)}<br><strong>Objet :</strong> ${escapeHtml(subject)}</p>
-          <p>Nous te répondons en général sous 48 heures ouvrées. Garde ce numéro pour le suivi.</p>
-          <p style="color:#666;font-size:12px">Ceci est un message automatique, merci de ne pas y répondre.</p></div>`,
+        html: layout({
+          badge: 'Service client', accent: 'blue', title: 'Nous avons bien reçu ta demande', to: email,
+          preheader: `Numéro de suivi ${ref}`,
+          bodyHtml: `<p style="margin:0 0 14px">Bonjour <b style="color:#fff">${escapeHtml(name)}</b>,</p><p style="margin:0 0 14px">Ta demande est enregistrée. Garde ce numéro pour le suivi :</p><p style="margin:0 0 18px;font-size:24px;font-weight:900;letter-spacing:2px;color:#fbbf24">${ref}</p><p style="margin:0 0 6px"><b style="color:#fff">Type :</b> ${escapeHtml(label)}</p><p style="margin:0 0 14px"><b style="color:#fff">Objet :</b> ${escapeHtml(subject)}</p><p style="margin:0 0 14px">Nous répondons en général sous 48 heures ouvrées.</p>`,
+          cta: { label: 'Suivre mes demandes', url: `${(process.env.FRONTEND_URL || 'https://sonimusic.online').replace(/\/+$/, '')}/contact` },
+        }),
       }).catch(() => {});
       if (supportEmail) {
         sendEmail({

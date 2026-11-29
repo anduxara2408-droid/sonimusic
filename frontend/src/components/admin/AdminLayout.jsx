@@ -1,96 +1,75 @@
 import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
-import { 
-  LayoutDashboardIcon,
-  MusicIcon,
-  UsersIcon,
-  AlbumIcon,
-  UserIcon,
-  LogOutIcon,
-  PlusCircleIcon,
-  ShieldCheck,
-  Building2
+import { Link, NavLink, useNavigate } from 'react-router-dom';
+import {
+  LayoutDashboard, ShieldCheck, Users, Music, Headset, Building2, List, Home, LogOut,
 } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import Avatar from '../Avatar';
+
+// Administration unique de SONIMUSIC : toutes les fonctions au même endroit.
+export const ADMIN_NAV = [
+  { to: '/admin', icon: LayoutDashboard, label: "Vue d'ensemble", end: true },
+  { to: '/admin/releases', icon: ShieldCheck, label: 'Sorties à vérifier' },
+  { to: '/admin/users', icon: Users, label: 'Comptes' },
+  { to: '/admin/songs', icon: Music, label: 'Titres' },
+  { to: '/admin/tickets', icon: Headset, label: 'Service client' },
+  { to: '/admin/labels', icon: Building2, label: 'Labels et devises' },
+  { to: '/admin/audit', icon: List, label: 'Journal des actions' },
+];
 
 const AdminLayout = ({ children }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
-  };
-
-  const navItems = [
-    { to: '/admin', icon: LayoutDashboardIcon, label: 'Tableau de bord' },
-    { to: '/admin/releases', icon: ShieldCheck, label: 'Sorties à vérifier' },
-    { to: '/admin/labels', icon: Building2, label: 'Labels et devises' },
-    { to: '/admin/add-song', icon: PlusCircleIcon, label: 'Ajouter une musique' },
-    { to: '/admin/songs', icon: MusicIcon, label: 'Musiques' },
-    { to: '/admin/artists', icon: UsersIcon, label: 'Artistes' },
-    { to: '/admin/albums', icon: AlbumIcon, label: 'Albums' },
-    { to: '/admin/users', icon: UserIcon, label: 'Utilisateurs' },
-  ];
+  const linkCls = ({ isActive }) => `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+    isActive ? 'bg-amber-500/10 text-amber-400' : 'text-gray-400 hover:bg-white/5 hover:text-white'}`;
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] flex">
-      {/* Sidebar admin */}
-      <aside className="w-64 bg-[#0a0a0a] border-r border-gray-800 h-screen sticky top-0 overflow-y-auto flex flex-col">
-        <div className="p-6">
-          <Link to="/admin">
-            <h1 className="text-2xl font-bold bg-gradient-to-r from-orange-500 to-yellow-500 bg-clip-text text-transparent">
-              SONIMUSIC
-            </h1>
-            <p className="text-xs text-gray-500 mt-1">Administration</p>
-          </Link>
-        </div>
-
-        <nav className="flex-1 px-4 space-y-1">
-          {navItems.map((item) => (
-            <Link
-              key={item.to}
-              to={item.to}
-              className={({ isActive }) =>
-                `flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 ${
-                  window.location.pathname === item.to
-                    ? 'bg-orange-500/10 text-orange-500'
-                    : 'text-gray-400 hover:text-white hover:bg-[#1a1a1a]'
-                }`
-              }
-            >
-              <item.icon className="w-5 h-5" />
-              <span className="text-sm font-medium">{item.label}</span>
-            </Link>
+    <div className="flex min-h-screen bg-[#0a0a0a] text-white">
+      <aside className="sticky top-0 hidden h-screen w-64 flex-shrink-0 flex-col border-r border-white/10 lg:flex">
+        <Link to="/admin" className="p-6">
+          <p className="bg-gradient-to-r from-orange-500 to-yellow-500 bg-clip-text text-2xl font-black text-transparent">SONIMUSIC</p>
+          <p className="mt-1 text-xs text-gray-500">Administration</p>
+        </Link>
+        <nav className="flex-1 space-y-1 overflow-y-auto px-3">
+          {ADMIN_NAV.map((i) => (
+            <NavLink key={i.to} to={i.to} end={i.end} className={linkCls}><i.icon className="h-5 w-5" />{i.label}</NavLink>
           ))}
+          <Link to="/" className="mt-4 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-gray-500 hover:bg-white/5 hover:text-white"><Home className="h-5 w-5" />Retour au site</Link>
         </nav>
-
-        <div className="border-t border-gray-800 p-4">
-          <div className="flex items-center gap-3 px-2 py-2">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-r from-orange-500 to-yellow-500 flex items-center justify-center text-black font-bold">
-              {user?.name?.charAt(0).toUpperCase() || 'A'}
+        <div className="border-t border-white/10 p-4">
+          <Link to="/settings" className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-white/5">
+            <Avatar src={user?.profilePic} name={user?.name} size={32} />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium">{user?.name || 'Administrateur'}</p>
+              <p className="text-xs text-gray-500">Administrateur</p>
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-white truncate">
-                {user?.name || 'Administrateur'}
-              </p>
-              <p className="text-xs text-gray-500">Admin</p>
-            </div>
-          </div>
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-3 px-4 py-3 w-full rounded-lg text-gray-400 hover:text-white hover:bg-[#1a1a1a] transition-all duration-200 mt-2"
-          >
-            <LogOutIcon className="w-5 h-5" />
-            <span className="text-sm font-medium">Déconnexion</span>
+          </Link>
+          <button onClick={() => { logout(); navigate('/login'); }} className="mt-2 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-gray-400 hover:bg-white/5 hover:text-white">
+            <LogOut className="h-5 w-5" /> Déconnexion
           </button>
         </div>
       </aside>
 
-      {/* Contenu principal */}
-      <main className="flex-1 overflow-y-auto bg-[#121212]">
-        {children}
-      </main>
+      <div className="min-w-0 flex-1 bg-[#121212]">
+        {/* Navigation mobile : bandeau défilant */}
+        <div className="sticky top-0 z-20 border-b border-white/10 bg-[#0a0a0a]/95 backdrop-blur lg:hidden">
+          <div className="flex items-center justify-between px-4 py-3">
+            <Link to="/admin" className="font-black text-amber-400">SONIMUSIC <span className="text-xs font-normal text-gray-500">Admin</span></Link>
+            <div className="flex items-center gap-3">
+              <Link to="/" aria-label="Retour au site" className="text-gray-400 hover:text-white"><Home className="h-5 w-5" /></Link>
+              <button onClick={() => { logout(); navigate('/login'); }} aria-label="Déconnexion" className="text-gray-400 hover:text-white"><LogOut className="h-5 w-5" /></button>
+            </div>
+          </div>
+          <nav className="flex gap-1 overflow-x-auto px-2 pb-2">
+            {ADMIN_NAV.map((i) => (
+              <NavLink key={i.to} to={i.to} end={i.end} className={({ isActive }) => `flex flex-shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${isActive ? 'bg-amber-500 text-black' : 'bg-white/5 text-gray-300'}`}>
+                <i.icon className="h-3.5 w-3.5" />{i.label}
+              </NavLink>
+            ))}
+          </nav>
+        </div>
+        <main className="mx-auto max-w-7xl p-4 sm:p-8">{children}</main>
+      </div>
     </div>
   );
 };

@@ -1,77 +1,38 @@
-import React, { useState, useEffect } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
-import axios from 'axios';
-import logo from '/logo.jpeg';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { CheckCircle2, XCircle } from 'lucide-react';
+import api from '../lib/api';
+import { useAuth } from '../context/AuthContext';
+import { AuthShell } from '../components/AuthShell';
 
-function ConfirmEmailChange() {
-  const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
-  const [status, setStatus] = useState('verifying');
-  const [message, setMessage] = useState('');
-
-  const email = searchParams.get('email');
-  const token = searchParams.get('token');
+// Confirmation de la nouvelle adresse e-mail (lien reçu par e-mail).
+const ConfirmEmailChange = () => {
+  const [params] = useSearchParams();
+  const { logout } = useAuth();
+  const [state, setState] = useState({ status: 'loading', message: '' });
+  const done = useRef(false);
 
   useEffect(() => {
-    if (email && token) {
-      confirmChange();
-    } else {
-      setStatus('error');
-      setMessage('Lien invalide');
-    }
-  }, []);
-
-  const confirmChange = async () => {
-    try {
-      const response = await axios.post(
-        'https://sonimusic-1.onrender.com/api/auth/confirm-email-change',
-        { email, token }
-      );
-      
-      if (response.data.success) {
-        setStatus('success');
-        setMessage('Email changé avec succès !');
-        setTimeout(() => {
-          navigate('/login');
-        }, 3000);
-      }
-    } catch (error) {
-      setStatus('error');
-      setMessage(error.response?.data?.error || 'Erreur lors de la confirmation');
-    }
-  };
+    if (done.current) return;
+    done.current = true;
+    const token = params.get('token');
+    if (!token) { setState({ status: 'error', message: 'Lien invalide.' }); return; }
+    api.post('/api/auth/confirm-email-change', { token })
+      .then(({ data }) => { logout(); setState({ status: 'ok', message: data.message }); })
+      .catch((e) => setState({ status: 'error', message: e.response?.data?.error || 'Lien invalide ou expiré.' }));
+  }, [params, logout]);
 
   return (
-    <div className="min-h-screen bg-[#0c0b0a] flex items-center justify-center px-4 py-12">
-      <div className="max-w-md w-full bg-gray-900/50 rounded-2xl p-8 border border-gray-800/50 text-center">
-        <img src={logo} alt="SONIMUSIC" className="w-20 h-20 mx-auto object-contain mb-6" />
-        
-        {status === 'verifying' && (
-          <>
-            <div className="w-16 h-16 border-4 border-[#d4af37] border-t-transparent rounded-full animate-spin mx-auto"></div>
-            <h2 className="text-xl font-bold text-white mt-4">Confirmation en cours...</h2>
-          </>
-        )}
-
-        {status === 'success' && (
-          <>
-            <div className="text-6xl mb-4"></div>
-            <h2 className="text-2xl font-bold text-green-400">Email changé !</h2>
-            <p className="text-gray-300 mt-2">{message}</p>
-            <p className="text-gray-400 text-sm mt-4">Vous allez être redirigé vers la page de connexion...</p>
-          </>
-        )}
-
-        {status === 'error' && (
-          <>
-            <div className="text-6xl mb-4"></div>
-            <h2 className="text-2xl font-bold text-red-400">Confirmation échouée</h2>
-            <p className="text-gray-300 mt-2">{message}</p>
-          </>
-        )}
+    <AuthShell title="Changement d'adresse e-mail" subtitle="Confirmation de ta nouvelle adresse">
+      <div className="py-4 text-center">
+        {state.status === 'loading' && <div className="mx-auto h-12 w-12 animate-spin rounded-full border-4 border-amber-500 border-t-transparent" />}
+        {state.status === 'ok' && <CheckCircle2 className="mx-auto h-14 w-14 text-emerald-400" />}
+        {state.status === 'error' && <XCircle className="mx-auto h-14 w-14 text-red-400" />}
+        <p className="mt-4 text-gray-200">{state.status === 'loading' ? 'Vérification en cours…' : state.message}</p>
+        {state.status !== 'loading' && <Link to="/login" className="mt-6 inline-block rounded-full bg-amber-500 px-6 py-3 text-sm font-bold text-black hover:bg-amber-400">Se connecter</Link>}
       </div>
-    </div>
+    </AuthShell>
   );
-}
+};
 
 export default ConfirmEmailChange;
