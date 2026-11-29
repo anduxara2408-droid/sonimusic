@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { BadgeCheck, Building2 } from 'lucide-react';
 import api from '../../lib/api';
+import LabelVerifications from './LabelVerifications';
 
 // Administration : vérification des labels et taux de conversion indicatifs.
 const AdminLabels = () => {
@@ -34,9 +35,10 @@ const AdminLabels = () => {
 
   return (
     <div className="space-y-8">
+      <LabelVerifications />
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-bold text-white"><Building2 className="h-6 w-6 text-amber-400" /> Labels</h1>
-        <p className="mt-1 text-sm text-gray-400">Vérifie un label après avoir reçu son registre de commerce, son NIF ou une preuve d'activité. Seuls les labels vérifiés peuvent inviter des artistes.</p>
+        <p className="mt-1 text-sm text-gray-400">Tous les labels inscrits. Normalement, un label est vérifié via sa demande ci-dessus (pièce d’identité et photo en direct). Tu peux aussi retirer le badge d’un label qui ne respecte pas la charte. Seuls les labels vérifiés peuvent inviter des artistes.</p>
         <div className="mt-4 overflow-x-auto rounded-xl border border-white/10">
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead className="bg-white/5 text-xs uppercase text-gray-400">

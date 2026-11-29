@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { deviceId } from './device';
 
 export const API_URL = import.meta.env.VITE_API_URL || 'https://sonimusic-1.onrender.com';
 
@@ -9,10 +10,24 @@ api.interceptors.request.use((config) => {
   try {
     const token = localStorage.getItem('token');
     if (token) config.headers.Authorization = `Bearer ${token}`;
+    config.headers['X-Device-Id'] = deviceId();
   } catch {
     /* stockage indisponible */
   }
   return config;
+});
+
+// Session révoquée (appareil déconnecté, mot de passe changé, compte suspendu) : retour à la connexion.
+api.interceptors.response.use((r) => r, (error) => {
+  try {
+    const sent = error.config?.headers?.Authorization;
+    if (error.response?.status === 401 && sent && !/\/api\/auth\//.test(error.config?.url || '')) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      if (!/^\/(login|register)/.test(window.location.pathname)) window.location.assign('/login?session=expiree');
+    }
+  } catch { /* rien */ }
+  return Promise.reject(error);
 });
 
 export default api;

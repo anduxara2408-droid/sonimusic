@@ -48,6 +48,7 @@ import LabelDashboard from './pages/label/LabelDashboard';
 import LabelPage from './pages/label/LabelPage';
 import AdminLabels from './pages/admin/AdminLabels';
 import Support from './pages/Support';
+import SecurityAlert from './pages/SecurityAlert';
 import Settings from './pages/Settings';
 
 const PrivateRoute = ({ children }) => {
@@ -62,6 +63,16 @@ const PrivateRoute = ({ children }) => {
   }
   
   return isAuthenticated ? children : <Navigate to="/login" />;
+};
+
+// Chaque espace est réservé à son type de compte ; les autres sont renvoyés vers le leur.
+const HOME_BY_ROLE = { ARTIST: '/artist-dashboard', LABEL: '/label-dashboard', ADMIN: '/admin', LISTENER: '/dashboard' };
+const RoleRoute = ({ roles, children }) => {
+  const { isAuthenticated, loading, user } = useAuth();
+  if (loading) return <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center"><div className="text-white">Chargement...</div></div>;
+  if (!isAuthenticated) return <Navigate to="/login" />;
+  if (!roles.includes(user?.role)) return <Navigate to={HOME_BY_ROLE[user?.role] || '/'} replace />;
+  return children;
 };
 
 const AdminRoute = ({ children }) => {
@@ -117,24 +128,25 @@ function App() {
             <Route path="/cgu" element={<Layout><Cgu /></Layout>} />
             <Route path="/mentions" element={<Layout><Mentions /></Layout>} />
             <Route path="/artists" element={<Layout><Artists /></Layout>} />
+            <Route path="/securite/alerte" element={<Layout><SecurityAlert /></Layout>} />
             <Route path="/soutenir" element={<Layout><Support /></Layout>} />
             <Route path="/contact" element={<Layout><Contact /></Layout>} />
             <Route path="/user/:id" element={<Layout><UserProfile /></Layout>} />
             <Route path="/boutique" element={<Layout><Store /></Layout>} />
             <Route path="/release/:id" element={<Layout><ReleasePage /></Layout>} />
             <Route path="/label/:id" element={<Layout><LabelPage /></Layout>} />
-            <Route path="/label-dashboard" element={<PrivateRoute><Layout><LabelDashboard /></Layout></PrivateRoute>} />
+            <Route path="/label-dashboard" element={<RoleRoute roles={['LABEL']}><Layout><LabelDashboard /></Layout></RoleRoute>} />
             
-            <Route path="/dashboard" element={<PrivateRoute><Layout><Dashboard /></Layout></PrivateRoute>} />
+            <Route path="/dashboard" element={<RoleRoute roles={['LISTENER']}><Layout><Dashboard /></Layout></RoleRoute>} />
             <Route path="/settings" element={<PrivateRoute><Layout><Settings /></Layout></PrivateRoute>} />
             <Route path="/edit-profile" element={<Navigate to="/settings" replace />} />
-            <Route path="/studio/publish" element={<PrivateRoute><Layout><Publish /></Layout></PrivateRoute>} />
+            <Route path="/studio/publish" element={<RoleRoute roles={['ARTIST', 'LABEL']}><Layout><Publish /></Layout></RoleRoute>} />
             <Route path="/add-song" element={<Navigate to="/studio/publish" replace />} />
-            <Route path="/my-songs" element={<PrivateRoute><Layout><MySongs /></Layout></PrivateRoute>} />
+            <Route path="/my-songs" element={<RoleRoute roles={['ARTIST', 'LABEL']}><Layout><MySongs /></Layout></RoleRoute>} />
             <Route path="/favorites" element={<PrivateRoute><Layout><LikedSongs /></Layout></PrivateRoute>} />
             <Route path="/playlists" element={<PrivateRoute><Layout><Playlists /></Layout></PrivateRoute>} />
             <Route path="/library" element={<PrivateRoute><Layout><Library /></Layout></PrivateRoute>} />
-            <Route path="/artist-dashboard" element={<PrivateRoute><Layout><ArtistDashboard /></Layout></PrivateRoute>} />
+            <Route path="/artist-dashboard" element={<RoleRoute roles={['ARTIST']}><Layout><ArtistDashboard /></Layout></RoleRoute>} />
             
             <Route path="/admin" element={<AdminRoute><AdminLayout><AdminOverview /></AdminLayout></AdminRoute>} />
             <Route path="/admin/releases" element={<AdminRoute><AdminLayout><AdminReleases /></AdminLayout></AdminRoute>} />

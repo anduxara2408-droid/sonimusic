@@ -18,3 +18,21 @@ export const cropToSquare = (file, size = 512) => new Promise((resolve, reject) 
   img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Ce fichier n’est pas une image lisible.')); };
   img.src = url;
 });
+
+// Réduit une photo (max 1600 px) et la compresse en JPEG, sans la recadrer (pièces d'identité).
+export const shrinkImage = (file, max = 1600) => new Promise((resolve, reject) => {
+  const url = URL.createObjectURL(file);
+  const img = new window.Image();
+  img.onload = () => {
+    const ratio = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.round(img.naturalWidth * ratio); const h = Math.round(img.naturalHeight * ratio);
+    if (Math.min(w, h) < 400) { URL.revokeObjectURL(url); reject(new Error('Photo trop petite ou floue : 400 pixels minimum de côté.')); return; }
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+    URL.revokeObjectURL(url);
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Conversion impossible'))), 'image/jpeg', 0.9);
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Ce fichier n’est pas une image lisible.')); };
+  img.src = url;
+});

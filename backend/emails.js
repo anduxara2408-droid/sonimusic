@@ -115,7 +115,7 @@ export const verifyEmailTpl = ({ name, role, url }) => ({
       + (role === 'ARTIST'
         ? box('<b>Ensuite, en tant qu’artiste :</b><br>complète ton profil (photo, bio, réseaux), publie ton premier titre depuis « Publier » et suis tes écoutes en direct.')
         : role === 'LABEL'
-          ? box('<b>Ensuite, en tant que label :</b><br>envoie ton registre de commerce via le service client pour être vérifié, puis invite tes artistes et suis leurs résultats.', 'blue')
+          ? box('<b>Ensuite, en tant que label :</b><br>fais vérifier ton label depuis ton espace (pièce d’identité et photo prise en direct), puis invite tes artistes et suis leurs résultats.', 'blue')
           : box('<b>Ensuite :</b><br>abonne-toi à tes artistes préférés, crée tes playlists et écoute la radio SONIMUSIC 24 h/24.')),
     cta: { label: 'Confirmer mon adresse e-mail', url },
     afterCtaHtml: p('<span style="font-size:13px;color:#9a9a9a">Ce lien est valable 48 heures. Tu n’as pas créé de compte ? Ignore simplement cet e-mail.</span>'),
@@ -133,7 +133,7 @@ export const welcomeTpl = ({ name, role }) => ({
       + list(role === 'ARTIST'
         ? ['Ajouter ta photo, ta bio, ton WhatsApp et tes réseaux sociaux', 'Publier un single, un EP ou un album, gratuit ou à vendre', 'Épingler tes 3 meilleurs titres en haut de ton profil', 'Suivre tes écoutes, abonnés, ventes et revenus']
         : role === 'LABEL'
-          ? ['Faire vérifier ton label (registre de commerce ou NIF)', 'Inviter tes artistes et gérer ton catalogue', 'Suivre les écoutes et les ventes de tes artistes', 'Publier des sorties au nom du label']
+          ? ['Faire vérifier ton label (pièce d’identité et photo en direct)', 'Inviter tes artistes et gérer ton catalogue', 'Suivre les écoutes et les ventes de tes artistes', 'Publier des sorties au nom du label']
           : ['T’abonner à tes artistes préférés', 'Créer tes playlists et ta bibliothèque', 'Écouter la radio SONIMUSIC 24 h/24', 'Acheter les projets de tes artistes pour les soutenir']),
     cta: { label: role === 'ARTIST' ? 'Ouvrir mon espace artiste' : role === 'LABEL' ? 'Ouvrir mon espace label' : 'Découvrir la musique', url: `${SITE}${role === 'ARTIST' ? '/artist-dashboard' : role === 'LABEL' ? '/label-dashboard' : '/'}` },
   }),

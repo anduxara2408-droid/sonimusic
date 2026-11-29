@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { openCookieSettings } from '../components/CookieConsent';
+import LabelCharter from '../components/label/LabelCharter';
 
 const Page = ({ title, updated, children }) => (
   <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
@@ -70,10 +71,11 @@ export const ArtistesLabels = () => (
     </ul>
     <H>Labels</H>
     <ul className="list-disc space-y-1 pl-5">
-      <li>Un label doit être vérifié par l'équipe (registre de commerce, NIF ou preuve d'activité) avant d'inviter des artistes.</li>
+      <li>Un label doit être vérifié par l'équipe avant d'inviter des artistes : pièce d'identité du responsable et photo prise en direct. Les documents sont effacés après la décision.</li>
       <li>Un artiste rejoint un label seulement s'il accepte l'invitation, et peut le quitter à tout moment. Il ne peut appartenir qu'à un seul label à la fois.</li>
       <li>Le label voit les statistiques de ses artistes et dispose d'une page publique. Il ne peut pas modifier leurs comptes ni leurs titres.</li>
     </ul>
+    <LabelCharter />
     <H>Tes droits</H>
     <p>Tu restes propriétaire de ta musique. Tu donnes seulement à SONIMUSIC le droit de la diffuser et de la vendre sur la plateforme. Tu peux retirer un titre ou un projet à tout moment ; les achats déjà faits restent accessibles aux acheteurs.</p>
     <H>Tes engagements</H>

@@ -1,6 +1,6 @@
 // Administration unique : vue d'ensemble, comptes, titres, service client, journal.
 // Le rôle ADMIN est toujours vérifié en base, et chaque action est journalisée.
-import { simpleTpl, para, box } from './emails.js';
+import { simpleTpl, para, box, fmtDate, escapeHtmlEmail } from './emails.js';
 import { TICKET_CATEGORIES } from './support.js';
 
 export const ADMIN_SCHEMA_SQL = `
@@ -31,7 +31,7 @@ const toInt = (v) => {
 const like = (q) => `%${String(q || '').trim().slice(0, 80).replace(/[%_\\]/g, '')}%`;
 
 export function registerAdminRoutes(app, deps) {
-  const { pool, authenticateToken, sendEmail, invalidateUserCache, purgeUser, frontendUrl } = deps;
+  const { pool, authenticateToken, sendEmail, invalidateUserCache, purgeUser, frontendUrl, liftSuspension } = deps;
 
   const requireAdmin = async (req, res, next) => {
     try {
@@ -98,7 +98,7 @@ export function registerAdminRoutes(app, deps) {
     vals.push((page - 1) * 30);
     const { rows } = await pool.query(
       `SELECT u.id, u.email, u.name, u."artistName", u.role, u."accountStatus", u."emailVerified", u."labelVerified", u.country, u."profilePic",
-              u."createdAt", u."lastLoginAt", u."deleteAt",
+              u."createdAt", u."lastLoginAt", u."deleteAt", u."suspendedUntil", u."closeReason",
               (SELECT COUNT(*)::int FROM "Song" s WHERE s."artistId" = u.id AND s.status = 'ACCEPTED') AS songs,
               (SELECT COUNT(*)::int FROM "Strike" k WHERE k."userId" = u.id AND k."expiresAt" > NOW()) AS strikes
          FROM "User" u WHERE ${w} ORDER BY u."createdAt" DESC LIMIT 30 OFFSET $${vals.length}`, vals,
@@ -121,18 +121,29 @@ export function registerAdminRoutes(app, deps) {
     if (action === 'suspend' || action === 'unsuspend') {
       if (target.role === 'ADMIN') return res.status(403).json({ error: 'Impossible de suspendre un administrateur' });
       const reason = String(req.body?.reason || '').trim().slice(0, 500);
+      let until = null;
       if (action === 'suspend') {
         if (reason.length < 5) return res.status(400).json({ error: 'Indique la raison de la suspension' });
-        await pool.query(`UPDATE "User" SET "accountStatus" = 'SUSPENDED', "closeReason" = $1, "tokenVersion" = "tokenVersion" + 1 WHERE id = $2`, [reason, id]);
+        // Durée en heures : 0 = jusqu'à décision de l'équipe. Sinon levée automatique à l'échéance.
+        const hours = Number(req.body?.hours);
+        if (![0, 1, 24, 72, 168, 720].includes(hours)) return res.status(400).json({ error: 'Choisis la durée de la suspension' });
+        until = hours ? new Date(Date.now() + hours * 3600000) : null;
+        await pool.query(`UPDATE "User" SET "accountStatus" = 'SUSPENDED', "closeReason" = $1, "suspendedUntil" = $2, "tokenVersion" = "tokenVersion" + 1 WHERE id = $3`, [reason, until, id]);
         await pool.query(`UPDATE "Song" SET status = 'ACCOUNT_HIDDEN' WHERE "artistId" = $1 AND status = 'ACCEPTED'`, [id]);
+        const when = until
+          ? para(`Durée de la suspension : <b>jusqu’au ${fmtDate(until)}</b> (heure de Nouakchott). Ton compte sera <b>réactivé automatiquement</b> à cette date, sans aucune démarche de ta part.`)
+          : para('Durée : jusqu’à nouvel examen de ton dossier par l’équipe. Tu peux nous écrire pour demander une révision.');
         sendEmail({ to: target.email, ...simpleTpl({ subject: 'Ton compte SONIMUSIC est suspendu', title: 'Compte suspendu', badge: 'Compte', accent: 'red', to: target.email,
-          bodyHtml: para(`Bonjour ${target.name || ''},`) + para('Ton compte a été suspendu par l’équipe SONIMUSIC pour la raison suivante :') + box(reason.replace(/[<>&]/g, ''), 'red') + para('Si tu penses qu’il s’agit d’une erreur, contacte le service client.'),
+          bodyHtml: para(`Bonjour ${escapeHtmlEmail(target.name || '')},`) + para('Ton compte a été suspendu par l’équipe SONIMUSIC pour la raison suivante :') + box(escapeHtmlEmail(reason), 'red') + when
+            + para('Pendant la suspension, tu ne peux pas te connecter et ta musique n’est plus visible. Si tu penses qu’il s’agit d’une erreur, contacte le service client.'),
           cta: { label: 'Contacter le service client', url: `${frontendUrl}/contact?type=compte` } }) }).catch(() => {});
+      } else if (liftSuspension) {
+        await liftSuspension(target);
       } else {
-        await pool.query(`UPDATE "User" SET "accountStatus" = 'ACTIVE', "closeReason" = NULL, "deleteAt" = NULL WHERE id = $1`, [id]);
+        await pool.query(`UPDATE "User" SET "accountStatus" = 'ACTIVE', "closeReason" = NULL, "suspendedUntil" = NULL WHERE id = $1`, [id]);
         await pool.query(`UPDATE "Song" SET status = 'ACCEPTED' WHERE "artistId" = $1 AND status = 'ACCOUNT_HIDDEN'`, [id]);
       }
-      audit(req, `user.${action}`, 'User', id, { reason });
+      audit(req, `user.${action}`, 'User', id, { reason, until });
     }
     if (action === 'verify-email') {
       await pool.query('UPDATE "User" SET "emailVerified" = true WHERE id = $1', [id]);
