@@ -1,0 +1,299 @@
+// Modèles d'e-mails SONIMUSIC : un gabarit commun, compatible avec les messageries
+// (tableaux et styles en ligne), puis un modèle par situation.
+// Aucun emoji : des pastilles de couleur et des libellés clairs.
+
+const SITE = (process.env.FRONTEND_URL || 'https://sonimusic.online').replace(/\/+$/, '');
+const SUPPORT = process.env.SUPPORT_EMAIL || 'contact@sonimusic.online';
+const LEGAL = process.env.COMPANY_LEGAL || 'SONIMUSIC · Mauritanie';
+
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const ACCENTS = {
+  gold: { main: '#f59e0b', soft: '#3a2a0c', text: '#fbbf24' },
+  green: { main: '#10b981', soft: '#0d2f25', text: '#34d399' },
+  red: { main: '#ef4444', soft: '#3a1414', text: '#f87171' },
+  blue: { main: '#38bdf8', soft: '#0c2a3a', text: '#7dd3fc' },
+};
+
+export const fmtDate = (d) => new Date(d).toLocaleString('fr-FR', {
+  weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Nouakchott',
+});
+
+/**
+ * Gabarit commun.
+ * @param {object} o
+ * @param {string} o.preheader   texte d'aperçu dans la boîte de réception
+ * @param {string} o.badge       petite étiquette au-dessus du titre
+ * @param {string} o.title
+ * @param {string} o.bodyHtml    contenu (déjà échappé)
+ * @param {{label:string,url:string}} [o.cta]
+ * @param {string} [o.afterCtaHtml]
+ * @param {'gold'|'green'|'red'|'blue'} [o.accent]
+ * @param {string} [o.to]        destinataire (affiché dans le pied de page)
+ * @param {string} [o.unsubscribeUrl]
+ */
+export const layout = ({ preheader = '', badge = '', title, bodyHtml, cta, afterCtaHtml = '', accent = 'gold', to = '', unsubscribeUrl = '' }) => {
+  const a = ACCENTS[accent] || ACCENTS.gold;
+  const button = cta ? `
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:28px auto 8px">
+      <tr><td align="center" bgcolor="${a.main}" style="border-radius:999px">
+        <a href="${esc(cta.url)}" target="_blank" style="display:inline-block;padding:15px 34px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#111111;text-decoration:none;border-radius:999px">${esc(cta.label)}</a>
+      </td></tr>
+    </table>
+    <p style="margin:10px 0 0;font-size:12px;line-height:18px;color:#8a8a8a;text-align:center">Le bouton ne marche pas ? Copie ce lien :<br><a href="${esc(cta.url)}" style="color:${a.text};word-break:break-all">${esc(cta.url)}</a></p>` : '';
+
+  const link = (path, label) => `<a href="${SITE}${path}" style="color:#bdbdbd;text-decoration:underline">${label}</a>`;
+
+  return `<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><title>${esc(title)}</title></head>
+<body style="margin:0;padding:0;background:#0b0a09;-webkit-text-size-adjust:100%">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#0b0a09">${esc(preheader)}&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0b0a09">
+<tr><td align="center" style="padding:28px 12px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px">
+    <!-- En-tête -->
+    <tr><td style="padding:0 8px 18px">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td style="font-family:Arial Black,Arial,Helvetica,sans-serif;font-size:22px;font-weight:900;letter-spacing:3px;color:#ffffff">SONI<span style="color:${a.main}">MUSIC</span></td>
+        <td align="right" style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#8a8a8a">La musique soninké<br>à portée de clic</td>
+      </tr></table>
+    </td></tr>
+    <!-- Bandeau -->
+    <tr><td bgcolor="${a.main}" style="height:6px;line-height:6px;font-size:0;border-radius:12px 12px 0 0">&nbsp;</td></tr>
+    <!-- Carte -->
+    <tr><td bgcolor="#161412" style="padding:36px 32px 32px;border:1px solid #2a2622;border-top:0;border-radius:0 0 18px 18px;font-family:Arial,Helvetica,sans-serif">
+      ${badge ? `<p style="margin:0 0 14px"><span style="display:inline-block;padding:5px 12px;border-radius:999px;background:${a.soft};color:${a.text};font-size:11px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase">${esc(badge)}</span></p>` : ''}
+      <h1 style="margin:0 0 18px;font-size:26px;line-height:32px;color:#ffffff;font-weight:800">${esc(title)}</h1>
+      <div style="font-size:15px;line-height:24px;color:#d4d4d4">${bodyHtml}</div>
+      ${button}
+      ${afterCtaHtml}
+    </td></tr>
+    <!-- Pourquoi SONIMUSIC -->
+    <tr><td style="padding:26px 24px 8px;font-family:Arial,Helvetica,sans-serif">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td valign="top" width="33%" style="padding:0 6px 12px;font-size:12px;line-height:18px;color:#a3a3a3"><b style="display:block;color:#ffffff;font-size:13px;margin-bottom:4px">Découvrir</b>Les artistes soninkés, de Mauritanie et d'Afrique de l'Ouest, réunis au même endroit.</td>
+        <td valign="top" width="33%" style="padding:0 6px 12px;font-size:12px;line-height:18px;color:#a3a3a3"><b style="display:block;color:#ffffff;font-size:13px;margin-bottom:4px">Soutenir</b>Chaque achat rémunère directement l'artiste : 60&nbsp;% du montant net lui revient.</td>
+        <td valign="top" width="33%" style="padding:0 6px 12px;font-size:12px;line-height:18px;color:#a3a3a3"><b style="display:block;color:#ffffff;font-size:13px;margin-bottom:4px">Protéger</b>Chaque sortie est vérifiée : droits, qualité et respect de la charte.</td>
+      </tr></table>
+    </td></tr>
+    <!-- Pied de page -->
+    <tr><td align="center" style="padding:14px 24px 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:20px;color:#8a8a8a">
+      ${link('/', 'Accueil')} &nbsp;·&nbsp; ${link('/artistes-labels', 'Artistes &amp; labels')} &nbsp;·&nbsp; ${link('/cgu', 'Conditions')} &nbsp;·&nbsp; ${link('/confidentialite', 'Confidentialité')} &nbsp;·&nbsp; ${link('/contact', 'Aide')}
+    </td></tr>
+    <tr><td align="center" style="padding:12px 24px 0;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:18px;color:#6b6b6b">
+      ${to ? `Cet e-mail a été envoyé à ${esc(to)}.<br>` : ''}
+      Une question ? Réponds à <a href="mailto:${SUPPORT}" style="color:#9a9a9a">${SUPPORT}</a>.
+      ${unsubscribeUrl ? `<br><a href="${esc(unsubscribeUrl)}" style="color:#9a9a9a">Ne plus recevoir les nouveautés</a>` : ''}
+      <br>${esc(LEGAL)} · © ${new Date().getFullYear()} SONIMUSIC. Tous droits réservés.
+    </td></tr>
+  </table>
+</td></tr></table>
+</body></html>`;
+};
+
+const p = (html) => `<p style="margin:0 0 14px">${html}</p>`;
+const hello = (name) => p(`Bonjour <b style="color:#ffffff">${esc(name || 'à toi')}</b>,`);
+const box = (html, accent = 'gold') => {
+  const a = ACCENTS[accent] || ACCENTS.gold;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0"><tr><td style="padding:16px 18px;border-radius:14px;background:${a.soft};border-left:4px solid ${a.main};font-size:14px;line-height:22px;color:#e5e5e5">${html}</td></tr></table>`;
+};
+const list = (items) => `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 14px">${items.map((i) => `<tr><td valign="top" style="padding:4px 10px 4px 0;color:#f59e0b;font-weight:bold">&#8226;</td><td style="padding:4px 0;font-size:14px;line-height:22px;color:#d4d4d4">${i}</td></tr>`).join('')}</table>`;
+const security = p('<span style="font-size:13px;color:#9a9a9a">Ce n’est pas toi ? Ne clique sur rien et <a href="' + SITE + '/contact?type=compte" style="color:#fbbf24">préviens-nous</a>. L’équipe SONIMUSIC ne te demandera jamais ton mot de passe.</span>');
+
+const roleWord = (role) => ({ ARTIST: 'artiste', LABEL: 'label', ADMIN: 'administrateur' }[role] || 'auditeur');
+
+// ---------------- Modèles ----------------
+
+export const verifyEmailTpl = ({ name, role, url }) => ({
+  subject: 'Confirme ton adresse e-mail pour activer ton compte SONIMUSIC',
+  html: layout({
+    preheader: 'Plus qu’un clic pour activer ton compte.',
+    badge: 'Bienvenue',
+    title: 'Active ton compte SONIMUSIC',
+    bodyHtml: hello(name)
+      + p(`Merci de nous rejoindre en tant que <b style="color:#ffffff">${roleWord(role)}</b>. Confirme ton adresse e-mail pour activer ton compte.`)
+      + (role === 'ARTIST'
+        ? box('<b>Ensuite, en tant qu’artiste :</b><br>complète ton profil (photo, bio, réseaux), publie ton premier titre depuis « Publier » et suis tes écoutes en direct.')
+        : role === 'LABEL'
+          ? box('<b>Ensuite, en tant que label :</b><br>envoie ton registre de commerce via le service client pour être vérifié, puis invite tes artistes et suis leurs résultats.', 'blue')
+          : box('<b>Ensuite :</b><br>abonne-toi à tes artistes préférés, crée tes playlists et écoute la radio SONIMUSIC 24 h/24.')),
+    cta: { label: 'Confirmer mon adresse e-mail', url },
+    afterCtaHtml: p('<span style="font-size:13px;color:#9a9a9a">Ce lien est valable 48 heures. Tu n’as pas créé de compte ? Ignore simplement cet e-mail.</span>'),
+  }),
+});
+
+export const welcomeTpl = ({ name, role }) => ({
+  subject: 'Ton compte SONIMUSIC est activé',
+  html: layout({
+    preheader: 'Tout est prêt. Voici comment bien commencer.',
+    badge: 'Compte activé', accent: 'green',
+    title: 'C’est parti !',
+    bodyHtml: hello(name)
+      + p('Ton compte est activé. Voici ce que tu peux faire dès maintenant :')
+      + list(role === 'ARTIST'
+        ? ['Ajouter ta photo, ta bio, ton WhatsApp et tes réseaux sociaux', 'Publier un single, un EP ou un album, gratuit ou à vendre', 'Épingler tes 3 meilleurs titres en haut de ton profil', 'Suivre tes écoutes, abonnés, ventes et revenus']
+        : role === 'LABEL'
+          ? ['Faire vérifier ton label (registre de commerce ou NIF)', 'Inviter tes artistes et gérer ton catalogue', 'Suivre les écoutes et les ventes de tes artistes', 'Publier des sorties au nom du label']
+          : ['T’abonner à tes artistes préférés', 'Créer tes playlists et ta bibliothèque', 'Écouter la radio SONIMUSIC 24 h/24', 'Acheter les projets de tes artistes pour les soutenir']),
+    cta: { label: role === 'ARTIST' ? 'Ouvrir mon espace artiste' : role === 'LABEL' ? 'Ouvrir mon espace label' : 'Découvrir la musique', url: `${SITE}${role === 'ARTIST' ? '/artist-dashboard' : role === 'LABEL' ? '/label-dashboard' : '/'}` },
+  }),
+});
+
+export const resetPasswordTpl = ({ name, url }) => ({
+  subject: 'Réinitialise ton mot de passe SONIMUSIC',
+  html: layout({
+    preheader: 'Lien de réinitialisation valable 1 heure.',
+    badge: 'Sécurité', accent: 'blue',
+    title: 'Nouveau mot de passe',
+    bodyHtml: hello(name) + p('Tu as demandé à réinitialiser ton mot de passe. Clique sur le bouton pour en choisir un nouveau.'),
+    cta: { label: 'Choisir un nouveau mot de passe', url },
+    afterCtaHtml: p('<span style="font-size:13px;color:#9a9a9a">Ce lien est valable 1 heure et ne fonctionne qu’une fois.</span>') + security,
+  }),
+});
+
+export const passwordChangedTpl = ({ name, to }) => ({
+  subject: 'Ton mot de passe SONIMUSIC a été modifié',
+  html: layout({
+    preheader: 'Ton mot de passe vient d’être changé.', to,
+    badge: 'Sécurité', accent: 'blue',
+    title: 'Mot de passe modifié',
+    bodyHtml: hello(name) + p(`Le mot de passe de ton compte a été modifié le ${esc(fmtDate(new Date()))}. Toutes tes autres sessions ont été déconnectées.`) + security,
+  }),
+});
+
+export const emailChangeConfirmTpl = ({ name, url, newEmail }) => ({
+  subject: 'Confirme ta nouvelle adresse e-mail SONIMUSIC',
+  html: layout({
+    preheader: 'Confirme ta nouvelle adresse pour terminer le changement.', to: newEmail,
+    badge: 'Changement d’e-mail', accent: 'blue',
+    title: 'Confirme ta nouvelle adresse',
+    bodyHtml: hello(name) + p(`Tu as demandé à utiliser <b style="color:#ffffff">${esc(newEmail)}</b> pour ton compte SONIMUSIC. Confirme ce changement :`),
+    cta: { label: 'Confirmer cette adresse', url },
+    afterCtaHtml: p('<span style="font-size:13px;color:#9a9a9a">Ce lien est valable 24 heures. Tant que tu n’as pas confirmé, ton ancienne adresse reste active.</span>'),
+  }),
+});
+
+export const emailChangeNoticeTpl = ({ name, newEmail, to, done }) => ({
+  subject: done ? 'L’adresse e-mail de ton compte a été changée' : 'Demande de changement d’adresse e-mail',
+  html: layout({
+    preheader: done ? 'Ton adresse e-mail a été remplacée.' : 'Quelqu’un a demandé à changer ton adresse e-mail.', to,
+    badge: 'Sécurité', accent: done ? 'blue' : 'red',
+    title: done ? 'Adresse e-mail changée' : 'Changement d’adresse demandé',
+    bodyHtml: hello(name)
+      + p(done
+        ? `Ton compte utilise désormais l’adresse <b style="color:#ffffff">${esc(newEmail)}</b>. Les prochains e-mails seront envoyés à cette adresse.`
+        : `Une demande a été faite pour remplacer ton adresse par <b style="color:#ffffff">${esc(newEmail)}</b>. Le changement ne sera effectif que si la nouvelle adresse est confirmée.`)
+      + security,
+  }),
+});
+
+export const deletionScheduledTpl = ({ name, to, when }) => ({
+  subject: 'Ton compte SONIMUSIC sera supprimé dans 30 jours',
+  html: layout({
+    preheader: `Suppression prévue le ${fmtDate(when)}. Tu peux encore changer d’avis.`, to,
+    badge: 'Suppression demandée', accent: 'red',
+    title: 'Ton compte sera supprimé',
+    bodyHtml: hello(name)
+      + p('Nous avons bien reçu ta demande de suppression. Ton profil, tes titres et tes playlists ne sont plus visibles.')
+      + box(`<b>Suppression définitive prévue le :</b><br>${esc(fmtDate(when))}`, 'red')
+      + p('Jusqu’à cette date, il te suffit de te reconnecter pour récupérer ton compte, intact. Après cette date, tes données seront effacées et ne pourront plus être récupérées. Tes achats et tes revenus non versés : contacte-nous avant la date.'),
+    cta: { label: 'Annuler la suppression', url: `${SITE}/login` },
+  }),
+});
+
+export const deactivatedTpl = ({ name, to, when }) => ({
+  subject: 'Ton compte SONIMUSIC est désactivé',
+  html: layout({
+    preheader: 'Reconnecte-toi quand tu veux pour le réactiver.', to,
+    badge: 'Compte désactivé', accent: 'gold',
+    title: 'Ton compte est en pause',
+    bodyHtml: hello(name)
+      + p('Ton compte est désactivé : ton profil et tes titres sont masqués, mais rien n’est effacé.')
+      + box(`Reconnecte-toi avant le <b>${esc(fmtDate(when))}</b> pour le réactiver. Sans connexion d’ici là, il sera supprimé définitivement.`)
+      + p('Nous t’enverrons de temps en temps les nouveautés et un rappel avant cette date.'),
+    cta: { label: 'Réactiver mon compte', url: `${SITE}/login` },
+  }),
+});
+
+export const reminderTpl = ({ name, to, when, mode, daysLeft, strong, news = [] }) => {
+  const newsHtml = news.length ? `<p style="margin:22px 0 8px;font-weight:bold;color:#ffffff">Pendant ton absence sur SONIMUSIC :</p>`
+    + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${news.map((n) => `<tr><td style="padding:8px 0;border-bottom:1px solid #2a2622"><a href="${esc(n.url)}" style="color:#ffffff;text-decoration:none;font-weight:bold">${esc(n.title)}</a><br><span style="font-size:13px;color:#9a9a9a">${esc(n.artist)}</span></td></tr>`).join('')}</table>` : '';
+  return {
+    subject: strong
+      ? `Dernier avertissement : ton compte sera supprimé dans ${daysLeft} jours`
+      : `Encore ${daysLeft} jours pour retrouver ton compte SONIMUSIC`,
+    html: layout({
+      preheader: `Suppression définitive le ${fmtDate(when)}.`, to,
+      badge: strong ? 'Avertissement' : 'Compte à rebours', accent: strong ? 'red' : 'gold',
+      title: `${daysLeft} jour${daysLeft > 1 ? 's' : ''} restant${daysLeft > 1 ? 's' : ''}`,
+      bodyHtml: hello(name)
+        + p(mode === 'DEACTIVATED' ? 'Ton compte est toujours désactivé.' : 'Ton compte est en cours de suppression.')
+        + box(`<b>Suppression définitive le ${esc(fmtDate(when))}.</b><br>Reconnecte-toi avant cette date pour tout garder : profil, titres, playlists, abonnés.`, strong ? 'red' : 'gold')
+        + (strong ? p('Après cette date, nous ne pourrons plus rien récupérer.') : p('Conseil : si tu veux juste faire une pause, garde ton compte. Tu peux couper les e-mails de nouveautés dans tes paramètres.'))
+        + newsHtml,
+      cta: { label: 'Garder mon compte', url: `${SITE}/login` },
+    }),
+  };
+};
+
+export const finalWarningTpl = ({ name, to, when }) => ({
+  subject: 'Ton compte SONIMUSIC sera supprimé dans 24 heures',
+  html: layout({
+    preheader: `Suppression le ${fmtDate(when)}.`, to,
+    badge: 'Dernières 24 heures', accent: 'red',
+    title: 'Suppression dans 24 heures',
+    bodyHtml: hello(name) + box(`Ton compte sera supprimé définitivement le <b>${esc(fmtDate(when))}</b> (heure de Nouakchott).`, 'red')
+      + p('C’est ta dernière chance : reconnecte-toi maintenant pour tout garder.'),
+    cta: { label: 'Me reconnecter maintenant', url: `${SITE}/login` },
+  }),
+});
+
+export const deletedTpl = ({ name, to }) => ({
+  subject: 'Ton compte SONIMUSIC a été supprimé',
+  html: layout({
+    preheader: 'Tes données ont été effacées.', to,
+    badge: 'Compte supprimé', accent: 'red',
+    title: 'Au revoir, et merci',
+    bodyHtml: hello(name) + p('Ton compte et tes données personnelles ont été supprimés définitivement. Merci d’avoir fait partie de SONIMUSIC.')
+      + p('Tu seras toujours le bienvenu : tu peux créer un nouveau compte quand tu veux.'),
+    cta: { label: 'Revenir sur SONIMUSIC', url: SITE },
+  }),
+});
+
+export const restoredTpl = ({ name, to }) => ({
+  subject: 'Bon retour sur SONIMUSIC : ton compte est réactivé',
+  html: layout({
+    preheader: 'Ton compte est de nouveau actif.', to,
+    badge: 'Compte réactivé', accent: 'green',
+    title: 'Content de te revoir !',
+    bodyHtml: hello(name) + p('Ton compte est de nouveau actif : profil, titres, playlists et abonnés sont visibles comme avant. La suppression prévue est annulée.') + security,
+    cta: { label: 'Ouvrir SONIMUSIC', url: SITE },
+  }),
+});
+
+export const newsTpl = ({ name, to, items, unsubscribeUrl }) => ({
+  subject: items.length > 1 ? `${items.length} nouveautés cette semaine sur SONIMUSIC` : `Nouveauté : ${items[0]?.title} sur SONIMUSIC`,
+  html: layout({
+    preheader: items.slice(0, 3).map((i) => `${i.title} · ${i.artist}`).join(' — '), to, unsubscribeUrl,
+    badge: 'Nouveautés',
+    title: 'Les nouveautés de la semaine',
+    bodyHtml: hello(name) + p('Voici les dernières sorties de tes artistes et de la communauté :')
+      + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${items.map((i) => `
+        <tr><td style="padding:10px 0;border-bottom:1px solid #2a2622">
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+            ${i.cover ? `<td width="64" valign="top" style="padding-right:14px"><img src="${esc(i.cover)}" width="64" height="64" alt="" style="display:block;border-radius:10px;object-fit:cover"></td>` : ''}
+            <td valign="middle"><a href="${esc(i.url)}" style="color:#ffffff;text-decoration:none;font-weight:bold;font-size:15px">${esc(i.title)}</a><br>
+            <span style="font-size:13px;color:#9a9a9a">${esc(i.artist)}${i.sale ? ' · <span style="color:#fbbf24">en vente</span>' : ''}</span></td>
+          </tr></table>
+        </td></tr>`).join('')}</table>`,
+    cta: { label: 'Tout écouter', url: `${SITE}/discover` },
+  }),
+});
+
+// Gabarit générique (support, sorties, labels…).
+export const simpleTpl = ({ subject, title, badge, accent, bodyHtml, cta, to, preheader }) => ({
+  subject,
+  html: layout({ preheader: preheader || title, badge, accent, title, bodyHtml, cta, to }),
+});
+
+export { esc as escapeHtmlEmail, p as para, box, list, hello };

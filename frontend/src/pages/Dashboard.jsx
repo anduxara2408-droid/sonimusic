@@ -1,219 +1,219 @@
-import React, { useState, useEffect } from 'react';
-import { useAuth } from '../context/AuthContext';
-import { useNavigate } from 'react-router-dom';
-import { 
-  User, 
-  Music, 
-  Heart, 
-  ListMusic, 
-  LogOut,
-  PlayCircle,
-  Settings,
-  Plus,
-  Edit,
-  Users,
-  Clock,
-  TrendingUp
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import {
+  Clock, CreditCard, Headphones, Heart, ListMusic, Mic2, Settings, Sparkles, Users,
 } from 'lucide-react';
-import axios from 'axios';
-import ProfileModal from '../components/ProfileModal';
+import api, { formatCount } from '../lib/api';
+import { useAuth } from '../context/AuthContext';
+import Avatar from '../components/Avatar';
+import { SectionTitle, SongCard, SongRow } from '../components/SongItems';
 
-function Dashboard() {
-  const { user, logout, token } = useAuth();
+const Stat = ({ icon: Icon, value, label, accent = 'text-amber-400' }) => (
+  <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+    <Icon className={`h-5 w-5 ${accent}`} />
+    <p className="mt-2 text-2xl font-black text-white">{value}</p>
+    <p className="text-xs text-gray-400">{label}</p>
+  </div>
+);
+
+const BecomeArtist = () => {
+  const { setSessionToken, refreshUser } = useAuth();
   const navigate = useNavigate();
-  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [userStats, setUserStats] = useState({
-    totalSongs: 0,
-    totalFavorites: 0,
-    totalPlaylists: 0,
-    totalPlays: 0
-  });
+  const [open, setOpen] = useState(false);
+  const [artistName, setArtistName] = useState('');
+  const [accept, setAccept] = useState(false);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  if (!open) return <button onClick={() => setOpen(true)} className="rounded-full bg-amber-500 px-5 py-2.5 text-sm font-bold text-black hover:bg-amber-400">Devenir artiste</button>;
+  const submit = async (e) => {
+    e.preventDefault();
+    setErr('');
+    setBusy(true);
+    try {
+      const { data } = await api.post('/api/account/become-artist', { artistName, accept });
+      setSessionToken(data.token);
+      await refreshUser();
+      navigate('/artist-dashboard');
+    } catch (e2) {
+      setErr(e2.response?.data?.error || 'Impossible pour le moment.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form onSubmit={submit} className="w-full space-y-2 sm:max-w-sm">
+      <input value={artistName} onChange={(e) => setArtistName(e.target.value)} required minLength={2} maxLength={100} placeholder="Ton nom d'artiste"
+        className="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-white focus:border-amber-500 focus:outline-none" />
+      <label className="flex items-start gap-2 text-xs text-gray-300">
+        <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} className="mt-0.5 accent-amber-500" />
+        <span>Je publierai uniquement de la musique dont j'ai les droits et j'accepte la <Link to="/artistes-labels" className="text-amber-400 underline">charte des artistes</Link>.</span>
+      </label>
+      {err && <p className="text-xs text-red-300">{err}</p>}
+      <button disabled={busy || !accept} className="w-full rounded-full bg-amber-500 px-5 py-2.5 text-sm font-bold text-black hover:bg-amber-400 disabled:opacity-50">{busy ? '…' : 'Passer en compte artiste'}</button>
+    </form>
+  );
+};
+
+// Espace auditeur : son écoute, ses goûts, ses abonnements. Pas de publication.
+const Dashboard = () => {
+  const { user } = useAuth();
+  const location = useLocation();
+  const [d, setD] = useState(null);
+  const [err, setErr] = useState('');
 
   useEffect(() => {
-    if (user && token) {
-      fetchUserData();
-    }
-  }, [user, token]);
+    api.get('/api/me/listener').then(({ data }) => setD(data)).catch(() => setErr('Impossible de charger ton espace.'));
+  }, []);
 
-  const fetchUserData = async () => {
-    setLoading(true);
-    try {
-      // Récupérer les favoris
-      try {
-        const favResponse = await axios.get('https://sonimusic-1.onrender.com/api/favorites/my-favorites', {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-        setUserStats(prev => ({ ...prev, totalFavorites: favResponse.data?.length || 0 }));
-      } catch (error) {
-        console.log('Pas de favoris trouvés');
-        setUserStats(prev => ({ ...prev, totalFavorites: 0 }));
-      }
-
-      // Récupérer les playlists
-      try {
-        const playResponse = await axios.get('https://sonimusic-1.onrender.com/api/playlists/my', {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-        setUserStats(prev => ({ ...prev, totalPlaylists: playResponse.data?.length || 0 }));
-      } catch (error) {
-        console.log('Pas de playlists trouvées');
-        setUserStats(prev => ({ ...prev, totalPlaylists: 0 }));
-      }
-
-    } catch (error) {
-      console.error('Erreur:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleLogout = () => {
-    logout();
-    navigate('/');
-  };
-
-  const statItems = [
-    { 
-      label: 'Favoris', 
-      value: userStats.totalFavorites, 
-      icon: Heart, 
-      color: 'text-red-400' 
-    },
-    { 
-      label: 'Playlists', 
-      value: userStats.totalPlaylists, 
-      icon: ListMusic, 
-      color: 'text-green-400' 
-    },
-    { 
-      label: 'Musiques', 
-      value: userStats.totalSongs, 
-      icon: Music, 
-      color: 'text-blue-400' 
-    },
-    { 
-      label: 'Écoutes', 
-      value: userStats.totalPlays, 
-      icon: PlayCircle, 
-      color: 'text-purple-400' 
-    },
-  ];
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-[#0c0b0a] flex items-center justify-center">
-        <div className="text-white">Chargement...</div>
-      </div>
-    );
-  }
+  const name = user?.artistName || user?.name || '';
+  const maxDay = d ? Math.max(1, ...d.daily.map((x) => x.plays)) : 1;
+  const maxGenre = d?.genres?.[0]?.plays || 1;
 
   return (
-    <div className="min-h-screen bg-[#0c0b0a] p-4 md:p-8">
-      <ProfileModal isOpen={isProfileModalOpen} onClose={() => setIsProfileModalOpen(false)} />
+    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
+      {location.state?.restored && (
+        <div className="mb-5 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-200">Bon retour ! Ton compte est réactivé et la suppression prévue est annulée.</div>
+      )}
 
-      <div className="max-w-6xl mx-auto">
-        {/* En-tête */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-white">Tableau de bord</h1>
-            <p className="text-gray-400">Bienvenue sur SONIMUSIC</p>
+      <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-amber-600/25 via-[#151210] to-[#0b0b0b] p-6 sm:p-8">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+          <Avatar src={user?.profilePic} name={name} size={88} className="ring-4 ring-white/10" />
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-bold uppercase tracking-widest text-amber-400">Mon espace</p>
+            <h1 className="truncate text-3xl font-black text-white sm:text-4xl">Salut {name.split(' ')[0]}</h1>
+            <p className="mt-1 text-sm text-gray-300">
+              {d ? `${formatCount(d.totals.minutes30)} minutes d'écoute ces 30 derniers jours.` : 'Ton écoute, tes artistes, tes playlists.'}
+            </p>
           </div>
-          <button
-            onClick={handleLogout}
-            className="mt-4 md:mt-0 flex items-center gap-2 px-4 py-2 bg-red-600/20 text-red-400 rounded-lg hover:bg-red-600/30 transition-all"
-          >
-            <LogOut className="w-4 h-4" />
-            Déconnexion
-          </button>
-        </div>
-
-        {/* Profil utilisateur */}
-        <div className="bg-gray-900/50 rounded-2xl p-6 border border-gray-800/50 mb-8">
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-full bg-[#c9a25c]/20 flex items-center justify-center border-2 border-[#c9a25c]/30">
-              <User className="w-8 h-8 text-[#c9a25c]" />
-            </div>
-            <div className="flex-1">
-              <h2 className="text-xl font-bold text-white">{user?.name || 'Utilisateur'}</h2>
-              <p className="text-gray-400">{user?.email}</p>
-              <span className="px-2 py-1 bg-[#c9a25c]/20 text-[#c9a25c] text-xs rounded-full">
-                {user?.role === 'ADMIN' ? 'Administrateur' : user?.role === 'ARTIST' ? 'Artiste' : 'Auditeur'}
-              </span>
-            </div>
-            <button 
-              onClick={() => setIsProfileModalOpen(true)}
-              className="px-4 py-2 bg-[#c9a25c] text-black rounded-lg font-medium hover:bg-[#d4af37] transition-all flex items-center gap-2"
-            >
-              <Edit className="w-4 h-4" />
-              Modifier
-            </button>
+          <div className="flex gap-2">
+            <Link to={`/user/${user?.id}`} className="rounded-full border border-white/15 px-4 py-2 text-sm font-semibold text-white hover:bg-white/5">Mon profil</Link>
+            <Link to="/settings" className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white hover:bg-white/15"><Settings className="h-4 w-4" /> Paramètres</Link>
           </div>
         </div>
+      </section>
 
-        {/* Statistiques */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-          {statItems.map((stat, index) => (
-            <div key={index} className="bg-gray-900/50 rounded-xl p-4 border border-gray-800/50">
+      {err && <p className="mt-6 text-center text-gray-400">{err}</p>}
+      {!d && !err && <div className="flex justify-center py-16"><div className="h-10 w-10 animate-spin rounded-full border-t-2 border-amber-500" /></div>}
+
+      {d && (
+        <>
+          <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+            <Stat icon={Headphones} value={formatCount(d.totals.plays30)} label="Écoutes (30 jours)" />
+            <Stat icon={Clock} value={formatCount(d.totals.minutes30)} label="Minutes écoutées" accent="text-sky-400" />
+            <Stat icon={Users} value={d.totals.artists30} label="Artistes écoutés" accent="text-emerald-400" />
+            <Stat icon={Heart} value={d.totals.favorites} label="Titres aimés" accent="text-rose-400" />
+          </div>
+
+          <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
+            <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+              <h2 className="font-bold text-white">Mon écoute sur 30 jours</h2>
+              <div className="mt-4 flex h-28 items-end gap-[3px]">
+                {d.daily.map((x) => (
+                  <div key={x.day} title={`${new Date(x.day).toLocaleDateString('fr-FR')} : ${x.plays} écoute(s)`} className="flex-1 rounded-t bg-amber-500/80 hover:bg-amber-400" style={{ height: `${Math.max(3, (x.plays / maxDay) * 100)}%` }} />
+                ))}
+              </div>
+              {d.totals.playsAll === 0 && <p className="mt-3 text-sm text-gray-400">Lance un titre : tes statistiques apparaîtront ici.</p>}
+            </section>
+            <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+              <h2 className="font-bold text-white">Mes genres</h2>
+              {d.genres.length === 0 ? <p className="mt-3 text-sm text-gray-500">Pas encore assez d'écoutes.</p> : (
+                <div className="mt-4 space-y-3">
+                  {d.genres.map((g) => (
+                    <div key={g.genre}>
+                      <div className="flex justify-between text-xs text-gray-300"><span>{g.genre}</span><span>{g.plays}</span></div>
+                      <div className="mt-1 h-2 rounded-full bg-white/10"><div className="h-2 rounded-full bg-amber-500" style={{ width: `${(g.plays / maxGenre) * 100}%` }} /></div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+
+          {d.topArtists.length > 0 && (
+            <section className="mt-10">
+              <SectionTitle title="Mes artistes du moment" subtitle="Ceux que tu as le plus écoutés ces 3 derniers mois" />
+              <div className="grid grid-cols-3 gap-4 sm:grid-cols-6">
+                {d.topArtists.map((a, i) => (
+                  <Link key={a.id} to={`/artist/${a.id}`} className="group text-center">
+                    <div className="relative mx-auto w-fit">
+                      <Avatar src={a.profilePic} name={a.name} size={88} className="ring-2 ring-transparent transition group-hover:ring-amber-500" />
+                      <span className="absolute -left-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-amber-500 text-xs font-black text-black">{i + 1}</span>
+                    </div>
+                    <p className="mt-2 truncate text-sm font-semibold text-white">{a.name}</p>
+                    <p className="text-xs text-gray-500">{a.plays} écoute{a.plays > 1 ? 's' : ''}</p>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {d.fromFollowing.length > 0 && (
+            <section className="mt-10">
+              <SectionTitle title="Nouveautés de mes abonnements" />
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+                {d.fromFollowing.map((s) => <SongCard key={s.id} song={s} list={d.fromFollowing} />)}
+              </div>
+            </section>
+          )}
+
+          <div className="mt-10 grid gap-8 lg:grid-cols-2">
+            <section>
+              <SectionTitle title="Mes titres les plus écoutés" />
+              {d.topSongs.length ? d.topSongs.map((s, i) => <SongRow key={s.id} song={s} list={d.topSongs} rank={i + 1} />) : <p className="text-sm text-gray-500">Rien pour l'instant.</p>}
+            </section>
+            <section>
+              <SectionTitle title="Écoutés récemment" />
+              {d.recent.length ? d.recent.slice(0, 10).map((s) => <SongRow key={s.id} song={s} list={d.recent} />) : <p className="text-sm text-gray-500">Ton historique est vide.</p>}
+            </section>
+          </div>
+
+          <section className="mt-10">
+            <SectionTitle title={`Mes abonnements (${d.totals.following})`} action={<Link to="/artists" className="text-sm font-semibold text-gray-400 hover:text-white">Découvrir des artistes</Link>} />
+            {d.following.length === 0 ? (
+              <p className="rounded-2xl border border-dashed border-white/15 p-6 text-center text-sm text-gray-400">Tu ne suis encore personne. Abonne-toi à tes artistes pour ne rater aucune sortie.</p>
+            ) : (
+              <div className="flex gap-4 overflow-x-auto pb-2">
+                {d.following.map((a) => (
+                  <Link key={a.id} to={a.role === 'LABEL' ? `/label/${a.id}` : `/artist/${a.id}`} className="w-20 flex-shrink-0 text-center">
+                    <Avatar src={a.profilePic} name={a.name} size={72} className="mx-auto" />
+                    <p className="mt-1 truncate text-xs text-gray-300">{a.name}</p>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <div className="mt-10 grid gap-4 sm:grid-cols-3">
+            <Link to="/playlists" className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 hover:border-amber-500/40">
+              <ListMusic className="h-6 w-6 text-amber-400" />
+              <div><p className="font-semibold text-white">Mes playlists</p><p className="text-xs text-gray-400">{d.totals.playlists} playlist{d.totals.playlists > 1 ? 's' : ''}</p></div>
+            </Link>
+            <Link to="/boutique" className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 hover:border-amber-500/40">
+              <CreditCard className="h-6 w-6 text-amber-400" />
+              <div><p className="font-semibold text-white">Mes achats</p><p className="text-xs text-gray-400">Projets achetés et téléchargements</p></div>
+            </Link>
+            <Link to="/radio" className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 hover:border-amber-500/40">
+              <Sparkles className="h-6 w-6 text-amber-400" />
+              <div><p className="font-semibold text-white">Radio 24h/24</p><p className="text-xs text-gray-400">Laisse-toi surprendre</p></div>
+            </Link>
+          </div>
+
+          {user?.role === 'LISTENER' && (
+            <section className="mt-10 flex flex-col items-start gap-4 rounded-3xl border border-amber-500/30 bg-amber-500/10 p-6 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3">
-                <stat.icon className={`w-5 h-5 ${stat.color}`} />
+                <Mic2 className="h-8 w-8 text-amber-400" />
                 <div>
-                  <p className="text-2xl font-bold text-white">{stat.value}</p>
-                  <p className="text-xs text-gray-400">{stat.label}</p>
+                  <p className="font-bold text-white">Tu fais de la musique ?</p>
+                  <p className="text-sm text-gray-300">Crée un compte artiste pour publier tes titres, les vendre et suivre tes revenus.</p>
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Actions selon le rôle */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-          {(user?.role === 'ARTIST' || user?.role === 'ADMIN') && (
-            <button
-              onClick={() => navigate('/studio/publish')}
-              className="bg-[#c9a25c]/10 hover:bg-[#c9a25c]/20 border border-[#c9a25c]/30 rounded-xl p-4 text-center transition-all"
-            >
-              <Plus className="w-8 h-8 text-[#c9a25c] mx-auto mb-2" />
-              <h3 className="text-white font-medium">Ajouter une musique</h3>
-              <p className="text-gray-400 text-sm">Publiez un nouveau morceau</p>
-            </button>
+              <BecomeArtist />
+            </section>
           )}
-          <button
-            onClick={() => navigate('/discover')}
-            className="bg-gray-800/30 hover:bg-gray-800/50 border border-gray-700/50 rounded-xl p-4 text-center transition-all"
-          >
-            <Music className="w-8 h-8 text-white mx-auto mb-2" />
-            <h3 className="text-white font-medium">Découvrir</h3>
-            <p className="text-gray-400 text-sm">Explorez les nouvelles musiques</p>
-          </button>
-          <button
-            onClick={() => navigate('/favorites')}
-            className="bg-gray-800/30 hover:bg-gray-800/50 border border-gray-700/50 rounded-xl p-4 text-center transition-all"
-          >
-            <Heart className="w-8 h-8 text-red-400 mx-auto mb-2" />
-            <h3 className="text-white font-medium">Mes favoris</h3>
-            <p className="text-gray-400 text-sm">Vos titres likés</p>
-          </button>
-        </div>
-
-        {/* Section découverte */}
-        <div className="bg-gray-900/50 rounded-2xl p-6 border border-gray-800/50">
-          <h3 className="text-lg font-semibold text-white mb-4">Découvrir</h3>
-          <p className="text-gray-400 text-center py-4">
-            Explorez les artistes et les musiques de la communauté Soninké
-          </p>
-          <div className="flex justify-center">
-            <button
-              onClick={() => navigate('/discover')}
-              className="px-6 py-2 bg-[#c9a25c] text-black rounded-lg font-medium hover:bg-[#d4af37] transition-all"
-            >
-              Voir les musiques
-            </button>
-          </div>
-        </div>
-      </div>
+        </>
+      )}
     </div>
   );
-}
+};
 
 export default Dashboard;

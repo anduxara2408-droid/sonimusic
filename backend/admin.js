@@ -1,0 +1,248 @@
+// Administration unique : vue d'ensemble, comptes, titres, service client, journal.
+// Le rôle ADMIN est toujours vérifié en base, et chaque action est journalisée.
+import { simpleTpl, para, box } from './emails.js';
+import { TICKET_CATEGORIES } from './support.js';
+
+export const ADMIN_SCHEMA_SQL = `
+CREATE TABLE IF NOT EXISTS "AuditLog" (
+  id          BIGSERIAL PRIMARY KEY,
+  "adminId"   INTEGER,
+  action      TEXT NOT NULL,
+  "targetType" TEXT,
+  "targetId"  TEXT,
+  details     JSONB,
+  ip          TEXT,
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS "AuditLog_created_idx" ON "AuditLog" ("createdAt" DESC);
+CREATE TABLE IF NOT EXISTS "TicketReply" (
+  id          SERIAL PRIMARY KEY,
+  "ticketId"  INTEGER NOT NULL REFERENCES "Ticket"(id) ON DELETE CASCADE,
+  "adminId"   INTEGER,
+  message     TEXT NOT NULL,
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+`;
+
+const toInt = (v) => {
+  const n = Number(v);
+  return Number.isInteger(n) && n > 0 ? n : null;
+};
+const like = (q) => `%${String(q || '').trim().slice(0, 80).replace(/[%_\\]/g, '')}%`;
+
+export function registerAdminRoutes(app, deps) {
+  const { pool, authenticateToken, sendEmail, invalidateUserCache, purgeUser, frontendUrl } = deps;
+
+  const requireAdmin = async (req, res, next) => {
+    try {
+      const r = await pool.query('SELECT role FROM "User" WHERE id = $1', [req.user?.id]);
+      if (r.rows[0]?.role !== 'ADMIN') return res.status(403).json({ error: 'Accès réservé aux administrateurs' });
+      next();
+    } catch {
+      res.status(500).json({ error: 'Erreur serveur' });
+    }
+  };
+  const audit = (req, action, targetType, targetId, details = {}) => pool.query(
+    'INSERT INTO "AuditLog" ("adminId", action, "targetType", "targetId", details, ip) VALUES ($1,$2,$3,$4,$5,$6)',
+    [req.user.id, action, targetType, targetId == null ? null : String(targetId), JSON.stringify(details), req.ip],
+  ).catch(() => {});
+  const A = [authenticateToken, requireAdmin];
+  // Express 4 ne capture pas les erreurs des fonctions async : on les renvoie proprement.
+  const safe = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch((e) => {
+    console.error('Admin:', req.method, req.path, e.message);
+    if (!res.headersSent) res.status(500).json({ error: 'Erreur serveur' });
+  });
+
+  // ---------- Vue d'ensemble ----------
+  app.get('/api/admin/overview', ...A, safe(async (req, res) => {
+    try {
+      const n = (await pool.query(`SELECT
+        (SELECT COUNT(*) FROM "User")::int AS users,
+        (SELECT COUNT(*) FROM "User" WHERE role = 'LISTENER')::int AS listeners,
+        (SELECT COUNT(*) FROM "User" WHERE role = 'ARTIST')::int AS artists,
+        (SELECT COUNT(*) FROM "User" WHERE role = 'LABEL')::int AS labels,
+        (SELECT COUNT(*) FROM "User" WHERE "createdAt" > NOW() - INTERVAL '7 days')::int AS "newUsers7",
+        (SELECT COUNT(*) FROM "User" WHERE "accountStatus" <> 'ACTIVE')::int AS "closedAccounts",
+        (SELECT COUNT(*) FROM "Song" WHERE status = 'ACCEPTED')::int AS songs,
+        (SELECT COUNT(*) FROM "Song" WHERE status = 'ACCEPTED' AND "isForSale" = true)::int AS "forSale",
+        (SELECT COUNT(*) FROM "Release" WHERE status = 'PENDING_REVIEW')::int AS "pendingReleases",
+        (SELECT COUNT(*) FROM "Ticket" WHERE status IN ('OPEN','IN_PROGRESS'))::int AS "openTickets",
+        (SELECT COUNT(*) FROM "User" WHERE role = 'LABEL' AND "labelVerified" = false)::int AS "labelsToVerify",
+        (SELECT COUNT(*) FROM "Play" WHERE "createdAt" > NOW() - INTERVAL '7 days')::int AS plays7,
+        (SELECT COUNT(DISTINCT "listenerKey") FROM "Play" WHERE "createdAt" > NOW() - INTERVAL '7 days')::int AS listeners7`)).rows[0];
+      const daily = (await pool.query(`SELECT to_char(d::date,'YYYY-MM-DD') AS day,
+          (SELECT COUNT(*) FROM "User" WHERE "createdAt"::date = d::date)::int AS signups,
+          (SELECT COUNT(*) FROM "Play" WHERE "createdAt"::date = d::date)::int AS plays
+        FROM generate_series(CURRENT_DATE - INTERVAL '29 days', CURRENT_DATE, INTERVAL '1 day') d ORDER BY d`)).rows;
+      const recentUsers = (await pool.query(`SELECT id, name, "artistName", email, role, "createdAt", "profilePic" FROM "User" ORDER BY "createdAt" DESC LIMIT 8`)).rows;
+      const topSongs = (await pool.query(`SELECT s.id, s.title, s.plays, COALESCE(u."artistName", u.name) AS artist FROM "Song" s LEFT JOIN "User" u ON u.id = s."artistId" WHERE s.status = 'ACCEPTED' ORDER BY s.plays DESC NULLS LAST LIMIT 8`)).rows;
+      const closures = (await pool.query(`SELECT reason, mode, COUNT(*)::int AS n FROM "AccountClosure" WHERE "createdAt" > NOW() - INTERVAL '90 days' GROUP BY reason, mode ORDER BY n DESC`).catch(() => ({ rows: [] }))).rows;
+      res.json({ totals: n, daily, recentUsers, topSongs, closures });
+    } catch (e) {
+      console.error('Admin overview:', e.message);
+      res.status(500).json({ error: 'Erreur serveur' });
+    }
+  }));
+
+  // ---------- Comptes ----------
+  app.get('/api/admin/users', ...A, safe(async (req, res) => {
+    const role = ['LISTENER', 'ARTIST', 'LABEL', 'ADMIN'].includes(req.query.role) ? req.query.role : null;
+    const status = ['ACTIVE', 'DEACTIVATED', 'PENDING_DELETION', 'SUSPENDED'].includes(req.query.status) ? req.query.status : null;
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const q = String(req.query.q || '').trim();
+    const where = ['($1::text IS NULL OR role = $1)', '($2::text IS NULL OR "accountStatus" = $2)'];
+    const vals = [role, status];
+    if (q) { vals.push(like(q)); where.push(`(email ILIKE $${vals.length} OR name ILIKE $${vals.length} OR "artistName" ILIKE $${vals.length})`); }
+    const w = where.join(' AND ');
+    const total = (await pool.query(`SELECT COUNT(*)::int AS n FROM "User" WHERE ${w}`, vals)).rows[0].n;
+    vals.push((page - 1) * 30);
+    const { rows } = await pool.query(
+      `SELECT u.id, u.email, u.name, u."artistName", u.role, u."accountStatus", u."emailVerified", u."labelVerified", u.country, u."profilePic",
+              u."createdAt", u."lastLoginAt", u."deleteAt",
+              (SELECT COUNT(*)::int FROM "Song" s WHERE s."artistId" = u.id AND s.status = 'ACCEPTED') AS songs,
+              (SELECT COUNT(*)::int FROM "Strike" k WHERE k."userId" = u.id AND k."expiresAt" > NOW()) AS strikes
+         FROM "User" u WHERE ${w} ORDER BY u."createdAt" DESC LIMIT 30 OFFSET $${vals.length}`, vals,
+    );
+    res.json({ users: rows, total, page, pages: Math.max(1, Math.ceil(total / 30)) });
+  }));
+
+  app.patch('/api/admin/users/:id', ...A, safe(async (req, res) => {
+    const id = toInt(req.params.id);
+    const target = id && (await pool.query('SELECT id, role, email, name, "accountStatus" FROM "User" WHERE id = $1', [id])).rows[0];
+    if (!target) return res.status(404).json({ error: 'Compte introuvable' });
+    if (target.id === req.user.id) return res.status(400).json({ error: 'Tu ne peux pas modifier ton propre compte ici.' });
+    const { role, action } = req.body || {};
+    if (role !== undefined) {
+      if (!['LISTENER', 'ARTIST', 'LABEL'].includes(role)) return res.status(400).json({ error: 'Rôle invalide (le rôle administrateur ne se donne pas depuis le site)' });
+      if (target.role === 'ADMIN') return res.status(403).json({ error: 'Impossible de modifier un administrateur' });
+      await pool.query('UPDATE "User" SET role = $1, "tokenVersion" = "tokenVersion" + 1 WHERE id = $2', [role, id]);
+      audit(req, 'user.role', 'User', id, { from: target.role, to: role });
+    }
+    if (action === 'suspend' || action === 'unsuspend') {
+      if (target.role === 'ADMIN') return res.status(403).json({ error: 'Impossible de suspendre un administrateur' });
+      const reason = String(req.body?.reason || '').trim().slice(0, 500);
+      if (action === 'suspend') {
+        if (reason.length < 5) return res.status(400).json({ error: 'Indique la raison de la suspension' });
+        await pool.query(`UPDATE "User" SET "accountStatus" = 'SUSPENDED', "closeReason" = $1, "tokenVersion" = "tokenVersion" + 1 WHERE id = $2`, [reason, id]);
+        await pool.query(`UPDATE "Song" SET status = 'ACCOUNT_HIDDEN' WHERE "artistId" = $1 AND status = 'ACCEPTED'`, [id]);
+        sendEmail({ to: target.email, ...simpleTpl({ subject: 'Ton compte SONIMUSIC est suspendu', title: 'Compte suspendu', badge: 'Compte', accent: 'red', to: target.email,
+          bodyHtml: para(`Bonjour ${target.name || ''},`) + para('Ton compte a été suspendu par l’équipe SONIMUSIC pour la raison suivante :') + box(reason.replace(/[<>&]/g, ''), 'red') + para('Si tu penses qu’il s’agit d’une erreur, contacte le service client.'),
+          cta: { label: 'Contacter le service client', url: `${frontendUrl}/contact?type=compte` } }) }).catch(() => {});
+      } else {
+        await pool.query(`UPDATE "User" SET "accountStatus" = 'ACTIVE', "closeReason" = NULL, "deleteAt" = NULL WHERE id = $1`, [id]);
+        await pool.query(`UPDATE "Song" SET status = 'ACCEPTED' WHERE "artistId" = $1 AND status = 'ACCOUNT_HIDDEN'`, [id]);
+      }
+      audit(req, `user.${action}`, 'User', id, { reason });
+    }
+    if (action === 'verify-email') {
+      await pool.query('UPDATE "User" SET "emailVerified" = true WHERE id = $1', [id]);
+      audit(req, 'user.verify-email', 'User', id);
+    }
+    invalidateUserCache(id);
+    res.json({ success: true });
+  }));
+
+  app.delete('/api/admin/users/:id', ...A, safe(async (req, res) => {
+    const id = toInt(req.params.id);
+    const target = id && (await pool.query('SELECT * FROM "User" WHERE id = $1', [id])).rows[0];
+    if (!target) return res.status(404).json({ error: 'Compte introuvable' });
+    if (target.role === 'ADMIN') return res.status(403).json({ error: 'Impossible de supprimer un administrateur' });
+    if (String(req.body?.confirm || '') !== target.email) return res.status(400).json({ error: 'Recopie l’adresse e-mail du compte pour confirmer' });
+    await purgeUser(target);
+    invalidateUserCache(id);
+    audit(req, 'user.delete', 'User', id, { email: target.email, role: target.role });
+    res.json({ success: true });
+  }));
+
+  // ---------- Titres ----------
+  app.get('/api/admin/songs', ...A, safe(async (req, res) => {
+    const status = ['ACCEPTED', 'PENDING', 'REJECTED', 'TAKEN_DOWN', 'ACCOUNT_HIDDEN'].includes(req.query.status) ? req.query.status : null;
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const vals = [status];
+    let w = '($1::text IS NULL OR s.status = $1)';
+    if (req.query.q) { vals.push(like(req.query.q)); w += ` AND (s.title ILIKE $${vals.length} OR u."artistName" ILIKE $${vals.length} OR u.name ILIKE $${vals.length})`; }
+    const total = (await pool.query(`SELECT COUNT(*)::int AS n FROM "Song" s LEFT JOIN "User" u ON u.id = s."artistId" WHERE ${w}`, vals)).rows[0].n;
+    vals.push((page - 1) * 30);
+    const { rows } = await pool.query(
+      `SELECT s.id, s.title, s.status, s.plays, s.genre, s."coverArt", s."isForSale", s.price, s."releaseId", s."createdAt",
+              u.id AS "artistId", COALESCE(u."artistName", u.name) AS artist,
+              (SELECT COUNT(*)::int FROM "Comment" c WHERE c."songId" = s.id) AS comments
+         FROM "Song" s LEFT JOIN "User" u ON u.id = s."artistId" WHERE ${w} ORDER BY s."createdAt" DESC LIMIT 30 OFFSET $${vals.length}`, vals,
+    );
+    res.json({ songs: rows, total, page, pages: Math.max(1, Math.ceil(total / 30)) });
+  }));
+
+  app.post('/api/admin/songs/:id/:action', ...A, safe(async (req, res) => {
+    const id = toInt(req.params.id);
+    const { action } = req.params;
+    const reason = String(req.body?.reason || '').trim().slice(0, 500);
+    if (!['hide', 'restore'].includes(action)) return res.status(400).json({ error: 'Action inconnue' });
+    if (action === 'hide' && reason.length < 5) return res.status(400).json({ error: 'Indique la raison du retrait' });
+    const r = await pool.query(
+      action === 'hide'
+        ? `UPDATE "Song" SET status = 'TAKEN_DOWN', "rejectionReason" = $2 WHERE id = $1 AND status <> 'TAKEN_DOWN' RETURNING id, title, "artistId"`
+        : `UPDATE "Song" SET status = 'ACCEPTED', "rejectionReason" = NULL WHERE id = $1 AND status IN ('TAKEN_DOWN','REJECTED') RETURNING id, title, "artistId"`,
+      action === 'hide' ? [id, reason] : [id],
+    );
+    if (!r.rowCount) return res.status(404).json({ error: 'Titre introuvable ou déjà dans cet état' });
+    const song = r.rows[0];
+    if (song.artistId) {
+      pool.query('INSERT INTO "Notification" ("userId", type, title, message) VALUES ($1,$2,$3,$4)',
+        [song.artistId, 'song', action === 'hide' ? 'Titre retiré' : 'Titre rétabli', action === 'hide' ? `« ${song.title} » a été retiré : ${reason}` : `« ${song.title} » est de nouveau en ligne.`]).catch(() => {});
+    }
+    audit(req, `song.${action}`, 'Song', id, { reason, title: song.title });
+    res.json({ success: true });
+  }));
+
+  // ---------- Service client ----------
+  app.get('/api/admin/tickets', ...A, safe(async (req, res) => {
+    const status = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'].includes(req.query.status) ? req.query.status : null;
+    const { rows } = await pool.query(
+      `SELECT t.*, (SELECT COUNT(*)::int FROM "TicketReply" r WHERE r."ticketId" = t.id) AS replies
+         FROM "Ticket" t WHERE ($1::text IS NULL OR t.status = $1) ORDER BY (t.status IN ('OPEN','IN_PROGRESS')) DESC, t."createdAt" DESC LIMIT 200`, [status],
+    );
+    const counts = (await pool.query(`SELECT status, COUNT(*)::int AS n FROM "Ticket" GROUP BY status`)).rows;
+    res.json({ tickets: rows.map((t) => ({ ...t, categoryLabel: TICKET_CATEGORIES[t.category] || t.category })), counts });
+  }));
+
+  app.get('/api/admin/tickets/:id', ...A, safe(async (req, res) => {
+    const id = toInt(req.params.id);
+    const t = (await pool.query('SELECT * FROM "Ticket" WHERE id = $1', [id])).rows[0];
+    if (!t) return res.status(404).json({ error: 'Demande introuvable' });
+    const replies = (await pool.query('SELECT * FROM "TicketReply" WHERE "ticketId" = $1 ORDER BY "createdAt"', [id])).rows;
+    res.json({ ticket: { ...t, categoryLabel: TICKET_CATEGORIES[t.category] || t.category }, replies });
+  }));
+
+  app.post('/api/admin/tickets/:id/reply', ...A, safe(async (req, res) => {
+    const id = toInt(req.params.id);
+    const message = String(req.body?.message || '').trim();
+    const status = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'].includes(req.body?.status) ? req.body.status : null;
+    const t = (await pool.query('SELECT * FROM "Ticket" WHERE id = $1', [id])).rows[0];
+    if (!t) return res.status(404).json({ error: 'Demande introuvable' });
+    if (!message && !status) return res.status(400).json({ error: 'Écris une réponse ou change le statut' });
+    if (message.length > 5000) return res.status(400).json({ error: 'Réponse trop longue' });
+    if (message) {
+      await pool.query('INSERT INTO "TicketReply" ("ticketId", "adminId", message) VALUES ($1,$2,$3)', [id, req.user.id, message]);
+      const safe = message.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).replace(/\n/g, '<br>');
+      sendEmail({ to: t.email, ...simpleTpl({
+        subject: `[${t.ref}] Réponse du service client SONIMUSIC`, title: 'Réponse à ta demande', badge: `Demande ${t.ref}`, accent: 'blue', to: t.email,
+        bodyHtml: para(`Bonjour ${t.name.replace(/[<>&]/g, '')},`) + para(`Voici notre réponse à ta demande « ${t.subject.replace(/[<>&]/g, '')} » :`) + box(safe, 'blue') + para('Tu peux répondre en ouvrant une nouvelle demande en rappelant ce numéro.'),
+        cta: { label: 'Contacter le service client', url: `${frontendUrl}/contact` },
+      }) }).catch(() => {});
+    }
+    const newStatus = status || (message ? 'IN_PROGRESS' : t.status);
+    await pool.query('UPDATE "Ticket" SET status = $1, "updatedAt" = NOW() WHERE id = $2', [newStatus, id]);
+    audit(req, 'ticket.reply', 'Ticket', id, { status: newStatus, replied: Boolean(message) });
+    res.json({ success: true, status: newStatus });
+  }));
+
+  // ---------- Journal ----------
+  app.get('/api/admin/audit', ...A, safe(async (req, res) => {
+    const { rows } = await pool.query(
+      `SELECT a.*, COALESCE(u."artistName", u.name) AS "adminName" FROM "AuditLog" a LEFT JOIN "User" u ON u.id = a."adminId" ORDER BY a."createdAt" DESC LIMIT 200`,
+    );
+    res.json(rows);
+  }));
+
+  return { audit, requireAdmin };
+}

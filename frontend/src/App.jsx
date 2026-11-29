@@ -15,14 +15,11 @@ import Publish from './pages/studio/Publish';
 import { AdminReleases, AdminReleaseDetail } from './pages/admin/AdminReleases';
 import MySongs from './pages/MySongs';
 import ArtistDashboard from './pages/ArtistDashboard';
-import AdminDashboard from './pages/AdminDashboard';
-import AdminArtists from './pages/AdminArtists';
 import AdminSongs from './pages/admin/AdminSongs';
-import AdminUpload from './pages/admin/AdminUpload';
-import AdminAddSong from './pages/admin/AdminAddSong';
-import AdminAddArtist from './pages/admin/AdminAddArtist';
-import AdminAlbums from './pages/admin/AdminAlbums';
 import AdminUsers from './pages/admin/AdminUsers';
+import AdminOverview from './pages/admin/AdminOverview';
+import AdminTickets from './pages/admin/AdminTickets';
+import AdminAudit from './pages/admin/AdminAudit';
 import Discover from './pages/Discover';
 import ArtistProfile from './pages/ArtistProfile';
 import About from './pages/About';
@@ -44,13 +41,14 @@ import Mentions from './pages/Mentions';
 import Artists from './pages/Artists';
 import Contact from './pages/Contact';
 import UserProfile from './pages/UserProfile';
-import EditProfile from './pages/EditProfile';
 
 import ReleasePage from './pages/store/ReleasePage';
 import Store from './pages/store/Store';
 import LabelDashboard from './pages/label/LabelDashboard';
 import LabelPage from './pages/label/LabelPage';
 import AdminLabels from './pages/admin/AdminLabels';
+import Support from './pages/Support';
+import Settings from './pages/Settings';
 
 const PrivateRoute = ({ children }) => {
   const { isAuthenticated, loading } = useAuth();
@@ -119,6 +117,7 @@ function App() {
             <Route path="/cgu" element={<Layout><Cgu /></Layout>} />
             <Route path="/mentions" element={<Layout><Mentions /></Layout>} />
             <Route path="/artists" element={<Layout><Artists /></Layout>} />
+            <Route path="/soutenir" element={<Layout><Support /></Layout>} />
             <Route path="/contact" element={<Layout><Contact /></Layout>} />
             <Route path="/user/:id" element={<Layout><UserProfile /></Layout>} />
             <Route path="/boutique" element={<Layout><Store /></Layout>} />
@@ -127,7 +126,8 @@ function App() {
             <Route path="/label-dashboard" element={<PrivateRoute><Layout><LabelDashboard /></Layout></PrivateRoute>} />
             
             <Route path="/dashboard" element={<PrivateRoute><Layout><Dashboard /></Layout></PrivateRoute>} />
-            <Route path="/edit-profile" element={<PrivateRoute><Layout><EditProfile /></Layout></PrivateRoute>} />
+            <Route path="/settings" element={<PrivateRoute><Layout><Settings /></Layout></PrivateRoute>} />
+            <Route path="/edit-profile" element={<Navigate to="/settings" replace />} />
             <Route path="/studio/publish" element={<PrivateRoute><Layout><Publish /></Layout></PrivateRoute>} />
             <Route path="/add-song" element={<Navigate to="/studio/publish" replace />} />
             <Route path="/my-songs" element={<PrivateRoute><Layout><MySongs /></Layout></PrivateRoute>} />
@@ -136,17 +136,20 @@ function App() {
             <Route path="/library" element={<PrivateRoute><Layout><Library /></Layout></PrivateRoute>} />
             <Route path="/artist-dashboard" element={<PrivateRoute><Layout><ArtistDashboard /></Layout></PrivateRoute>} />
             
-            <Route path="/admin" element={<AdminRoute><AdminLayout><AdminDashboard /></AdminLayout></AdminRoute>} />
-            <Route path="/admin/labels" element={<AdminRoute><AdminLayout><AdminLabels /></AdminLayout></AdminRoute>} />
+            <Route path="/admin" element={<AdminRoute><AdminLayout><AdminOverview /></AdminLayout></AdminRoute>} />
             <Route path="/admin/releases" element={<AdminRoute><AdminLayout><AdminReleases /></AdminLayout></AdminRoute>} />
             <Route path="/admin/releases/:id" element={<AdminRoute><AdminLayout><AdminReleaseDetail /></AdminLayout></AdminRoute>} />
-            <Route path="/admin/upload" element={<AdminRoute><AdminLayout><AdminUpload /></AdminLayout></AdminRoute>} />
-            <Route path="/admin/songs" element={<AdminRoute><AdminLayout><AdminSongs /></AdminLayout></AdminRoute>} />
-            <Route path="/admin/artists" element={<AdminRoute><AdminLayout><AdminArtists /></AdminLayout></AdminRoute>} />
-            <Route path="/admin/add-song" element={<AdminRoute><AdminLayout><AdminAddSong /></AdminLayout></AdminRoute>} />
-            <Route path="/admin/add-artist" element={<AdminRoute><AdminLayout><AdminAddArtist /></AdminLayout></AdminRoute>} />
-            <Route path="/admin/albums" element={<AdminRoute><AdminLayout><AdminAlbums /></AdminLayout></AdminRoute>} />
             <Route path="/admin/users" element={<AdminRoute><AdminLayout><AdminUsers /></AdminLayout></AdminRoute>} />
+            <Route path="/admin/songs" element={<AdminRoute><AdminLayout><AdminSongs /></AdminLayout></AdminRoute>} />
+            <Route path="/admin/tickets" element={<AdminRoute><AdminLayout><AdminTickets /></AdminLayout></AdminRoute>} />
+            <Route path="/admin/labels" element={<AdminRoute><AdminLayout><AdminLabels /></AdminLayout></AdminRoute>} />
+            <Route path="/admin/audit" element={<AdminRoute><AdminLayout><AdminAudit /></AdminLayout></AdminRoute>} />
+            {/* Anciennes adresses de l'administration : redirigées vers les nouvelles pages */}
+            <Route path="/admin/artists" element={<Navigate to="/admin/users?role=ARTIST" replace />} />
+            <Route path="/admin/upload" element={<Navigate to="/admin/releases" replace />} />
+            <Route path="/admin/add-song" element={<Navigate to="/admin/releases" replace />} />
+            <Route path="/admin/add-artist" element={<Navigate to="/admin/users" replace />} />
+            <Route path="/admin/albums" element={<Navigate to="/admin/releases" replace />} />
             
             <Route path="*" element={<Navigate to="/" />} />
           </Routes>

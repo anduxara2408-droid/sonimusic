@@ -2,13 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Home, Rss, Search, Library, Radio, Trophy, Users, Disc3, Heart, ListMusic, Upload,
-  LayoutDashboard, Shield, LogOut, LogIn, UserPlus, Menu, X, Headset, User, Building2, CreditCard,
+  LayoutDashboard, Shield, LogOut, LogIn, UserPlus, Menu, X, Headset, User, Building2, CreditCard, Settings, Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import PlayerBar from './PlayerBar';
 import Footer from './Footer';
 import CookieConsent from './CookieConsent';
 import NotificationsDropdown from './NotificationsDropdown';
+import Avatar from './Avatar';
 
 const linkClass = ({ isActive }) =>
   `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
@@ -54,23 +55,38 @@ const Layout = ({ children }) => {
     { to: '/favorites', icon: Heart, label: "Titres aimés" },
     { to: '/playlists', icon: ListMusic, label: 'Playlists' },
   ];
+  const homeOf = { ARTIST: '/artist-dashboard', LABEL: '/label-dashboard', ADMIN: '/admin' };
+  const myHome = homeOf[role] || '/dashboard';
+  const listener = [
+    { to: '/dashboard', icon: LayoutDashboard, label: 'Mon espace' },
+    { to: '/settings', icon: Settings, label: 'Paramètres' },
+  ];
   const artist = [
-    { to: '/artist-dashboard', icon: LayoutDashboard, label: 'Espace artiste' },
-    { to: '/studio/publish', icon: Upload, label: 'Publier un titre' },
+    { to: '/artist-dashboard', icon: LayoutDashboard, label: 'Studio artiste' },
+    { to: '/studio/publish', icon: Upload, label: 'Publier une sortie' },
+    { to: '/settings', icon: Settings, label: 'Profil et paramètres' },
   ];
   const label = [
     { to: '/label-dashboard', icon: Building2, label: 'Espace label' },
     { to: '/studio/publish', icon: Upload, label: 'Publier une sortie' },
+    { to: '/settings', icon: Settings, label: 'Profil et paramètres' },
   ];
-  const admin = [{ to: '/admin', icon: Shield, label: 'Administration' }];
-  const help = [{ to: '/contact', icon: Headset, label: 'Service client' }];
+  const admin = [
+    { to: '/admin', icon: Shield, label: 'Administration' },
+    { to: '/settings', icon: Settings, label: 'Paramètres' },
+  ];
+  const help = [
+    { to: '/contact', icon: Headset, label: 'Service client' },
+    { to: '/soutenir', icon: Sparkles, label: 'Soutenir SONIMUSIC' },
+  ];
 
   const navSections = (onNavigate) => (
     <>
       <Section items={main} onNavigate={onNavigate} />
       {isAuthenticated && <Section title="Ma musique" items={library} onNavigate={onNavigate} />}
-      {(role === 'ARTIST' || role === 'ADMIN') && <Section title="Artiste" items={artist} onNavigate={onNavigate} />}
-      {(role === 'LABEL' || role === 'ADMIN') && <Section title="Label" items={label} onNavigate={onNavigate} />}
+      {role === 'LISTENER' && <Section title="Mon compte" items={listener} onNavigate={onNavigate} />}
+      {role === 'ARTIST' && <Section title="Artiste" items={artist} onNavigate={onNavigate} />}
+      {role === 'LABEL' && <Section title="Label" items={label} onNavigate={onNavigate} />}
       {role === 'ADMIN' && <Section title="Administration" items={admin} onNavigate={onNavigate} />}
       <Section title="Aide" items={help} onNavigate={onNavigate} />
     </>
@@ -91,7 +107,7 @@ const Layout = ({ children }) => {
     { to: '/feed', icon: Rss, label: 'Fil' },
     { to: '/search', icon: Search, label: 'Rechercher' },
     { to: '/library', icon: Library, label: 'Bibliothèque' },
-    { to: isAuthenticated ? '/dashboard' : '/login', icon: User, label: isAuthenticated ? 'Profil' : 'Connexion' },
+    { to: isAuthenticated ? myHome : '/login', icon: User, label: isAuthenticated ? 'Mon espace' : 'Connexion' },
   ];
 
   return (
@@ -111,13 +127,9 @@ const Layout = ({ children }) => {
             {isAuthenticated ? (
               <>
                 <NotificationsDropdown />
-                <Link to="/dashboard" className="flex items-center gap-2 rounded-full bg-white/5 py-1 pl-1 pr-3 hover:bg-white/10">
-                  {user?.profilePic ? (
-                    <img src={user.profilePic} alt="" className="h-7 w-7 rounded-full object-cover" />
-                  ) : (
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-orange-600 text-xs font-bold text-black">{user?.name?.charAt(0)?.toUpperCase() || 'U'}</span>
-                  )}
-                  <span className="hidden max-w-[120px] truncate text-sm font-medium sm:inline">{user?.name}</span>
+                <Link to={myHome} className="flex items-center gap-2 rounded-full bg-white/5 py-1 pl-1 pr-3 hover:bg-white/10">
+                  <Avatar src={user?.profilePic} name={user?.artistName || user?.name} size={28} />
+                  <span className="hidden max-w-[120px] truncate text-sm font-medium sm:inline">{user?.artistName || user?.name}</span>
                 </Link>
               </>
             ) : (

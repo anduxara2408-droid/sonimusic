@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  CheckCircle2, CircleHelp, CreditCard, FileWarning, Headset, Mail, MessageSquareWarning, Mic2, ShieldAlert, UserRound, Wrench,
+  Building2, CheckCircle2, CircleHelp, CreditCard, FileWarning, Headset, Mail, MessageSquareWarning, Mic2, ShieldAlert, UserRound, Wrench,
 } from 'lucide-react';
 import api from '../lib/api';
 import { useAuth } from '../context/AuthContext';
@@ -15,12 +15,13 @@ const categories = [
   { id: 'droits', icon: ShieldAlert, label: "Droits d'auteur" },
   { id: 'artiste', icon: Mic2, label: 'Espace artiste / label' },
   { id: 'technique', icon: Wrench, label: 'Problème technique' },
+  { id: 'partenariat', icon: Building2, label: 'Partenariat / financement' },
   { id: 'autre', icon: FileWarning, label: 'Autre' },
 ];
 
 const faq = [
   { q: "Je n'ai pas reçu l'e-mail de confirmation", a: 'Regarde dans les spams ou « Promotions ». Tu peux aussi te reconnecter : un nouveau lien est envoyé automatiquement.' },
-  { q: 'Comment publier ma musique ?', a: "Crée un compte Artiste, puis ouvre l'Espace artiste et clique sur « Publier un titre »." },
+  { q: 'Comment publier ma musique ?', a: "Crée un compte Artiste, puis ouvre ton Studio artiste et clique sur « Publier une sortie »." },
   { q: "Quelqu'un a publié mon son sans autorisation", a: "Choisis « Droits d'auteur », indique le lien ou le numéro du titre et ta preuve. Nous traitons ces demandes en priorité." },
   { q: "J'ai payé mais je n'ai pas accès à mon achat", a: 'Choisis « Paiement / achat » et indique le numéro de commande et la référence de la transaction.' },
 ];

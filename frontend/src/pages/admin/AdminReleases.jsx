@@ -28,7 +28,7 @@ export const AdminReleases = () => {
   }, [status]);
 
   return (
-    <div className="p-4 sm:p-8">
+    <div>
       <h1 className="text-2xl font-black text-white">Sorties des artistes</h1>
       <p className="mt-1 text-sm text-gray-400">Écoute, vérifie les droits et les crédits, puis valide ou refuse avec une raison envoyée à l’artiste.</p>
       <div className="mt-6 flex flex-wrap gap-2">
@@ -111,7 +111,7 @@ export const AdminReleaseDetail = () => {
   ];
 
   return (
-    <div className="p-4 sm:p-8">
+    <div>
       <button onClick={() => navigate('/admin/releases')} className="flex items-center gap-1 text-sm text-gray-400 hover:text-white"><ChevronRight className="h-4 w-4 rotate-180" />Toutes les sorties</button>
 
       <div className="mt-4 flex flex-col gap-6 lg:flex-row">

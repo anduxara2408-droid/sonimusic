@@ -82,6 +82,48 @@ export function registerStudioRoutes(app, deps) {
     return ['ARTIST', 'LABEL', 'ADMIN'].includes(r.rows[0]?.role);
   };
 
+  // Audience : d'où viennent les auditeurs, qui sont les plus fidèles, à quelle heure on écoute.
+  // Pour un label : ses propres titres + ceux des artistes qui ont accepté de le rejoindre.
+  app.get('/api/studio/audience', authenticateToken, async (req, res) => {
+    try {
+      const me = toId(req.user?.id);
+      if (!me || !(await canUseStudio(me))) return res.status(403).json({ error: 'Réservé aux artistes et labels' });
+      let ids = [me];
+      if (req.query.scope === 'label') {
+        const r = await pool.query(`SELECT "artistId" FROM "LabelArtist" WHERE "labelId" = $1 AND status = 'ACCEPTED'`, [me]).catch(() => ({ rows: [] }));
+        ids = [me, ...r.rows.map((x) => x.artistId)];
+      }
+      const countries = (await pool.query(
+        `SELECT COALESCE(NULLIF(u.country, ''), 'Non renseigné') AS country, COUNT(DISTINCT p."userId")::int AS listeners
+           FROM "Play" p JOIN "Song" s ON s.id = p."songId" JOIN "User" u ON u.id = p."userId"
+          WHERE s."artistId" = ANY($1::int[]) AND p."createdAt" > NOW() - INTERVAL '90 days'
+          GROUP BY 1 ORDER BY listeners DESC LIMIT 8`, [ids],
+      )).rows;
+      const fans = (await pool.query(
+        `SELECT u.id, u.name, u."profilePic", COUNT(*)::int AS plays
+           FROM "Play" p JOIN "Song" s ON s.id = p."songId" JOIN "User" u ON u.id = p."userId"
+          WHERE s."artistId" = ANY($1::int[]) AND p."createdAt" > NOW() - INTERVAL '90 days'
+            AND u."accountStatus" = 'ACTIVE' AND u.id <> ALL($1::int[])
+          GROUP BY u.id ORDER BY plays DESC LIMIT 8`, [ids],
+      )).rows;
+      const hours = (await pool.query(
+        `SELECT EXTRACT(HOUR FROM p."createdAt" AT TIME ZONE 'Africa/Nouakchott')::int AS h, COUNT(*)::int AS plays
+           FROM "Play" p JOIN "Song" s ON s.id = p."songId"
+          WHERE s."artistId" = ANY($1::int[]) AND p."createdAt" > NOW() - INTERVAL '90 days' GROUP BY 1`, [ids],
+      )).rows;
+      const byHour = Array.from({ length: 24 }, (_, h) => ({ h, plays: hours.find((x) => x.h === h)?.plays || 0 }));
+      const t = (await pool.query(
+        `SELECT COUNT(*) FILTER (WHERE p."userId" IS NOT NULL)::int AS logged, COUNT(*)::int AS total
+           FROM "Play" p JOIN "Song" s ON s.id = p."songId"
+          WHERE s."artistId" = ANY($1::int[]) AND p."createdAt" > NOW() - INTERVAL '90 days'`, [ids],
+      )).rows[0];
+      res.json({ countries, fans, byHour, logged: t.logged, total: t.total });
+    } catch (error) {
+      console.error('Erreur audience:', error.message);
+      res.status(500).json({ error: 'Erreur serveur' });
+    }
+  });
+
   app.get('/api/studio/stats', authenticateToken, async (req, res) => {
     try {
       const me = toId(req.user?.id);

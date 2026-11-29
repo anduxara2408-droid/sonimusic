@@ -63,7 +63,11 @@ export const AuthProvider = ({ children }) => {
         setToken(token);
         setUser(user);
         setIsAuthenticated(true);
-        return { success: true };
+        // Mise à jour du profil complet en arrière-plan.
+        axios.get(`${API_URL}/api/auth/me`, { headers: { Authorization: `Bearer ${token}` } })
+          .then((r) => { if (r.data) { setUser(r.data); localStorage.setItem('user', JSON.stringify(r.data)); } })
+          .catch(() => {});
+        return { success: true, restored: Boolean(response.data.restored), user };
       }
       return { success: false, error: 'Erreur de connexion' };
     } catch (error) {
@@ -95,6 +99,12 @@ export const AuthProvider = ({ children }) => {
     setToken(null);
     setUser(null);
     setIsAuthenticated(false);
+  };
+
+  // Remplace le jeton (ex. après un changement de mot de passe).
+  const setSessionToken = (newToken) => {
+    localStorage.setItem('token', newToken);
+    setToken(newToken);
   };
 
   const refreshUser = async () => {
@@ -129,6 +139,7 @@ export const AuthProvider = ({ children }) => {
       register,
       logout,
       refreshUser,
+      setSessionToken,
       setUser
     }}>
       {children}

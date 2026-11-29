@@ -184,8 +184,9 @@ export function registerFeatureRoutes(app, deps) {
       const artistId = toId(req.params.id);
       if (!artistId) return res.status(404).json({ error: 'Artiste non trouvé' });
       const a = await pool.query(
-        `SELECT id, name, "artistName", bio, country, "profilePic", role, "createdAt"
-         FROM "User" WHERE id = $1 AND role IN ('ARTIST', 'LABEL')`,
+        `SELECT id, name, "artistName", bio, country, city, "profilePic", role, "createdAt", socials, website, "pinnedSongIds",
+                CASE WHEN "whatsappPublic" THEN whatsapp END AS whatsapp
+         FROM "User" WHERE id = $1 AND role IN ('ARTIST', 'LABEL') AND "accountStatus" = 'ACTIVE'`,
         [artistId]
       );
       if (a.rows.length === 0) return res.status(404).json({ error: 'Artiste non trouvé' });
@@ -205,9 +206,12 @@ export function registerFeatureRoutes(app, deps) {
         following = f.rows.length > 0;
       }
       const s = stats.rows[0];
+      const allSongs = songs.rows.map(withArtist);
+      const pins = (a.rows[0].pinnedSongIds || []).map((pid) => allSongs.find((x) => x.id === pid)).filter(Boolean);
       res.json({
         ...a.rows[0],
-        songs: songs.rows.map(withArtist),
+        pinned: pins,
+        songs: allSongs,
         stats: {
           followers: Number(s.followers),
           plays: Number(s.plays),

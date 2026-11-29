@@ -12,6 +12,10 @@ import { registerSupportRoutes, SUPPORT_SCHEMA_SQL } from './support.js';
 import { registerReleaseRoutes, RELEASES_SCHEMA_SQL } from './releases.js';
 import { registerLabelRoutes, LABEL_SCHEMA_SQL } from './label.js';
 import { registerProfileRoutes } from './profile.js';
+import { registerAccountRoutes, ACCOUNTS_SCHEMA_SQL } from './accounts.js';
+import { registerSpaceRoutes, SPACES_SCHEMA_SQL } from './spaces.js';
+import { registerAdminRoutes, ADMIN_SCHEMA_SQL } from './admin.js';
+import { verifyEmailTpl, welcomeTpl, resetPasswordTpl } from './emails.js';
 const { Pool } = pkg;
 
 const app = express();
@@ -54,7 +58,7 @@ if (!JWT_SECRET || JWT_SECRET.length < 16) {
 const JWT_OPTIONS = { algorithm: 'HS256', expiresIn: '7d' };
 
 const signToken = (user) =>
-  jwt.sign({ id: user.id, email: user.email, role: user.role }, JWT_SECRET, JWT_OPTIONS);
+  jwt.sign({ id: user.id, email: user.email, role: user.role, tv: user.tokenVersion || 0 }, JWT_SECRET, JWT_OPTIONS);
 
 const verifyToken = (token) => jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
 
@@ -64,6 +68,8 @@ const verifyToken = (token) => jwt.verify(token, JWT_SECRET, { algorithms: ['HS2
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ALLOWED_ROLES = ['LISTENER', 'ARTIST', 'LABEL'];
+// Dépendances du module « compte » (complétées plus bas, une fois les fonctions définies).
+const accountDeps = {};
 
 const escapeHtml = (value) =>
   String(value ?? '')
@@ -185,26 +191,52 @@ const extractBearer = (req) => {
   return token;
 };
 
-const authenticateToken = (req, res, next) => {
+// Vérifie aussi en base (avec un petit cache) que la session n'a pas été révoquée :
+// changement de mot de passe ou d'e-mail, compte désactivé ou supprimé.
+const userStateCache = new Map();
+const invalidateUserCache = (id) => userStateCache.delete(Number(id));
+const sessionStillValid = async (payload) => {
+  const id = toPositiveInt(payload?.id);
+  if (!id) return false;
+  let st = userStateCache.get(id);
+  if (!st || st.at < Date.now() - 60 * 1000) {
+    const r = await pool.query('SELECT "tokenVersion", "accountStatus" FROM "User" WHERE id = $1', [id]);
+    if (!r.rows.length) { userStateCache.delete(id); return false; }
+    st = { tv: r.rows[0].tokenVersion || 0, status: r.rows[0].accountStatus || 'ACTIVE', at: Date.now() };
+    userStateCache.set(id, st);
+  }
+  return st.status === 'ACTIVE' && (payload.tv || 0) === st.tv;
+};
+
+const authenticateToken = async (req, res, next) => {
   if (!req.headers.authorization) {
     return res.status(401).json({ error: 'Non authentifié' });
   }
   const token = extractBearer(req);
+  let payload;
   try {
     if (!token) throw new Error('missing');
-    req.user = verifyToken(token);
-    next();
+    payload = verifyToken(token);
   } catch (error) {
     return res.status(401).json({ error: 'Token invalide' });
   }
+  try {
+    if (!(await sessionStillValid(payload))) return res.status(401).json({ error: 'Session expirée, reconnecte-toi.' });
+  } catch (e) {
+    console.error('Vérification de session:', e.message);
+    return res.status(503).json({ error: 'Service momentanément indisponible' });
+  }
+  req.user = payload;
+  next();
 };
 
 // Authentification optionnelle : renseigne req.user si un token valide est fourni.
-const optionalAuth = (req, res, next) => {
+const optionalAuth = async (req, res, next) => {
   const token = extractBearer(req);
   if (token) {
     try {
-      req.user = verifyToken(token);
+      const payload = verifyToken(token);
+      req.user = (await sessionStillValid(payload)) ? payload : undefined;
     } catch {
       req.user = undefined;
     }
@@ -378,43 +410,7 @@ async function sendVerificationEmail(user) {
     [hashResetToken(rawToken), new Date(Date.now() + VERIFICATION_TTL_MS), user.id]
   );
   const verifyUrl = `${FRONTEND_URL}/verify?token=${rawToken}&email=${encodeURIComponent(user.email)}`;
-  return sendEmail({
-    to: user.email,
-    subject: '🎵 Confirmez votre adresse email - SONIMUSIC',
-    html: `
-          <!DOCTYPE html>
-          <html>
-          <head>
-            <meta charset="utf-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>Bienvenue sur SONIMUSIC</title>
-          </head>
-          <body style="font-family: Arial, sans-serif; background-color: #0c0b0a; color: #ffffff; padding: 20px; margin: 0;">
-            <div style="max-width: 600px; margin: 0 auto; background: #1a1a1a; border-radius: 12px; padding: 40px; border: 1px solid #2a2a2a;">
-              <div style="text-align: center; border-bottom: 2px solid #d4af37; padding-bottom: 20px;">
-                <h1 style="color: #d4af37; font-size: 28px; margin: 0;">🎵 SONIMUSIC</h1>
-                <p style="color: #888; margin: 5px 0 0;">La musique Soninké à portée de clic</p>
-              </div>
-              <div style="padding: 30px 0;">
-                <p style="font-size: 16px; line-height: 1.6;">Bonjour <strong style="color: #d4af37;">${escapeHtml(user.name || 'utilisateur')}</strong>,</p>
-                <p style="font-size: 16px; line-height: 1.6; color: #ccc;">Bienvenue sur <strong style="color: #d4af37;">SONIMUSIC</strong> !</p>
-                <p style="font-size: 16px; line-height: 1.6; color: #ccc;">Pour activer votre compte, confirmez votre adresse email en cliquant sur le bouton ci-dessous :</p>
-                <div style="text-align: center; margin: 30px 0;">
-                  <a href="${escapeHtml(verifyUrl)}" style="display: inline-block; padding: 14px 40px; background: #d4af37; color: #000000; text-decoration: none; border-radius: 50px; font-weight: bold; font-size: 16px;">
-                    ✅ Confirmer mon email
-                  </a>
-                </div>
-                <p style="color: #888; font-size: 14px;">⏳ Ce lien est valable pendant <strong style="color: #d4af37;">48 heures</strong>.</p>
-                <p style="color: #888; font-size: 14px;">🔒 Si vous n'avez pas créé de compte, ignorez simplement cet email.</p>
-              </div>
-              <div style="border-top: 1px solid #333; padding-top: 20px; text-align: center; color: #666; font-size: 12px;">
-                <p>© 2026 SONIMUSIC - Tous droits réservés</p>
-              </div>
-            </div>
-          </body>
-          </html>
-        `
-  });
+  return sendEmail({ to: user.email, ...verifyEmailTpl({ name: user.artistName || user.name, role: user.role, url: verifyUrl }) });
 }
 
 app.post('/api/auth/verify', resetLimiter, async (req, res) => {
@@ -428,12 +424,14 @@ app.post('/api/auth/verify', resetLimiter, async (req, res) => {
       `UPDATE "User" SET "emailVerified" = true, "verificationToken" = NULL, "verificationTokenExpiry" = NULL, "updatedAt" = NOW()
        WHERE LOWER(email) = $1 AND "verificationToken" = $2
          AND ("verificationTokenExpiry" IS NULL OR "verificationTokenExpiry" > NOW())
-       RETURNING id`,
+       RETURNING id, email, name, role, "artistName"`,
       [email, hashResetToken(token)]
     );
     if (result.rows.length === 0) {
       return res.status(400).json({ error: 'Lien de vérification invalide ou expiré. Connectez-vous pour recevoir un nouveau lien.' });
     }
+    const vu = result.rows[0];
+    sendEmail({ to: vu.email, ...welcomeTpl({ name: vu.artistName || vu.name, role: vu.role }) }).catch(() => {});
     res.json({ success: true, verified: true, message: 'Email vérifié avec succès !' });
   } catch (error) {
     console.error('Erreur vérification email:', error.message);
@@ -469,15 +467,21 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
         requiresVerification: true
       });
     }
+    if (user.accountStatus === 'SUSPENDED') {
+      return res.status(403).json({ error: 'Ce compte est suspendu. Contacte le service client si tu penses qu’il s’agit d’une erreur.' });
+    }
+    const lifecycle = accountDeps.onLogin ? await accountDeps.onLogin(user) : { restored: false };
     const token = signToken(user);
     res.json({
       success: true,
       token,
+      restored: lifecycle.restored,
       user: {
         id: user.id,
         email: user.email,
         name: user.name,
         role: user.role,
+        artistName: user.artistName || null,
         profilePic: user.profilePic || null
       }
     });
@@ -490,7 +494,8 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
 app.get('/api/auth/me', authenticateToken, async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT id, email, name, role, "artistName", bio, country, "profilePic", "emailVerified", "createdAt"
+      `SELECT id, email, name, role, "artistName", bio, country, city, "profilePic", "emailVerified", "createdAt",
+              socials, whatsapp, "whatsappPublic", website, "pinnedSongIds", "emailNews", "labelVerified"
        FROM "User" WHERE id = $1`,
       [req.user.id]
     );
@@ -527,44 +532,7 @@ const processForgotPassword = async (email) => {
 
   const resetUrl = `${FRONTEND_URL}/reset-password?token=${rawToken}&email=${encodeURIComponent(user.email)}`;
 
-  await sendEmail({
-    to: user.email,
-    subject: '🔑 Réinitialisation de votre mot de passe SONIMUSIC',
-    html: `
-          <!DOCTYPE html>
-          <html>
-          <head>
-            <meta charset="utf-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>Réinitialisation de mot de passe</title>
-          </head>
-          <body style="font-family: Arial, sans-serif; background-color: #0c0b0a; color: #ffffff; padding: 20px; margin: 0;">
-            <div style="max-width: 600px; margin: 0 auto; background: #1a1a1a; border-radius: 12px; padding: 40px; border: 1px solid #2a2a2a;">
-              <div style="text-align: center; border-bottom: 2px solid #d4af37; padding-bottom: 20px;">
-                <h1 style="color: #d4af37; font-size: 28px; margin: 0;">🎵 SONIMUSIC</h1>
-                <p style="color: #888; margin: 5px 0 0;">La musique Soninké à portée de clic</p>
-              </div>
-              <div style="padding: 30px 0;">
-                <p style="font-size: 16px; line-height: 1.6;">Bonjour <strong style="color: #d4af37;">${escapeHtml(user.name || 'utilisateur')}</strong>,</p>
-                <p style="font-size: 16px; line-height: 1.6; color: #ccc;">Vous avez demandé à réinitialiser votre mot de passe pour votre compte SONIMUSIC.</p>
-                <p style="font-size: 16px; line-height: 1.6; color: #ccc;">Cliquez sur le bouton ci-dessous pour définir un nouveau mot de passe :</p>
-                <div style="text-align: center; margin: 30px 0;">
-                  <a href="${escapeHtml(resetUrl)}" style="display: inline-block; padding: 14px 40px; background: #d4af37; color: #000000; text-decoration: none; border-radius: 50px; font-weight: bold; font-size: 16px;">
-                    🔐 Réinitialiser mon mot de passe
-                  </a>
-                </div>
-                <p style="color: #888; font-size: 14px;">⏳ Ce lien est valable pendant <strong style="color: #d4af37;">1 heure</strong>.</p>
-                <p style="color: #888; font-size: 14px;">🔒 Si vous n'avez pas demandé cette réinitialisation, ignorez simplement cet email.</p>
-              </div>
-              <div style="border-top: 1px solid #333; padding-top: 20px; text-align: center; color: #666; font-size: 12px;">
-                <p>© 2026 SONIMUSIC - Tous droits réservés</p>
-                <p>Cet email a été envoyé à ${escapeHtml(user.email)}</p>
-              </div>
-            </div>
-          </body>
-          </html>
-        `
-  });
+  await sendEmail({ to: user.email, ...resetPasswordTpl({ name: user.name, url: resetUrl }) });
 };
 
 app.post('/api/auth/forgot-password', forgotLimiter, (req, res) => {
@@ -605,9 +573,10 @@ app.post('/api/auth/reset-password', resetLimiter, async (req, res) => {
     const user = userResult.rows[0];
     const hashedPassword = await bcrypt.hash(newPassword, 10);
     await pool.query(
-      `UPDATE "User" SET password = $1, "resetToken" = NULL, "resetTokenExpiry" = NULL, "emailVerified" = true, "updatedAt" = NOW() WHERE id = $2`,
+      `UPDATE "User" SET password = $1, "resetToken" = NULL, "resetTokenExpiry" = NULL, "emailVerified" = true, "tokenVersion" = "tokenVersion" + 1, "updatedAt" = NOW() WHERE id = $2`,
       [hashedPassword, user.id]
     );
+    invalidateUserCache(user.id);
     res.json({ success: true, message: 'Mot de passe réinitialisé avec succès !' });
   } catch (error) {
     console.error('Erreur reset-password:', error);
@@ -663,7 +632,7 @@ app.get('/api/artists', async (req, res) => {
   try {
     const result = await pool.query(`
       SELECT id, name, "artistName", bio, country, "profilePic"
-      FROM "User" WHERE role = 'ARTIST' ORDER BY name
+      FROM "User" WHERE role = 'ARTIST' AND "accountStatus" = 'ACTIVE' ORDER BY name
     `);
     res.json(result.rows);
   } catch (error) {
@@ -678,7 +647,7 @@ app.get('/api/artists/:id', async (req, res) => {
     if (!id) return res.status(404).json({ error: 'Artiste non trouvé' });
     const artistResult = await pool.query(`
       SELECT id, name, "artistName", bio, country, "profilePic"
-      FROM "User" WHERE id = $1 AND role = 'ARTIST'
+      FROM "User" WHERE id = $1 AND role = 'ARTIST' AND "accountStatus" = 'ACTIVE'
     `, [id]);
     if (artistResult.rows.length === 0) return res.status(404).json({ error: 'Artiste non trouvé' });
     const songsResult = await pool.query(`
@@ -718,7 +687,9 @@ app.get('/api/users/:id', optionalAuth, async (req, res) => {
     const id = toPositiveInt(req.params.id);
     if (!id) return res.status(404).json({ error: 'Utilisateur non trouvé' });
     const result = await pool.query(
-      `SELECT id, email, name, role, "artistName", bio, country, "profilePic", "createdAt" FROM "User" WHERE id = $1`,
+      `SELECT id, email, name, role, "artistName", bio, country, city, "profilePic", "createdAt", socials, website,
+              CASE WHEN "whatsappPublic" THEN whatsapp END AS whatsapp
+         FROM "User" WHERE id = $1 AND "accountStatus" = 'ACTIVE'`,
       [id]
     );
     if (result.rows.length === 0) return res.status(404).json({ error: 'Utilisateur non trouvé' });
@@ -761,34 +732,7 @@ app.put('/api/users/profile-pic', authenticateToken, async (req, res) => {
   }
 });
 
-app.put('/api/users/profile', authenticateToken, async (req, res) => {
-  try {
-    const { name, bio, country } = req.body || {};
-
-    let cleanName = null;
-    if (name !== undefined && name !== null && name !== '') {
-      if (!isValidName(name)) {
-        return res.status(400).json({ error: 'Le nom doit contenir entre 2 et 100 caractères' });
-      }
-      cleanName = name.trim();
-    }
-    const bioCheck = optionalString(bio, 1000);
-    const countryCheck = optionalString(country, 100);
-    if (!bioCheck.ok) return res.status(400).json({ error: 'La bio ne doit pas dépasser 1000 caractères' });
-    if (!countryCheck.ok) return res.status(400).json({ error: 'Le pays ne doit pas dépasser 100 caractères' });
-
-    const result = await pool.query(
-      `UPDATE "User" SET name = COALESCE($1, name), bio = COALESCE($2, bio), country = COALESCE($3, country), "updatedAt" = NOW()
-       WHERE id = $4 RETURNING id, email, name, role, "artistName", bio, country, "profilePic"`,
-      [cleanName, bioCheck.value, countryCheck.value, req.user.id]
-    );
-    if (result.rows.length === 0) return res.status(404).json({ error: 'Utilisateur non trouvé' });
-    res.json({ success: true, message: 'Profil mis à jour', user: result.rows[0] });
-  } catch (error) {
-    console.error('Erreur mise à jour profil:', error);
-    res.status(500).json({ error: 'Erreur lors de la mise à jour du profil' });
-  }
-});
+// PUT /api/users/profile : voir accounts.js (profil complet).
 
 // ============================================================
 // ROUTES FAVORIS
@@ -1128,6 +1072,14 @@ registerReleaseRoutes(app, {
 });
 registerLabelRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, escapeHtml, frontendUrl: FRONTEND_URL, SONG_SELECT, withArtist });
 registerProfileRoutes(app, { pool, authenticateToken, rateLimit });
+Object.assign(accountDeps, {
+  pool, authenticateToken, rateLimit, sendEmail, normalizeEmail, isValidEmail, isValidPassword, signToken,
+  frontendUrl: FRONTEND_URL, jwtSecret: JWT_SECRET, invalidateUserCache, SONG_SELECT, withArtist,
+  publicApiUrl: (process.env.PUBLIC_API_URL || 'https://sonimusic-1.onrender.com').replace(/\/+$/, ''),
+});
+const accountApi = registerAccountRoutes(app, accountDeps);
+registerAdminRoutes(app, { pool, authenticateToken, sendEmail, invalidateUserCache, purgeUser: accountApi.purge, frontendUrl: FRONTEND_URL });
+registerSpaceRoutes(app, { pool, authenticateToken, SONG_SELECT, withArtist });
 
 // ============================================================
 // GESTIONNAIRE D'ERREURS FINAL (JSON)
@@ -1171,7 +1123,7 @@ app.listen(PORT, () => {
       .then(() => {
         console.log('🗄️ Base de données : ✅ connectée');
         return ensureSchema(pool)
-          .then(() => pool.query(FEATURES_SCHEMA_SQL + SUPPORT_SCHEMA_SQL + RELEASES_SCHEMA_SQL + LABEL_SCHEMA_SQL))
+          .then(() => pool.query(FEATURES_SCHEMA_SQL + SUPPORT_SCHEMA_SQL + RELEASES_SCHEMA_SQL + LABEL_SCHEMA_SQL + ACCOUNTS_SCHEMA_SQL + SPACES_SCHEMA_SQL + ADMIN_SCHEMA_SQL))
           .then(() => console.log('🗄️ Schéma : ✅ tables vérifiées'))
           .catch((err) => console.error('🗄️ Schéma : ❌ échec de l\'initialisation -', err.code || err.message));
       })
