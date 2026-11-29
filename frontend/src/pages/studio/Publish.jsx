@@ -246,7 +246,7 @@ const Publish = () => {
       ['samples', 'Ces titres ne contiennent aucun sample, extrait ou reprise non autorisé.'],
       ['beat', 'La production (beat) est à moi ou ma licence autorise explicitement la vente. Je peux le prouver à la demande.'],
       ['accuracy', 'Les crédits et informations fournis sont exacts. Une fausse déclaration entraîne le retrait et un avertissement.'],
-      ['commission', `J’accepte le partage des ventes : je reçois 60 % du montant net (après les frais de paiement de 1 %), SONIMUSIC conserve 40 %. Mes gains me sont versés manuellement par SONIMUSIC à partir de ${PAYOUT_MIN} MRU.`],
+      ['commission', `J’accepte le partage des ventes : je reçois 60 % du prix de chaque vente confirmée, SONIMUSIC conserve 40 %. Mes gains me sont versés manuellement par SONIMUSIC à partir de ${PAYOUT_MIN} MRU.`],
       ['terms', 'J’accepte les conditions d’utilisation et la charte artistes.'],
     ]
     : [
@@ -522,7 +522,7 @@ const Publish = () => {
                     {Number(info.price) >= 10 && (
                       <p className="mt-1 text-xs text-gray-400">
                         ≈ {conversions(info.price, rates).join(' · ')}<br />
-                        Tu reçois environ <b className="text-amber-300">{formatMRU(artistNet(info.price))}</b> par vente (60 % du net après 1 % de frais de paiement).
+                        Tu reçois environ <b className="text-amber-300">{formatMRU(artistNet(info.price))}</b> par vente (60 % du prix).
                       </p>
                     )}</div>
                 </div>

@@ -80,13 +80,27 @@ export const QuickActions = ({ publicUrl }) => {
 };
 
 // Ventes : le paiement en ligne arrive. On affiche honnêtement l'état actuel.
-export const RevenueCard = () => (
-  <section className="rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.05] p-5">
-    <h2 className="flex items-center gap-2 font-bold text-white"><CreditCard className="h-5 w-5 text-emerald-400" /> Ventes et revenus</h2>
-    <p className="mt-2 text-sm text-gray-300">Sur chaque vente, tu reçois <b className="text-white">60 %</b> du montant net. Le détail de tes ventes et ton solde s’afficheront ici dès l’ouverture du paiement en ligne.</p>
-    <p className="mt-2 text-xs text-gray-500">Les versements sont faits par l’équipe SONIMUSIC à partir de 500 MRU de solde, sur le moyen de paiement que tu indiques.</p>
-  </section>
-);
+export const RevenueCard = () => {
+  const [d, setD] = useState(null);
+  useEffect(() => { api.get('/api/studio/earnings').then(({ data }) => setD(data)).catch(() => setD(false)); }, []);
+  const mru = (n) => `${Number(n || 0).toLocaleString('fr-FR')} MRU`;
+  return (
+    <section className="rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.05] p-5">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 font-bold text-white"><CreditCard className="h-5 w-5 text-emerald-400" /> Ventes et revenus</h2>
+        <Link to="/revenus" className="text-sm font-semibold text-emerald-300 hover:underline">Détails</Link>
+      </div>
+      {d ? (
+        <div className="mt-3 grid grid-cols-3 gap-3">
+          <div><p className="text-xs text-gray-400">Solde</p><p className="text-lg font-black text-emerald-300">{mru(d.balance)}</p></div>
+          <div><p className="text-xs text-gray-400">Ventes</p><p className="text-lg font-black text-white">{d.sales}</p></div>
+          <div><p className="text-xs text-gray-400">30 jours</p><p className="text-lg font-black text-white">{mru(d.earned30)}</p></div>
+        </div>
+      ) : <p className="mt-2 text-sm text-gray-300">Sur chaque vente confirmée, tu reçois <b className="text-white">60 %</b> du prix.</p>}
+      <p className="mt-3 text-xs text-gray-500">Versements faits par l’équipe SONIMUSIC dès 500 MRU de solde, sur Bankily, Masrvi, Sedad, Click ou Wave.</p>
+    </section>
+  );
+};
 
 export const Audience = ({ scope }) => {
   const [d, setD] = useState(null);

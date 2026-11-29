@@ -3,8 +3,8 @@ import api from './api';
 
 // Prix stockés en ouguiyas (MRU), nombres entiers. Conversions indicatives seulement.
 export const DEFAULT_RATES = { EUR: 0.0223, USD: 0.0251, XOF: 14.62 };
-export const PAYMENT_FEE = 0.01; // frais Moosyl par paiement réussi
-export const ARTIST_SHARE = 0.6; // part artiste sur le net
+export const PAYMENT_FEE = 0; // paiement direct sur nos numéros : aucun frais d'intermédiaire
+export const ARTIST_SHARE = 0.6; // part artiste sur le prix
 export const PAYOUT_MIN = 500; // seuil de versement en MRU
 
 export const formatMRU = (n) => `${Math.round(Number(n) || 0).toLocaleString('fr-FR')} MRU`;

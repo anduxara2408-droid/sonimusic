@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Home, Rss, Search, Library, Radio, Trophy, Users, Disc3, Heart, ListMusic, Upload,
-  LayoutDashboard, Shield, LogOut, LogIn, UserPlus, Menu, X, Headset, User, Building2, CreditCard, Settings, Sparkles,
+  LayoutDashboard, Shield, LogOut, LogIn, UserPlus, Menu, X, Headset, User, Building2, CreditCard, Settings, Sparkles, Album, TrendingUp,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import PlayerBar from './PlayerBar';
@@ -54,6 +54,7 @@ const Layout = ({ children }) => {
     { to: '/library', icon: Library, label: 'Bibliothèque' },
     { to: '/favorites', icon: Heart, label: "Titres aimés" },
     { to: '/playlists', icon: ListMusic, label: 'Playlists' },
+    { to: '/achats', icon: Album, label: 'Mes achats' },
   ];
   const homeOf = { ARTIST: '/artist-dashboard', LABEL: '/label-dashboard', ADMIN: '/admin' };
   const myHome = homeOf[role] || '/dashboard';
@@ -64,11 +65,13 @@ const Layout = ({ children }) => {
   const artist = [
     { to: '/artist-dashboard', icon: LayoutDashboard, label: 'Studio artiste' },
     { to: '/studio/publish', icon: Upload, label: 'Publier une sortie' },
+    { to: '/revenus', icon: TrendingUp, label: 'Ventes et revenus' },
     { to: '/settings', icon: Settings, label: 'Profil et paramètres' },
   ];
   const label = [
     { to: '/label-dashboard', icon: Building2, label: 'Espace label' },
     { to: '/studio/publish', icon: Upload, label: 'Publier une sortie' },
+    { to: '/revenus', icon: TrendingUp, label: 'Ventes et revenus' },
     { to: '/settings', icon: Settings, label: 'Profil et paramètres' },
   ];
   const admin = [

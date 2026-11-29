@@ -50,6 +50,10 @@ import AdminLabels from './pages/admin/AdminLabels';
 import Support from './pages/Support';
 import SecurityAlert from './pages/SecurityAlert';
 import Settings from './pages/Settings';
+import Checkout from './pages/store/Checkout';
+import Purchases from './pages/store/Purchases';
+import Earnings from './pages/studio/Earnings';
+import AdminPayments from './pages/admin/AdminPayments';
 
 const PrivateRoute = ({ children }) => {
   const { isAuthenticated, loading } = useAuth();
@@ -138,6 +142,9 @@ function App() {
             <Route path="/label-dashboard" element={<RoleRoute roles={['LABEL']}><Layout><LabelDashboard /></Layout></RoleRoute>} />
             
             <Route path="/dashboard" element={<RoleRoute roles={['LISTENER']}><Layout><Dashboard /></Layout></RoleRoute>} />
+            <Route path="/paiement/:ref" element={<PrivateRoute><Layout><Checkout /></Layout></PrivateRoute>} />
+            <Route path="/achats" element={<PrivateRoute><Layout><Purchases /></Layout></PrivateRoute>} />
+            <Route path="/revenus" element={<RoleRoute roles={['ARTIST', 'LABEL']}><Layout><Earnings /></Layout></RoleRoute>} />
             <Route path="/settings" element={<PrivateRoute><Layout><Settings /></Layout></PrivateRoute>} />
             <Route path="/edit-profile" element={<Navigate to="/settings" replace />} />
             <Route path="/studio/publish" element={<RoleRoute roles={['ARTIST', 'LABEL']}><Layout><Publish /></Layout></RoleRoute>} />
@@ -155,6 +162,7 @@ function App() {
             <Route path="/admin/songs" element={<AdminRoute><AdminLayout><AdminSongs /></AdminLayout></AdminRoute>} />
             <Route path="/admin/tickets" element={<AdminRoute><AdminLayout><AdminTickets /></AdminLayout></AdminRoute>} />
             <Route path="/admin/labels" element={<AdminRoute><AdminLayout><AdminLabels /></AdminLayout></AdminRoute>} />
+            <Route path="/admin/payments" element={<AdminRoute><AdminLayout><AdminPayments /></AdminLayout></AdminRoute>} />
             <Route path="/admin/audit" element={<AdminRoute><AdminLayout><AdminAudit /></AdminLayout></AdminRoute>} />
             {/* Anciennes adresses de l'administration : redirigées vers les nouvelles pages */}
             <Route path="/admin/artists" element={<Navigate to="/admin/users?role=ARTIST" replace />} />
