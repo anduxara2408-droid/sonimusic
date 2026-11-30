@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BadgeCheck, Loader, Search, Trash2, Users, X } from 'lucide-react';
+import { BadgeCheck, Loader, MapPin, Search, Trash2, Users, X } from 'lucide-react';
 import api from '../../lib/api';
 import Avatar from '../../components/Avatar';
 import { useAuth } from '../../context/AuthContext';
@@ -12,6 +12,47 @@ const STATUS = {
   ACTIVE: ['Actif', 'green'], DEACTIVATED: ['Désactivé', 'gray'], PENDING_DELETION: ['Suppression prévue', 'red'], SUSPENDED: ['Suspendu', 'red'],
 };
 const publicLink = (u) => (u.role === 'ARTIST' ? `/artist/${u.id}` : u.role === 'LABEL' ? `/label/${u.id}` : `/user/${u.id}`);
+
+const EVENT = { new_device: 'Nouvel appareil', login_locked: 'Connexion bloquée', revoke_others: 'Autres appareils déconnectés', '2fa_enabled': 'Double vérification activée', '2fa_disabled': 'Double vérification désactivée', not_me: 'Signalé « pas moi »' };
+
+// D'où le compte s'est inscrit et connecté (adresse IP et ville ; « GPS » = position confirmée par la personne).
+const Locations = ({ id }) => {
+  const [d, setD] = useState(null);
+  useEffect(() => { api.get(`/api/admin/users/${id}/locations`).then(({ data }) => setD(data)).catch(() => setD({ error: true })); }, [id]);
+  if (!d) return <p className="mt-4 text-xs text-gray-500">Chargement des lieux…</p>;
+  if (d.error) return null;
+  const u = d.user;
+  return (
+    <div className="mt-4 rounded-xl border border-white/10 p-3 text-sm">
+      <p className="flex items-center gap-1.5 font-semibold"><MapPin className="h-4 w-4 text-amber-400" /> Lieux de connexion</p>
+      <dl className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div><dt className="text-xs text-gray-500">Inscription</dt><dd>{u.signupLocation || 'Lieu inconnu'}<span className="block text-xs text-gray-500">{u.signupIp || 'IP non enregistrée (compte ancien)'}</span></dd></div>
+        <div><dt className="text-xs text-gray-500">Dernière activité</dt><dd>{u.lastLocation || 'Lieu inconnu'}<span className="block text-xs text-gray-500">{u.lastIp || '—'}</span></dd></div>
+      </dl>
+      {d.devices.length > 0 && (
+        <>
+          <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Appareils</p>
+          <ul className="mt-1 divide-y divide-white/5">
+            {d.devices.map((v) => (
+              <li key={v.id} className="py-1.5">
+                <span className="font-medium">{v.label || 'Appareil'}</span>{v.revokedAt && <span className="ml-1 text-xs text-red-300">(déconnecté)</span>}
+                <span className="block text-xs text-gray-400">{v.location || 'Lieu inconnu'}{v.locationSource === 'gps' ? ' · GPS' : ''} · {v.ip || '—'} · vu {fmtDateTime(v.lastSeenAt)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {d.events.length > 0 && (
+        <details className="mt-2">
+          <summary className="cursor-pointer text-xs text-gray-400">Journal de sécurité ({d.events.length})</summary>
+          <ul className="mt-1 space-y-1 text-xs text-gray-400">
+            {d.events.map((e) => <li key={e.id}>{fmtDateTime(e.createdAt)} · {EVENT[e.type] || e.type} · {e.label || ''} · {e.location || 'lieu inconnu'} · {e.ip || ''}</li>)}
+          </ul>
+        </details>
+      )}
+    </div>
+  );
+};
 
 // Fiche d'un compte : rôle, suspension, vérification de l'e-mail, suppression définitive.
 const UserPanel = ({ u, onClose, onDone }) => {
@@ -52,7 +93,9 @@ const UserPanel = ({ u, onClose, onDone }) => {
           <div><dt className="text-xs text-gray-500">Titres en ligne</dt><dd>{u.songs}</dd></div>
           {u.deleteAt && <div className="col-span-2"><dt className="text-xs text-gray-500">Suppression automatique le</dt><dd className="text-red-300">{fmtDateTime(u.deleteAt)}</dd></div>}
         </dl>
-        <Link to={publicLink(u)} target="_blank" className="mt-3 inline-block text-sm text-amber-400 hover:underline">Voir la page publique</Link>
+        {u.handle && <p className="mt-2 text-sm text-gray-400">Identifiant : <b className="text-white">@{u.handle}</b></p>}
+        <Link to={publicLink(u)} className="mt-3 inline-block text-sm text-amber-400 hover:underline">Voir le profil (dans l’administration)</Link>
+        <Locations id={u.id} />
 
         {isAdmin ? <p className="mt-5 rounded-lg bg-white/5 p-3 text-sm text-gray-400">Les comptes administrateurs ne se modifient pas depuis le site.</p> : (
           <div className="mt-5 space-y-5">

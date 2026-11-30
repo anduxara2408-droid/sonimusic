@@ -117,9 +117,13 @@ export function registerKycRoutes(app, deps) {
         + para('Tes documents sont stockés dans un espace privé, vus uniquement par l’équipe de vérification, et <b>effacés dès que la décision est prise</b>.'),
         'blue', { label: 'Voir mon espace label', url: `${frontendUrl}/label-dashboard` });
       notifyAdmins(pool, { title: 'Label à vérifier', message: `${req.label.artistName || req.label.name} a envoyé ses documents.`, link: '/admin/labels', dedupeKey: `kyc:${v.id}:${Date.now()}` });
-      if (supportEmail) {
-        sendEmail({ to: supportEmail, subject: `Vérification label à traiter : ${req.label.artistName || req.label.name}`,
-          html: layout({ title: 'Nouvelle demande de vérification', badge: 'Admin', bodyHtml: para(`Le label <b>${esc(req.label.artistName || req.label.name)}</b> a envoyé ses documents.`), cta: { label: 'Ouvrir l’administration', url: `${frontendUrl}/admin/labels` }, to: supportEmail }) }).catch(() => {});
+      pushNotify(pool, req.label.id, { type: 'label', title: 'Vérification en cours', message: 'Nous examinons tes documents sous 48 h ouvrées. Tu recevras un e-mail avec la décision. Tes documents seront ensuite effacés.', link: '/label-dashboard', dedupeKey: `kyc-sent:${v.id}` });
+      // E-mail à l'équipe : adresse de contact + e-mails des comptes administrateurs.
+      const adminMails = (await pool.query(`SELECT email FROM "User" WHERE role = 'ADMIN' AND "accountStatus" = 'ACTIVE'`).catch(() => ({ rows: [] }))).rows.map((r) => r.email);
+      const labelName = req.label.artistName || req.label.name;
+      for (const to of [...new Set([supportEmail, ...adminMails].filter(Boolean).map((e) => String(e).toLowerCase()))]) {
+        sendEmail({ to, subject: `Vérification label à traiter : ${labelName}`,
+          html: layout({ title: 'Nouvelle demande de vérification', badge: 'Admin', bodyHtml: para(`Le label <b>${esc(labelName)}</b> a envoyé ses documents (responsable : ${esc(ownerName)}). Décision attendue sous 48 h ouvrées.`), cta: { label: 'Ouvrir l’administration', url: `${frontendUrl}/admin/labels` }, to }) }).catch(() => {});
       }
       res.json({ success: true, verification: publicView(await latest(req.label.id)) });
     } catch (e) {

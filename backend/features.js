@@ -161,6 +161,8 @@ export function registerFeatureRoutes(app, deps) {
       const artistId = toId(req.params.id);
       if (!artistId) return res.status(404).json({ error: 'Artiste non trouvé' });
       if (artistId === req.user.id) return res.status(400).json({ error: 'Vous ne pouvez pas vous suivre vous-même' });
+      const me = (await pool.query('SELECT role FROM "User" WHERE id = $1', [req.user.id])).rows[0];
+      if (me?.role === 'ADMIN') return res.status(403).json({ error: 'Le compte administration ne suit aucun compte.' });
       const a = await pool.query(`SELECT id FROM "User" WHERE id = $1 AND role IN ('ARTIST', 'LABEL')`, [artistId]);
       if (a.rows.length === 0) return res.status(404).json({ error: 'Artiste non trouvé' });
       const del = await pool.query(
@@ -187,7 +189,7 @@ export function registerFeatureRoutes(app, deps) {
       const artistId = toId(req.params.id);
       if (!artistId) return res.status(404).json({ error: 'Artiste non trouvé' });
       const a = await pool.query(
-        `SELECT id, name, "artistName", bio, country, city, "profilePic", role, "createdAt", socials, website, "pinnedSongIds",
+        `SELECT id, name, "artistName", handle, bio, country, city, "profilePic", role, "createdAt", socials, website, "pinnedSongIds",
                 CASE WHEN "whatsappPublic" THEN whatsapp END AS whatsapp
          FROM "User" WHERE id = $1 AND role IN ('ARTIST', 'LABEL') AND "accountStatus" = 'ACTIVE'`,
         [artistId]

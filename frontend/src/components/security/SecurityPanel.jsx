@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, Clock, Loader, LogOut, Mail, Monitor, ShieldAlert, ShieldCheck, Smartphone, X } from 'lucide-react';
+import { CheckCircle2, Clock, Loader, LogOut, Mail, MapPin, Monitor, ShieldAlert, ShieldCheck, Smartphone, X } from 'lucide-react';
 import api from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import PasswordInput from '../PasswordInput';
@@ -153,12 +153,41 @@ const Devices = ({ info, reload }) => {
             {/Android|iPhone/.test(d.label) ? <Smartphone className="h-5 w-5 flex-shrink-0 text-gray-400" /> : <Monitor className="h-5 w-5 flex-shrink-0 text-gray-400" />}
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-white">{d.label}{d.current && <span className="ml-2 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] text-emerald-300">Cet appareil</span>}</p>
-              <p className="truncate text-xs text-gray-500">{d.location || 'Lieu inconnu'} · actif le {when(d.lastSeenAt)}{d.trusted ? ' · appareil de confiance' : ''}</p>
+              <p className="text-xs text-gray-500">{d.location || 'Lieu inconnu'}{d.locationSource === 'gps' ? ' (position confirmée)' : ''} · actif le {when(d.lastSeenAt)}{d.trusted ? ' · appareil de confiance' : ''}</p>
+              {d.ip && <p className="text-[11px] text-gray-600">Adresse IP : {d.ip}</p>}
+              {d.current && <ConfirmPosition onDone={reload} />}
             </div>
             <button onClick={() => revoke(d)} aria-label="Déconnecter" className="rounded-full p-2 text-gray-400 hover:bg-white/5 hover:text-red-300"><X className="h-4 w-4" /></button>
           </li>
         ))}
       </ul>
+    </div>
+  );
+};
+
+// La ville d'après l'adresse IP est celle de l'opérateur. Pour la position exacte, il faut l'accord du téléphone.
+const ConfirmPosition = ({ onDone }) => {
+  const [state, setState] = useState('');
+  if (typeof navigator === 'undefined' || !navigator.geolocation) return null;
+  const go = () => {
+    setState('Recherche de ta position…');
+    navigator.geolocation.getCurrentPosition(
+      async (p) => {
+        try {
+          const { data } = await api.post('/api/security/location', { lat: p.coords.latitude, lon: p.coords.longitude });
+          setState(`Position confirmée : ${data.location}`);
+          onDone();
+        } catch (e) { setState(e.response?.data?.error || 'Impossible pour le moment.'); }
+      },
+      (err) => setState(err.code === 1 ? 'Tu as refusé l’accès à la position. Tu peux l’autoriser dans les réglages du navigateur.' : 'Position introuvable. Active la localisation du téléphone et réessaie.'),
+      { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 },
+    );
+  };
+  return (
+    <div className="mt-1.5">
+      <button type="button" onClick={go} className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-white hover:bg-white/15"><MapPin className="h-3.5 w-3.5" /> Confirmer ma position</button>
+      {state && <p className="mt-1 text-[11px] text-gray-400">{state}</p>}
+      <p className="mt-1 text-[10px] text-gray-600">Seule la ville est enregistrée, jamais ta position exacte.</p>
     </div>
   );
 };
@@ -184,7 +213,8 @@ const Activity = ({ info }) => (
 const SecurityPanel = () => {
   const [info, setInfo] = useState(null);
   const load = useCallback(() => { api.get('/api/security').then(({ data }) => setInfo(data)).catch(() => setInfo(false)); }, []);
-  useEffect(() => { load(); }, [load]);
+  // Met d'abord à jour l'adresse et la ville de cet appareil, puis affiche la liste.
+  useEffect(() => { api.post('/api/security/seen').catch(() => {}).finally(load); }, [load]);
   if (info === null) return <Loader className="h-6 w-6 animate-spin text-amber-400" />;
   if (!info) return null;
   return (

@@ -72,25 +72,35 @@ export const deviceLabel = (ua = '') => {
   return `${br} sur ${os}`;
 };
 
-const maskIp = (ip = '') => {
-  const s = String(ip).replace(/^::ffff:/, '');
-  if (s.includes('.')) return s.split('.').slice(0, 2).concat(['x', 'x']).join('.');
-  if (s.includes(':')) return `${s.split(':').slice(0, 3).join(':')}:…`;
-  return s || 'inconnue';
-};
+const cleanIp = (ip = '') => String(ip).replace(/^::ffff:/, '').slice(0, 64);
 
-// Lieu approximatif à partir de l'adresse IP (service gratuit, sans clé). Jamais bloquant.
-const locate = async (ip) => {
+// Lieu à partir de l'adresse IP (service gratuit, sans clé). Jamais bloquant.
+// Précision : la ville de l'opérateur (comme Google, YouTube ou TikTok). Le lieu exact
+// (GPS) n'est possible qu'avec l'accord de la personne : voir identity.js.
+export const isPrivateIp = (ip) => {
+  const s = String(ip || '').replace(/^::ffff:/, '').toLowerCase();
+  return !s || s === '::1' || s === '1.2.3.4' || /^(127\.|10\.|0\.|169\.254\.|192\.168\.)/.test(s)
+    || /^172\.(1[6-9]|2\d|3[01])\./.test(s) || /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(s)
+    || /^(fc|fd|fe80)/.test(s);
+};
+const geoCache = new Map();
+export const locate = async (ip) => {
   const s = String(ip || '').replace(/^::ffff:/, '');
-  if (!s || /^(127\.|10\.|192\.168\.|::1|1\.2\.3\.4)/.test(s)) return null;
+  if (isPrivateIp(s)) return null;
+  const hit = geoCache.get(s);
+  if (hit && hit.at > Date.now() - 6 * 3600000) return hit.v;
   try {
     const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 2500);
-    const r = await fetch(`https://ipwho.is/${encodeURIComponent(s)}?fields=success,city,country`, { signal: ctrl.signal });
+    const t = setTimeout(() => ctrl.abort(), 3000);
+    const r = await fetch(`https://ipwho.is/${encodeURIComponent(s)}?lang=fr&fields=success,city,region,country`, { signal: ctrl.signal });
     clearTimeout(t);
     const d = await r.json();
     if (!d?.success) return null;
-    return [d.city, d.country].filter(Boolean).join(', ').slice(0, 120) || null;
+    const parts = [d.city, d.region && d.region !== d.city ? d.region : null, d.country].filter(Boolean);
+    const v = parts.join(', ').slice(0, 120) || null;
+    if (geoCache.size > 2000) geoCache.clear();
+    geoCache.set(s, { v, at: Date.now() });
+    return v;
   } catch {
     return null;
   }
@@ -166,7 +176,7 @@ export function registerSecurityRoutes(app, deps) {
 
   const event = async (userId, type, info = {}, status = null) => (await pool.query(
     `INSERT INTO "SecurityEvent" ("userId", type, label, ip, location, "deviceId", status) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
-    [userId, type, info.label || null, info.ip ? maskIp(info.ip) : null, info.location || null, info.deviceId || null, status],
+    [userId, type, info.label || null, info.ip ? cleanIp(info.ip) : null, info.location || null, info.deviceId || null, status],
   )).rows[0].id;
 
   const backupCodes = async (userId) => {
@@ -184,7 +194,7 @@ export function registerSecurityRoutes(app, deps) {
   const detailsList = (info, when = new Date()) => list([
     `Appareil : <b>${info.label || 'inconnu'}</b>`,
     `Lieu approximatif : <b>${esc(info.location || 'inconnu')}</b>`,
-    `Adresse IP : ${maskIp(info.ip)}`,
+    `Adresse IP : ${esc(String(info.ip || 'inconnue').replace(/^::ffff:/, ''))}`,
     `Date : ${fmtDate(when)}`,
   ]);
 
@@ -279,7 +289,7 @@ export function registerSecurityRoutes(app, deps) {
       await pool.query(
         `UPDATE "UserDevice" SET "lastSeenAt" = NOW(), ip = $1, location = COALESCE($2, location), label = $3, "revokedAt" = NULL,
                 "trustedUntil" = COALESCE($4, "trustedUntil") WHERE id = $5`,
-        [maskIp(info.ip), location, info.label, trustedUntil, existing.id],
+        [cleanIp(info.ip), location, info.label, trustedUntil, existing.id],
       );
       if (existing.revokedAt) invalidateUserCache(u.id);
       return existing.id;
@@ -287,7 +297,7 @@ export function registerSecurityRoutes(app, deps) {
     const known = Number((await pool.query('SELECT COUNT(*) FROM "UserDevice" WHERE "userId" = $1', [u.id])).rows[0].count);
     const id = (await pool.query(
       `INSERT INTO "UserDevice" ("userId", "deviceKey", label, ip, location, "trustedUntil") VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
-      [u.id, info.deviceKey, info.label, maskIp(info.ip), location, trustedUntil],
+      [u.id, info.deviceKey, info.label, cleanIp(info.ip), location, trustedUntil],
     )).rows[0].id;
     const evId = await event(u.id, 'new_device', { ...info, location, deviceId: id });
     if (known > 0) {
@@ -426,7 +436,7 @@ export function registerSecurityRoutes(app, deps) {
     try {
       const u = await me(req);
       const devices = (await pool.query(
-        `SELECT id, label, ip, location, "createdAt", "lastSeenAt", "trustedUntil" > NOW() AS trusted
+        `SELECT id, label, ip, location, "locationSource", "createdAt", "lastSeenAt", "trustedUntil" > NOW() AS trusted
            FROM "UserDevice" WHERE "userId" = $1 AND "revokedAt" IS NULL ORDER BY "lastSeenAt" DESC`, [u.id],
       )).rows.map((d) => ({ ...d, current: d.id === req.user.did }));
       const events = (await pool.query(

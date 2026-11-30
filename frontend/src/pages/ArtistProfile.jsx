@@ -63,6 +63,7 @@ const ArtistProfile = () => {
               <BadgeCheck className="h-4 w-4" /> {artist.role === 'LABEL' ? 'Label' : 'Artiste'}
             </p>
             <h1 className="mt-1 break-words text-3xl font-black text-white sm:text-5xl">{name}</h1>
+            {artist.handle && <p className="mt-1 text-sm font-medium text-gray-400">@{artist.handle}</p>}
             {artist.country && <p className="mt-2 flex items-center justify-center gap-1 text-sm text-gray-300 sm:justify-start"><MapPin className="h-4 w-4" /> {artist.country}</p>}
             <p className="mt-1 text-sm text-gray-400">{formatCount(artist.stats?.monthlyListeners)} auditeurs ce mois-ci</p>
             {label && <p className="mt-1 text-sm text-gray-300">Label : <Link to={`/label/${label.id}`} className="font-semibold text-sky-300 hover:underline">{label.name}</Link></p>}
@@ -74,7 +75,7 @@ const ArtistProfile = () => {
               <Play className="h-4 w-4" fill="currentColor" /> Écouter
             </button>
           )}
-          {!isMe && (
+          {!isMe && user?.role !== 'ADMIN' && (
             <button onClick={follow} disabled={busy} className={`flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold ${artist.following ? 'border border-white/30 text-white' : 'bg-white text-black hover:bg-gray-200'}`}>
               {artist.following ? <UserCheck className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
               {artist.following ? 'Abonné' : "S'abonner"}

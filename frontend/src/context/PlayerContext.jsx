@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import api, { mediaUrl } from '../lib/api';
+import { useAuth } from './AuthContext';
 
 const PlayerContext = createContext(null);
 
@@ -17,6 +18,8 @@ export const PlayerProvider = ({ children }) => {
   const listenedRef = useRef({ songId: null, seconds: 0, lastTime: 0, counted: false });
 
   const current = index >= 0 ? queue[index] : null;
+  const { isAuthenticated } = useAuth();
+  const wasAuth = useRef(isAuthenticated);
 
   if (!audioRef.current && typeof Audio !== 'undefined') {
     audioRef.current = new Audio();
@@ -120,6 +123,16 @@ export const PlayerProvider = ({ children }) => {
     if (audioRef.current) audioRef.current.volume = value;
     setVolumeState(value);
   }, []);
+
+  // Déconnexion : le son s'arrête et la file d'écoute est vidée.
+  useEffect(() => {
+    if (wasAuth.current && !isAuthenticated) {
+      const audio = audioRef.current;
+      if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load(); }
+      setQueue([]); setIndex(-1); setIsPlaying(false); setProgress(0); setDuration(0);
+    }
+    wasAuth.current = isAuthenticated;
+  }, [isAuthenticated]);
 
   // La radio met le lecteur en pause pour éviter deux sons à la fois.
   const pause = useCallback(() => audioRef.current?.pause(), []);

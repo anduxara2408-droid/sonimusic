@@ -12,6 +12,14 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
+  // Une fois par ouverture du site : met à jour l'adresse IP et la ville de cet appareil (sécurité).
+  useEffect(() => {
+    if (!token) return;
+    const k = `seen:${token.slice(-12)}`;
+    try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch { /* ignore */ }
+    axios.post(`${API_URL}/api/security/seen`, {}, { headers: { Authorization: `Bearer ${token}`, ...deviceHeaders() } }).catch(() => {});
+  }, [token]);
+
   useEffect(() => {
     const loadUser = async () => {
       const storedToken = localStorage.getItem('token');
@@ -113,6 +121,9 @@ export const AuthProvider = ({ children }) => {
 
   const logout = () => {
     forgetCurrentKey();
+    // Arrête tout son en cours (lecteur, radio, aperçus) sur cet onglet.
+    try { document.querySelectorAll('audio, video').forEach((m) => m.pause()); } catch { /* ignore */ }
+    try { window.dispatchEvent(new Event('sonimusic:logout')); } catch { /* ignore */ }
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     setToken(null);
