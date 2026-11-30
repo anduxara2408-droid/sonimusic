@@ -5,6 +5,7 @@ import api, { mediaUrl } from '../lib/api';
 import { usePlayer } from '../context/PlayerContext';
 import { useAuth } from '../context/AuthContext';
 import { ArtistCard, Cover, SectionTitle, SongCard, SongRow } from '../components/SongItems';
+import Partners from '../components/home/Partners';
 
 const slides = [
   { title: 'Les prochaines tendances sont d\'abord sur SONIMUSIC', text: 'Découvre les nouveaux sons d\'Afrique de l\'Ouest avant tout le monde.', cta: { to: '/discover', label: 'Voir tous les titres' } },
@@ -189,6 +190,8 @@ const Home = () => {
             : artists.slice(0, 12).map((a) => <ArtistCard key={a.id} artist={a} />)}
         </div>
       </section>
+
+      <Partners />
 
       {/* Appels à l'action */}
       <section className="mt-12 grid gap-4 md:grid-cols-3">

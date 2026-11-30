@@ -320,3 +320,37 @@ html.desktop-mode body {
 }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
+
+/* ===== PARTENAIRES ===== */
+@keyframes partner-kenburns {
+  from { transform: scale(1) translate3d(0, 0, 0); }
+  to { transform: scale(1.07) translate3d(-1%, -1%, 0); }
+}
+@keyframes partner-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes partner-shine {
+  0% { transform: translateX(-120%) skewX(-20deg); }
+  60%, 100% { transform: translateX(220%) skewX(-20deg); }
+}
+@keyframes partner-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes partner-glow {
+  0%, 100% { opacity: .12; }
+  50% { opacity: .26; }
+}
+.partner-kenburns { animation: partner-kenburns 9s ease-out forwards; }
+.partner-progress { animation: partner-progress linear forwards; transform-origin: left; }
+.partner-shine { animation: partner-shine 4.5s ease-in-out infinite; }
+.partner-in > * { opacity: 0; animation: partner-in .6s cubic-bezier(.2,.7,.2,1) forwards; }
+.partner-in > *:nth-child(2) { animation-delay: .08s; }
+.partner-in > *:nth-child(3) { animation-delay: .16s; }
+.partner-in > *:nth-child(4) { animation-delay: .24s; }
+.partner-in > *:nth-child(5) { animation-delay: .32s; }
+.partner-in > *:nth-child(6) { animation-delay: .4s; }
+.partner-glow { animation: partner-glow 4s ease-in-out infinite; }
+.partner-paused .partner-progress { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .partner-kenburns, .partner-shine, .partner-glow { animation: none; }
+  .partner-in > * { animation: none; opacity: 1; }
+}
