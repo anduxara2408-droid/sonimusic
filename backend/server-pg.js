@@ -797,7 +797,7 @@ app.post('/api/favorites/toggle', authenticateToken, async (req, res) => {
 
 app.get('/api/playlists/my', authenticateToken, async (req, res) => {
   try {
-    const result = await pool.query(`SELECT * FROM "Playlist" WHERE "userId" = $1 ORDER BY "createdAt" DESC`, [req.user.id]);
+    const result = await pool.query(`SELECT p.*, (SELECT COUNT(*)::int FROM "PlaylistSong" ps WHERE ps."playlistId" = p.id) AS "songCount" FROM "Playlist" p WHERE p."userId" = $1 ORDER BY p."createdAt" DESC`, [req.user.id]);
     res.json(result.rows);
   } catch (error) {
     console.error('Erreur playlists:', error);
@@ -835,6 +835,37 @@ app.post('/api/playlists/:id/add-song', authenticateToken, async (req, res) => {
   } catch (error) {
     console.error('Erreur ajout à playlist:', error);
     res.status(500).json({ error: 'Erreur lors de l\'ajout à la playlist' });
+  }
+});
+
+// Détail d'une playlist : la sienne, ou une playlist publique.
+app.get('/api/playlists/:id', optionalAuth, async (req, res) => {
+  try {
+    const playlistId = parseInt(req.params.id, 10);
+    const p = (await pool.query(
+      `SELECT p.*, COALESCE(u."artistName", u.name) AS "ownerName" FROM "Playlist" p LEFT JOIN "User" u ON u.id = p."userId" WHERE p.id = $1`, [playlistId],
+    )).rows[0];
+    if (!p || (!p.isPublic && p.userId !== req.user?.id)) return res.status(404).json({ error: 'Playlist introuvable' });
+    const songs = (await pool.query(`${SONG_SELECT}
+      JOIN "PlaylistSong" ps ON ps."songId" = s.id
+      WHERE ps."playlistId" = $1 AND s.status = 'ACCEPTED' ORDER BY ps."addedAt" ASC`, [playlistId])).rows.map(withArtist);
+    res.json({ ...p, isOwner: p.userId === req.user?.id, songs });
+  } catch (error) {
+    console.error('Erreur détail playlist:', error);
+    res.status(500).json({ error: 'Erreur lors de la récupération de la playlist' });
+  }
+});
+
+app.delete('/api/playlists/:id/songs/:songId', authenticateToken, async (req, res) => {
+  try {
+    const playlistId = parseInt(req.params.id, 10);
+    const own = await pool.query('SELECT 1 FROM "Playlist" WHERE id = $1 AND "userId" = $2', [playlistId, req.user.id]);
+    if (!own.rows.length) return res.status(404).json({ error: 'Playlist introuvable' });
+    await pool.query('DELETE FROM "PlaylistSong" WHERE "playlistId" = $1 AND "songId" = $2', [playlistId, parseInt(req.params.songId, 10)]);
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Erreur retrait playlist:', error);
+    res.status(500).json({ error: 'Erreur serveur' });
   }
 });
 
@@ -1103,7 +1134,7 @@ registerAdminRoutes(app, { pool, authenticateToken, sendEmail, invalidateUserCac
 registerSpaceRoutes(app, { pool, authenticateToken, SONG_SELECT, withArtist });
 registerKycRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, supportEmail: process.env.SUPPORT_EMAIL || 'contact@sonimusic.online' });
 registerNotificationRoutes(app, { pool, authenticateToken });
-registerChatRoutes(app, { pool, authenticateToken, rateLimit });
+registerChatRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL });
 registerPaymentRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, supportEmail: process.env.SUPPORT_EMAIL || 'contact@sonimusic.online', disableJobs: process.env.DISABLE_JOBS === '1' });
 
 // ============================================================

@@ -14,12 +14,12 @@ const clip = (s, n) => (s == null ? null : String(s).slice(0, n));
 
 // dedupeKey : évite les doublons (ex. s'abonner / se désabonner / se réabonner = une seule notification).
 export const notify = (pool, userId, { type = 'info', title, message = '', link = null, actorId = null, dedupeKey = null }) => {
-  if (!userId || !title || (actorId && Number(actorId) === Number(userId))) return Promise.resolve();
+  if (!userId || !title || (actorId && Number(actorId) === Number(userId))) return Promise.resolve(0);
   return pool.query(
     `INSERT INTO "Notification" ("userId", type, title, message, link, "actorId", "dedupeKey")
-     VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING`,
+     VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING RETURNING id`,
     [userId, type, clip(title, 140), clip(message, 400), clip(link, 300), actorId, clip(dedupeKey, 200)],
-  ).catch((e) => console.error('Notification:', e.message));
+  ).then((r) => r.rows.length).catch((e) => { console.error('Notification:', e.message); return 0; });
 };
 
 // Prévient tous les administrateurs (file d'attente de l'administration).
@@ -50,8 +50,17 @@ export function registerNotificationRoutes(app, { pool, authenticateToken }) {
         WHERE n."userId" = $1 AND ($2::int IS NULL OR n.id < $2) ORDER BY n.id DESC LIMIT $3`,
       [req.user.id, before, limit],
     )).rows;
+    // Anciennes notifications sans lien : on devine la bonne page d'après leur type.
+    const role = (await pool.query('SELECT role FROM "User" WHERE id = $1', [req.user.id])).rows[0]?.role;
+    const fallback = (n) => {
+      if (n.link) return n.link;
+      if (role === 'ADMIN') return { payment: '/admin/payments', payout: '/admin/payments', ticket: '/admin/tickets', label: '/admin/labels', release: '/admin/releases' }[n.type] || '/admin';
+      if (n.type === 'follow' && n.actorId) return `/user/${n.actorId}`;
+      const studio = role === 'LABEL' ? '/label-dashboard' : '/artist-dashboard';
+      return { payment: '/achats', payout: '/revenus', release: '/my-songs', song: '/my-songs', label: studio, ticket: '/contact', security: '/settings?tab=securite', message: '/messages' }[n.type] || null;
+    };
     res.set('Cache-Control', 'no-store');
-    res.json(rows);
+    res.json(rows.map((n) => ({ ...n, link: fallback(n) })));
   }));
 
   app.get('/api/notifications/unread-count', authenticateToken, wrap(async (req, res) => {

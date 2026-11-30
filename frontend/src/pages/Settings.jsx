@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  AlertCircle, Bell, Check, Image, Mail, Save, Settings as SettingsIcon, Share2, Shield, Sparkles, Trash2, User,
+  AlertCircle, Bell, Check, Image, Mail, Save, Settings as SettingsIcon, Share2, Shield, Sparkles, Trash2, User, MessageCircle,
 } from 'lucide-react';
 import api from '../lib/api';
 import { useAuth } from '../context/AuthContext';
@@ -10,6 +10,7 @@ import PasswordInput from '../components/PasswordInput';
 import { cropToSquare } from '../lib/image';
 import { SOCIAL_NETWORKS } from '../lib/socials';
 import SecurityPanel from '../components/security/SecurityPanel';
+import ChatSettings from '../components/chat/ChatSettings';
 
 const input = 'w-full rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-white placeholder-gray-500 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500';
 const label = 'mb-1 block text-sm font-medium text-gray-300';
@@ -502,6 +503,7 @@ const Settings = () => {
     { id: 'reseaux', icon: Share2, label: 'Contact et réseaux' },
     ...(creator ? [{ id: 'epingles', icon: Sparkles, label: 'Titres épinglés' }] : []),
     { id: 'notifications', icon: Bell, label: 'Notifications' },
+    ...(data.user.role !== 'ADMIN' ? [{ id: 'messagerie', icon: MessageCircle, label: 'Messagerie' }] : []),
     { id: 'securite', icon: Shield, label: 'Sécurité' },
     { id: 'compte', icon: Trash2, label: 'Fermer le compte' },
   ];
@@ -531,6 +533,7 @@ const Settings = () => {
           {tab === 'reseaux' && <SocialTab data={data} onSaved={onSaved} />}
           {tab === 'epingles' && creator && <PinsTab data={data} onSaved={onSaved} />}
           {tab === 'notifications' && <NotifTab data={data} onSaved={onSaved} />}
+          {tab === 'messagerie' && <ChatSettings />}
           {tab === 'securite' && <SecurityTab data={data} />}
           {tab === 'compte' && <CloseTab data={data} />}
         </div>
