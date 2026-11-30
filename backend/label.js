@@ -1,3 +1,4 @@
+import { notify as pushNotify, notifyAdmins, notifyFollowers } from './notify.js';
 import { layout } from './emails.js';
 // Espace label : un label invite des artistes, qui acceptent ou refusent.
 // Le label voit les statistiques regroupées de ses artistes et a une page publique.
@@ -60,9 +61,7 @@ export function registerLabelRoutes(app, deps) {
     next();
   };
 
-  const notify = (userId, title, message, type = 'label') => pool.query(
-    'INSERT INTO "Notification" ("userId", type, title, message) VALUES ($1,$2,$3,$4)', [userId, type, title, message],
-  ).catch(() => {});
+  const notify = (userId, title, message, link = '/label-dashboard', actorId = null) => pushNotify(pool, userId, { type: 'label', title, message, link, actorId });
 
   // Tableau de bord du label.
   app.get('/api/label/overview', authenticateToken, requireLabel, async (req, res) => {
@@ -150,7 +149,7 @@ export function registerLabelRoutes(app, deps) {
       );
       if (rows[0].status === 'ACCEPTED') return res.status(409).json({ error: 'Cet artiste fait déjà partie de ton label.' });
       const labelName = req.label.artistName || req.label.name;
-      notify(artistId, 'Invitation d’un label', `${labelName} t’invite à rejoindre son label. Réponds depuis ton Espace artiste.`);
+      notify(artistId, 'Invitation d’un label', `${labelName} t’invite à rejoindre son label. Réponds depuis ton Espace artiste.`, '/artist-dashboard', req.label?.id);
       sendEmail({
         to: artist.email, subject: `${labelName} t'invite sur SONIMUSIC`,
         html: layout({

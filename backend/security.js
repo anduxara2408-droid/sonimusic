@@ -1,6 +1,7 @@
 // Sécurité des comptes : appareils connus, alertes de connexion, verrouillage après
 // plusieurs mauvais mots de passe, vérification en deux étapes (e-mail ou appli),
 // levée automatique des suspensions à durée limitée.
+import { notify as pushNotify, notifyAdmins } from './notify.js';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import { layout, para, list, hello, fmtDate, escapeHtmlEmail as esc } from './emails.js';
@@ -210,6 +211,7 @@ export function registerSecurityRoutes(app, deps) {
     info.location = await locate(info.ip);
     const id = await event(u.id, 'login_locked', info);
     const links = alertLinks(id);
+    pushNotify(pool, u.id, { type: 'security', title: 'Tentatives de connexion bloquées', message: `${LOCK_MINUTES} minutes de blocage après plusieurs mots de passe faux. Si ce n’était pas toi, change ton mot de passe.`, link: '/settings?tab=securite' });
     securityMail(u, {
       subject: 'Tentatives de connexion à ton compte SONIMUSIC',
       title: 'Quelqu’un essaie de se connecter',
@@ -289,6 +291,7 @@ export function registerSecurityRoutes(app, deps) {
     )).rows[0].id;
     const evId = await event(u.id, 'new_device', { ...info, location, deviceId: id });
     if (known > 0) {
+      pushNotify(pool, u.id, { type: 'security', title: 'Nouvelle connexion', message: `Connexion depuis ${info.label}${location ? ` (${location})` : ''}. Pas toi ? Va dans Paramètres, Sécurité.`, link: '/settings?tab=securite' });
       const links = alertLinks(evId);
       securityMail(u, {
         subject: 'Nouvelle connexion à ton compte SONIMUSIC',

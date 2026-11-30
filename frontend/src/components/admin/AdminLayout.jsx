@@ -1,10 +1,11 @@
 import React from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
-  LayoutDashboard, ShieldCheck, Users, Music, Headset, Building2, List, Home, LogOut, CreditCard,
+  LayoutDashboard, ShieldCheck, Users, Music, Headset, Building2, List, LogOut, CreditCard, Settings,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import Avatar from '../Avatar';
+import NotificationsDropdown from '../NotificationsDropdown';
 
 // Administration unique de SONIMUSIC : toutes les fonctions au même endroit.
 export const ADMIN_NAV = [
@@ -15,7 +16,7 @@ export const ADMIN_NAV = [
   { to: '/admin/tickets', icon: Headset, label: 'Service client' },
   { to: '/admin/payments', icon: CreditCard, label: 'Paiements' },
   { to: '/admin/labels', icon: Building2, label: 'Labels et devises' },
-  { to: '/admin/audit', icon: List, label: 'Journal des actions' },
+  { to: '/admin/audit', icon: List, label: 'Archives et journal' },
 ];
 
 const AdminLayout = ({ children }) => {
@@ -35,7 +36,6 @@ const AdminLayout = ({ children }) => {
           {ADMIN_NAV.map((i) => (
             <NavLink key={i.to} to={i.to} end={i.end} className={linkCls}><i.icon className="h-5 w-5" />{i.label}</NavLink>
           ))}
-          <Link to="/" className="mt-4 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-gray-500 hover:bg-white/5 hover:text-white"><Home className="h-5 w-5" />Retour au site</Link>
         </nav>
         <div className="border-t border-white/10 p-4">
           <Link to="/settings" className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-white/5">
@@ -57,7 +57,7 @@ const AdminLayout = ({ children }) => {
           <div className="flex items-center justify-between px-4 py-3">
             <Link to="/admin" className="font-black text-amber-400">SONIMUSIC <span className="text-xs font-normal text-gray-500">Admin</span></Link>
             <div className="flex items-center gap-3">
-              <Link to="/" aria-label="Retour au site" className="text-gray-400 hover:text-white"><Home className="h-5 w-5" /></Link>
+              <NotificationsDropdown />
               <button onClick={() => { logout(); navigate('/login'); }} aria-label="Déconnexion" className="text-gray-400 hover:text-white"><LogOut className="h-5 w-5" /></button>
             </div>
           </div>
@@ -68,6 +68,10 @@ const AdminLayout = ({ children }) => {
               </NavLink>
             ))}
           </nav>
+        </div>
+        <div className="sticky top-0 z-20 hidden items-center justify-end gap-3 border-b border-white/10 bg-[#121212]/95 px-8 py-3 backdrop-blur lg:flex">
+          <NotificationsDropdown />
+          <Link to="/settings" aria-label="Paramètres" className="rounded-full p-1.5 text-gray-300 hover:bg-white/10 hover:text-white"><Settings className="h-5 w-5" /></Link>
         </div>
         <main className="mx-auto max-w-7xl p-4 sm:p-8">{children}</main>
       </div>

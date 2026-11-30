@@ -54,6 +54,7 @@ import Checkout from './pages/store/Checkout';
 import Purchases from './pages/store/Purchases';
 import Earnings from './pages/studio/Earnings';
 import AdminPayments from './pages/admin/AdminPayments';
+import Messages from './pages/Messages';
 
 const PrivateRoute = ({ children }) => {
   const { isAuthenticated, loading } = useAuth();
@@ -103,8 +104,8 @@ const AdminRoute = ({ children }) => {
 
 function App() {
   return (
-    <NotificationProvider>
       <AuthProvider>
+      <NotificationProvider>
        <LikesProvider>
        <PlayerProvider>
         <BrowserRouter>
@@ -125,7 +126,7 @@ function App() {
             <Route path="/confidentialite" element={<Layout><Confidentialite /></Layout>} />
             <Route path="/cookies" element={<Layout><Cookies /></Layout>} />
             <Route path="/artistes-labels" element={<Layout><ArtistesLabels /></Layout>} />
-            <Route path="/notifications" element={<Layout><Notifications /></Layout>} />
+            <Route path="/notifications" element={<PrivateRoute><Layout><Notifications /></Layout></PrivateRoute>} />
             <Route path="/radio" element={<Layout><Radio /></Layout>} />
             <Route path="/search" element={<Layout><Search /></Layout>} />
             <Route path="/top" element={<Layout><Top /></Layout>} />
@@ -143,6 +144,8 @@ function App() {
             
             <Route path="/dashboard" element={<RoleRoute roles={['LISTENER']}><Layout><Dashboard /></Layout></RoleRoute>} />
             <Route path="/paiement/:ref" element={<PrivateRoute><Layout><Checkout /></Layout></PrivateRoute>} />
+            <Route path="/messages" element={<PrivateRoute><Layout><Messages /></Layout></PrivateRoute>} />
+            <Route path="/messages/:id" element={<PrivateRoute><Layout><Messages /></Layout></PrivateRoute>} />
             <Route path="/achats" element={<PrivateRoute><Layout><Purchases /></Layout></PrivateRoute>} />
             <Route path="/revenus" element={<RoleRoute roles={['ARTIST', 'LABEL']}><Layout><Earnings /></Layout></RoleRoute>} />
             <Route path="/settings" element={<PrivateRoute><Layout><Settings /></Layout></PrivateRoute>} />
@@ -176,8 +179,8 @@ function App() {
         </BrowserRouter>
        </PlayerProvider>
        </LikesProvider>
+      </NotificationProvider>
       </AuthProvider>
-    </NotificationProvider>
   );
 }
 

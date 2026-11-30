@@ -4,6 +4,7 @@ import axios from 'axios';
 const AuthContext = createContext();
 import { API_URL } from '../lib/api';
 import { deviceHeaders } from '../lib/device';
+import { forgetCurrentKey } from '../lib/e2e';
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
@@ -111,6 +112,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
+    forgetCurrentKey();
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     setToken(null);

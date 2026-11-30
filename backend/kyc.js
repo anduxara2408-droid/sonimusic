@@ -2,6 +2,7 @@
 // (visage, pièce d'identité et papier « SONIMUSIC + date du jour »).
 // Les fichiers sont dans le stockage PRIVÉ, visibles seulement par l'admin via des liens
 // de 5 minutes, et effacés dès que la décision est prise.
+import { notify as pushNotify, notifyAdmins } from './notify.js';
 import crypto from 'crypto';
 import express from 'express';
 import { Readable } from 'stream';
@@ -115,6 +116,7 @@ export function registerKycRoutes(app, deps) {
         para('Nous avons bien reçu ta pièce d’identité et ta photo. L’équipe vérifie ta demande sous 48 heures ouvrées.')
         + para('Tes documents sont stockés dans un espace privé, vus uniquement par l’équipe de vérification, et <b>effacés dès que la décision est prise</b>.'),
         'blue', { label: 'Voir mon espace label', url: `${frontendUrl}/label-dashboard` });
+      notifyAdmins(pool, { title: 'Label à vérifier', message: `${req.label.artistName || req.label.name} a envoyé ses documents.`, link: '/admin/labels', dedupeKey: `kyc:${v.id}:${Date.now()}` });
       if (supportEmail) {
         sendEmail({ to: supportEmail, subject: `Vérification label à traiter : ${req.label.artistName || req.label.name}`,
           html: layout({ title: 'Nouvelle demande de vérification', badge: 'Admin', bodyHtml: para(`Le label <b>${esc(req.label.artistName || req.label.name)}</b> a envoyé ses documents.`), cta: { label: 'Ouvrir l’administration', url: `${frontendUrl}/admin/labels` }, to: supportEmail }) }).catch(() => {});
@@ -171,6 +173,7 @@ export function registerKycRoutes(app, deps) {
         [req.admin.id, approve ? 'label.approve' : 'label.reject', v.labelId, JSON.stringify({ reason: reason || null })],
       ).catch(() => {});
       const label = await getUser(v.labelId);
+      pushNotify(pool, v.labelId, { type: 'label', title: approve ? 'Label vérifié' : 'Vérification à refaire', message: approve ? 'Ton label est vérifié : tu peux inviter des artistes.' : reason, link: '/label-dashboard' });
       if (label) {
         if (approve) {
           mail(label, 'Ton label est vérifié sur SONIMUSIC', 'Label vérifié',

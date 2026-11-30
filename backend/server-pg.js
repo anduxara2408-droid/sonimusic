@@ -18,6 +18,8 @@ import { registerAdminRoutes, ADMIN_SCHEMA_SQL } from './admin.js';
 import { registerSecurityRoutes, SECURITY_SCHEMA_SQL } from './security.js';
 import { registerKycRoutes, KYC_SCHEMA_SQL } from './kyc.js';
 import { registerPaymentRoutes, PAYMENTS_SCHEMA_SQL } from './payments.js';
+import { registerNotificationRoutes, NOTIFY_SCHEMA_SQL, notify, nameOf } from './notify.js';
+import { registerChatRoutes, CHAT_SCHEMA_SQL } from './chat.js';
 import { verifyEmailTpl, welcomeTpl, resetPasswordTpl } from './emails.js';
 const { Pool } = pkg;
 
@@ -777,6 +779,11 @@ app.post('/api/favorites/toggle', authenticateToken, async (req, res) => {
     } else {
       await pool.query('INSERT INTO "Favorite" ("userId", "songId", "createdAt") VALUES ($1, $2, NOW())', [req.user.id, songId]);
       res.json({ liked: true, message: 'Ajouté aux favoris' });
+      const song = (await pool.query('SELECT title, "artistId" FROM "Song" WHERE id = $1', [songId])).rows[0];
+      if (song?.artistId) {
+        notify(pool, song.artistId, { type: 'like', title: 'Nouveau j’aime', message: `${await nameOf(pool, req.user.id)} aime « ${song.title} ».`,
+          link: `/song/${songId}`, actorId: req.user.id, dedupeKey: `like:${req.user.id}:${songId}` });
+      }
     }
   } catch (error) {
     console.error('Erreur toggle favori:', error);
@@ -846,26 +853,7 @@ app.delete('/api/playlists/:id', authenticateToken, async (req, res) => {
 // ROUTES NOTIFICATIONS
 // ============================================================
 
-app.get('/api/notifications', authenticateToken, async (req, res) => {
-  try {
-    const result = await pool.query(`SELECT * FROM "Notification" WHERE "userId" = $1 ORDER BY "createdAt" DESC LIMIT 20`, [req.user.id]);
-    res.json(result.rows);
-  } catch (error) {
-    console.error('Erreur notifications:', error);
-    res.status(500).json({ error: 'Erreur lors de la récupération des notifications' });
-  }
-});
-
-app.post('/api/notifications/read', authenticateToken, async (req, res) => {
-  try {
-    const { notificationId } = req.body || {};
-    await pool.query('UPDATE "Notification" SET read = true WHERE id = $1 AND "userId" = $2', [notificationId, req.user.id]);
-    res.json({ success: true });
-  } catch (error) {
-    console.error('Erreur lecture notification:', error);
-    res.status(500).json({ error: 'Erreur lors du marquage de la notification' });
-  }
-});
+// Routes : voir notify.js (registerNotificationRoutes).
 
 // ============================================================
 // ROUTES COMMENTAIRES
@@ -940,6 +928,10 @@ app.post('/api/comments/:id/react', authenticateToken, async (req, res) => {
         `INSERT INTO "CommentReaction" ("commentId", "userId", type) VALUES ($1,$2,$3)
          ON CONFLICT ("commentId", "userId") DO UPDATE SET type = EXCLUDED.type, "createdAt" = NOW()`, [commentId, req.user.id, type]);
     }
+    if (cur?.type !== type) {
+      const c = (await pool.query('SELECT "userId", "songId", content FROM "Comment" WHERE id = $1', [commentId])).rows[0];
+      if (c) notify(pool, c.userId, { type: 'reaction', title: 'Réaction à ton commentaire', message: `${await nameOf(pool, req.user.id)} a réagi à « ${String(c.content).slice(0, 80)} »`, link: `/song/${c.songId}#c${commentId}`, actorId: req.user.id, dedupeKey: `react:${req.user.id}:${commentId}` });
+    }
     const { rows } = await pool.query('SELECT type, COUNT(*)::int AS n FROM "CommentReaction" WHERE "commentId" = $1 GROUP BY type', [commentId]);
     const reactions = Object.fromEntries(rows.map((r) => [r.type, r.n]));
     res.json({ success: true, reactions, myReaction: cur?.type === type ? null : type });
@@ -984,6 +976,18 @@ app.post('/api/comments', authenticateToken, async (req, res) => {
       likedBy: []
     };
     res.json({ success: true, comment: newComment });
+    // Notifications : l'artiste du titre, et l'auteur du commentaire auquel on répond.
+    const song = (await pool.query('SELECT title, "artistId" FROM "Song" WHERE id = $1', [songId])).rows[0];
+    const who = await nameOf(pool, req.user.id);
+    const excerpt = content.trim().slice(0, 120);
+    let parentAuthor = null;
+    if (parentId) {
+      parentAuthor = (await pool.query('SELECT "userId" FROM "Comment" WHERE id = $1', [parentId])).rows[0]?.userId;
+      if (parentAuthor) notify(pool, parentAuthor, { type: 'comment', title: 'Nouvelle réponse', message: `${who} a répondu à ton commentaire : « ${excerpt} »`, link: `/song/${songId}#c${result.rows[0].id}`, actorId: req.user.id });
+    }
+    if (song?.artistId && song.artistId !== parentAuthor) {
+      notify(pool, song.artistId, { type: 'comment', title: 'Nouveau commentaire', message: `${who} a commenté « ${song?.title} » : « ${excerpt} »`, link: `/song/${songId}#c${result.rows[0].id}`, actorId: req.user.id });
+    }
   } catch (error) {
     console.error('Erreur ajout commentaire:', error);
     res.status(500).json({ error: 'Erreur lors de l\'ajout du commentaire' });
@@ -1098,6 +1102,8 @@ securityApi = registerSecurityRoutes(app, {
 registerAdminRoutes(app, { pool, authenticateToken, sendEmail, invalidateUserCache, purgeUser: accountApi.purge, frontendUrl: FRONTEND_URL, liftSuspension: (u) => securityApi.liftSuspension(u) });
 registerSpaceRoutes(app, { pool, authenticateToken, SONG_SELECT, withArtist });
 registerKycRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, supportEmail: process.env.SUPPORT_EMAIL || 'contact@sonimusic.online' });
+registerNotificationRoutes(app, { pool, authenticateToken });
+registerChatRoutes(app, { pool, authenticateToken, rateLimit });
 registerPaymentRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, supportEmail: process.env.SUPPORT_EMAIL || 'contact@sonimusic.online', disableJobs: process.env.DISABLE_JOBS === '1' });
 
 // ============================================================
@@ -1142,7 +1148,7 @@ app.listen(PORT, () => {
       .then(() => {
         console.log('🗄️ Base de données : ✅ connectée');
         return ensureSchema(pool)
-          .then(() => pool.query(FEATURES_SCHEMA_SQL + SUPPORT_SCHEMA_SQL + RELEASES_SCHEMA_SQL + LABEL_SCHEMA_SQL + ACCOUNTS_SCHEMA_SQL + SPACES_SCHEMA_SQL + ADMIN_SCHEMA_SQL + SECURITY_SCHEMA_SQL + KYC_SCHEMA_SQL + PAYMENTS_SCHEMA_SQL))
+          .then(() => pool.query(FEATURES_SCHEMA_SQL + SUPPORT_SCHEMA_SQL + RELEASES_SCHEMA_SQL + LABEL_SCHEMA_SQL + ACCOUNTS_SCHEMA_SQL + SPACES_SCHEMA_SQL + ADMIN_SCHEMA_SQL + SECURITY_SCHEMA_SQL + KYC_SCHEMA_SQL + PAYMENTS_SCHEMA_SQL + NOTIFY_SCHEMA_SQL + CHAT_SCHEMA_SQL))
           .then(() => console.log('🗄️ Schéma : ✅ tables vérifiées'))
           .catch((err) => console.error('🗄️ Schéma : ❌ échec de l\'initialisation -', err.code || err.message));
       })

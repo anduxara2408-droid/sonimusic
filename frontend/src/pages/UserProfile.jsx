@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
+import MessageButton from '../components/chat/MessageButton';
 
 const API_URL = 'https://sonimusic-1.onrender.com';
 
@@ -91,6 +92,7 @@ const UserProfile = () => {
                 {profileUser.role === 'ADMIN' ? 'Administrateur' : 
                  profileUser.role === 'ARTIST' ? 'Artiste' : 'Auditeur'}
               </p>
+              {!isOwnProfile && <div className="mt-3"><MessageButton userId={profileUser.id} role={profileUser.role} className="flex items-center gap-2 rounded-lg border border-white/20 px-4 py-1.5 text-sm font-semibold text-white hover:bg-white/10" /></div>}
               {isOwnProfile && (
                 <div className="mt-2 flex flex-wrap items-center gap-3">
                   <span className="inline-block text-xs bg-orange-500/20 text-orange-400 px-2 py-1 rounded-full">
