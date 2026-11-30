@@ -2,6 +2,7 @@
 // Règle d'or : une commande n'est JAMAIS payée parce que le client le dit. Elle passe à PAYÉ
 // seulement si l'équipe valide (après avoir vu l'argent arriver) ou si un SMS de confirmation
 // reçu sur le téléphone marchand correspond exactement (référence + montant).
+import { notify as pushNotify, notifyAdmins } from './notify.js';
 import crypto from 'crypto';
 import { presign, storageConfigured } from './s3.js';
 import { layout, para, box, list, hello, fmtDate, escapeHtmlEmail as esc } from './emails.js';
@@ -128,9 +129,7 @@ export function registerPaymentRoutes(app, deps) {
     `INSERT INTO "AuditLog" ("adminId", action, "targetType", "targetId", details, ip) VALUES ($1,$2,$3,$4,$5,$6)`,
     [req.admin?.id || null, action, targetType, String(targetId), JSON.stringify(details || {}), req.ip || null],
   ).catch(() => {});
-  const notify = (userId, title, message) => pool.query(
-    'INSERT INTO "Notification" ("userId", type, title, message) VALUES ($1, $2, $3, $4)', [userId, 'payment', title, message],
-  ).catch(() => {});
+  const notify = (userId, title, message, link) => pushNotify(pool, userId, { type: 'payment', title, message, link });
   const mail = (to, subject, opts) => sendEmail({ to, subject, html: layout({ preheader: opts.title, to, ...opts }) }).catch(() => {});
 
   const setting = async (key, fallback) => {
@@ -247,6 +246,8 @@ export function registerPaymentRoutes(app, deps) {
           cta: { label: 'Ouvrir les paiements', url: `${frontendUrl}/admin/payments` },
         });
       }
+      notify(buyer.id, 'Paiement en vérification', `Commande ${o.ref} : nous vérifions la réception de ${payAmount} ${m.currency}.`, `/paiement/${o.ref}`);
+      notifyAdmins(pool, { type: 'payment', title: 'Paiement à vérifier', message: `${o.ref} · ${payAmount} ${m.currency} par ${m.name} · « ${o.title} »`, link: '/admin/payments', dedupeKey: `pay:${o.id}` });
       await tryAutoMatch({ ...o, method: m.id, txRef, payAmount, status: 'SUBMITTED' });
       const fresh = (await pool.query('SELECT * FROM "Order" WHERE id = $1', [o.id])).rows[0];
       res.json(publicOrder(fresh));
@@ -357,7 +358,7 @@ export function registerPaymentRoutes(app, deps) {
     }
     const buyer = o.buyerId && (await getUser(o.buyerId));
     if (buyer) {
-      notify(buyer.id, 'Achat confirmé', `« ${o.title} » est disponible dans Mes achats.`);
+      notify(buyer.id, 'Achat confirmé', `« ${o.title} » est disponible dans Mes achats.`, '/achats');
       mail(buyer.email, `Reçu SONIMUSIC : ${o.title} (${o.ref})`, {
         badge: 'Reçu', title: 'Merci pour ton achat', accent: 'green',
         bodyHtml: hello(buyer.name) + para(`Ton paiement est confirmé. « <b>${esc(o.title)}</b> » est à toi : écoute complète et téléchargement dans « Mes achats ».`)
@@ -372,7 +373,7 @@ export function registerPaymentRoutes(app, deps) {
     }
     const artist = o.artistId && (await getUser(o.artistId));
     if (artist) {
-      notify(artist.id, 'Nouvelle vente', `« ${o.title} » vendu : +${o.artistShare} MRU sur ton solde.`);
+      notify(artist.id, 'Nouvelle vente', `« ${o.title} » vendu : +${o.artistShare} MRU sur ton solde.`, '/revenus');
       mail(artist.email, `Nouvelle vente : ${o.title}`, {
         badge: 'Ventes', title: 'Tu as fait une vente', accent: 'gold',
         bodyHtml: hello(artist.artistName || artist.name) + para(`Un fan vient d’acheter « <b>${esc(o.title)}</b> ». <b>+${o.artistShare.toLocaleString('fr-FR')} MRU</b> ont été ajoutés à ton solde.`)
@@ -469,6 +470,7 @@ export function registerPaymentRoutes(app, deps) {
     )).rows[0];
     if (!o) return res.status(404).json({ error: 'Commande introuvable ou déjà traitée' });
     audit(req, 'payment.reject', 'Order', o.ref, { reason });
+    notify(o.buyerId, 'Paiement non confirmé', `Commande ${o.ref} : ${reason}`, `/paiement/${o.ref}`);
     const buyer = o.buyerId && (await getUser(o.buyerId));
     if (buyer) {
       mail(buyer.email, `Paiement non confirmé (${o.ref})`, {
@@ -557,6 +559,7 @@ export function registerPaymentRoutes(app, deps) {
           + para('Les versements sont faits à la main par l’équipe SONIMUSIC, en général sous 72 heures ouvrées. Tu recevras un e-mail avec la référence du transfert.'),
         cta: { label: 'Voir mes revenus', url: `${frontendUrl}/revenus` },
       });
+      notifyAdmins(pool, { type: 'payout', title: 'Versement demandé', message: `${u.artistName || u.name} demande ${amount} MRU sur ${METHOD_CATALOG[method].name}.`, link: '/admin/payments', dedupeKey: `payout:${p.id}` });
       if (supportEmail) mail(supportEmail, `[Versement à faire] ${amount} MRU · ${u.artistName || u.name}`, { badge: 'Admin', title: 'Versement demandé', bodyHtml: para(`Demande n° ${p.id}.`), cta: { label: 'Ouvrir les paiements', url: `${frontendUrl}/admin/payments` } });
       res.status(201).json({ success: true });
     } catch (e) {
@@ -604,6 +607,7 @@ export function registerPaymentRoutes(app, deps) {
     }
     audit(req, paid ? 'payout.paid' : 'payout.reject', 'Payout', id, { amount: p.amount, reference, note });
     const u = await getUser(p.artistId);
+    notify(p.artistId, paid ? 'Versement envoyé' : 'Versement refusé', paid ? `${p.amount} MRU envoyés (réf. ${reference}).` : note, '/revenus');
     if (u) {
       mail(u.email, paid ? `Versement envoyé : ${p.amount} MRU` : 'Demande de versement refusée', paid ? {
         badge: 'Revenus', title: 'Ton argent est envoyé', accent: 'green',

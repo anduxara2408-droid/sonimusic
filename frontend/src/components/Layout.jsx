@@ -1,15 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Home, Rss, Search, Library, Radio, Trophy, Users, Disc3, Heart, ListMusic, Upload,
-  LayoutDashboard, Shield, LogOut, LogIn, UserPlus, Menu, X, Headset, User, Building2, CreditCard, Settings, Sparkles, Album, TrendingUp,
+  LayoutDashboard, Shield, LogOut, LogIn, UserPlus, Menu, X, Headset, User, Building2, CreditCard, Settings, Sparkles, Album, TrendingUp, MessageCircle,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import PlayerBar from './PlayerBar';
 import Footer from './Footer';
 import CookieConsent from './CookieConsent';
 import NotificationsDropdown from './NotificationsDropdown';
+import ChatIcon from './chat/ChatIcon';
 import Avatar from './Avatar';
+import AdminLayout from './admin/AdminLayout';
 
 const linkClass = ({ isActive }) =>
   `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
@@ -30,7 +32,7 @@ const Section = ({ title, items, onNavigate }) => (
   </div>
 );
 
-const Layout = ({ children }) => {
+const SiteLayout = ({ children }) => {
   const { user, logout, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -54,6 +56,7 @@ const Layout = ({ children }) => {
     { to: '/library', icon: Library, label: 'Bibliothèque' },
     { to: '/favorites', icon: Heart, label: "Titres aimés" },
     { to: '/playlists', icon: ListMusic, label: 'Playlists' },
+    { to: '/messages', icon: MessageCircle, label: 'Messages' },
     { to: '/achats', icon: Album, label: 'Mes achats' },
   ];
   const homeOf = { ARTIST: '/artist-dashboard', LABEL: '/label-dashboard', ADMIN: '/admin' };
@@ -129,6 +132,7 @@ const Layout = ({ children }) => {
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
             {isAuthenticated ? (
               <>
+                <ChatIcon />
                 <NotificationsDropdown />
                 <Link to={myHome} className="flex items-center gap-2 rounded-full bg-white/5 py-1 pl-1 pr-3 hover:bg-white/10">
                   <Avatar src={user?.profilePic} name={user?.artistName || user?.name} size={28} />
@@ -203,6 +207,21 @@ const Layout = ({ children }) => {
       <CookieConsent />
     </div>
   );
+};
+
+// Le compte administrateur a son propre environnement : il ne voit pas le site public.
+// Seules quelques pages utiles au contrôle (fiche d'un titre, d'une sortie, d'un profil, paramètres)
+// s'ouvrent, et toujours dans le cadre de l'administration.
+const ADMIN_OPEN = [/^\/song\//, /^\/release\//, /^\/artist\//, /^\/user\//, /^\/label\//, /^\/settings/, /^\/notifications/, /^\/securite\//, /^\/verify/, /^\/reset-password/, /^\/confirm-email-change/];
+
+const Layout = ({ children }) => {
+  const { user } = useAuth();
+  const location = useLocation();
+  if (user?.role === 'ADMIN') {
+    if (!ADMIN_OPEN.some((r) => r.test(location.pathname))) return <Navigate to="/admin" replace />;
+    return <AdminLayout>{children}</AdminLayout>;
+  }
+  return <SiteLayout>{children}</SiteLayout>;
 };
 
 export default Layout;

@@ -1,5 +1,6 @@
 // Publication de musique : envois sécurisés, contrôles automatiques,
 // validation par l'équipe, avertissements et diffusion protégée.
+import { notify as pushNotify, notifyAdmins, notifyFollowers } from './notify.js';
 import { layout } from './emails.js';
 import crypto from 'crypto';
 import {
@@ -200,9 +201,7 @@ export function registerReleaseRoutes(app, deps) {
     'SELECT COUNT(*)::int AS n FROM "Strike" WHERE "userId" = $1 AND "expiresAt" > NOW()', [userId],
   )).rows[0].n);
 
-  const notify = (userId, title, message, type = 'release') => pool.query(
-    'INSERT INTO "Notification" ("userId", type, title, message) VALUES ($1, $2, $3, $4)', [userId, type, title, message],
-  ).catch(() => {});
+  const notify = (userId, title, message, link = '/my-songs') => pushNotify(pool, userId, { type: 'release', title, message, link });
 
   const emailLayout = (title, body, accent = 'gold') => layout({ title, bodyHtml: body, badge: 'Mes sorties', accent, cta: { label: 'Ouvrir mon espace', url: `${frontendUrl}/artist-dashboard` } });
 
@@ -564,12 +563,14 @@ export function registerReleaseRoutes(app, deps) {
       const who = escapeHtml(req.creator.artistName || req.creator.name || '');
       if (publishNow) {
         notify(userId, 'Ta sortie est en ligne', `« ${title} » a passé les contrôles automatiques et est maintenant disponible.`);
+        notifyFollowers(pool, userId, { title: 'Nouvelle sortie', message: `${req.creator.artistName || req.creator.name} a publié « ${title} ».`, link: `/release/${release.id}`, dedupeKey: `release:${release.id}` });
         sendEmail({
           to: req.creator.email, subject: `« ${title} » est en ligne sur SONIMUSIC`,
           html: emailLayout('Ta musique est en ligne', `<p>Bonjour ${who},</p><p>« <b>${escapeHtml(title)}</b> » (réf. ${release.ref}) a passé les contrôles automatiques et est maintenant disponible.</p><p>L'équipe peut encore la retirer si un problème de droits est signalé.</p><p><a href="${frontendUrl}/artist-dashboard">Voir mes statistiques</a></p>`),
         }).catch(() => {});
       } else {
         notify(userId, 'Sortie en cours de vérification', `« ${title} » est en cours de vérification par l'équipe (réf. ${release.ref}).`);
+        notifyAdmins(pool, { title: 'Sortie à vérifier', message: `« ${title} » de ${req.creator.artistName || req.creator.name} (réf. ${release.ref}).`, link: `/admin/releases/${release.id}`, dedupeKey: `review:${release.id}` });
         sendEmail({
           to: req.creator.email, subject: `Sortie reçue : « ${title} » (${release.ref})`,
           html: emailLayout('Sortie reçue', `<p>Bonjour ${who},</p><p>Nous avons bien reçu « <b>${escapeHtml(title)}</b> » (réf. ${release.ref}). Notre équipe la vérifie (droits, crédits, qualité). Tu recevras un e-mail dès qu'une décision est prise, en général sous 72 heures.</p>`),
@@ -733,6 +734,7 @@ export function registerReleaseRoutes(app, deps) {
       }[action];
       sendEmail({ to: r.email, subject: mail.subject, html: emailLayout(mail.title, mail.body) }).catch(() => {});
       notify(r.artistId, mail.title, action === 'approve' ? `« ${r.title} » est en ligne.` : `« ${r.title} » : ${reason.slice(0, 180)}`);
+      if (action === 'approve') notifyFollowers(pool, r.artistId, { title: 'Nouvelle sortie', message: `${r.who} a publié « ${r.title} ».`, link: `/release/${id}`, dedupeKey: `release:${id}` });
       res.json({ success: true, status: newStatus, strikes });
     } catch (e) {
       console.error('Erreur décision sortie:', e.message);

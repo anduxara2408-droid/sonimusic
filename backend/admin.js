@@ -1,5 +1,6 @@
 // Administration unique : vue d'ensemble, comptes, titres, service client, journal.
 // Le rôle ADMIN est toujours vérifié en base, et chaque action est journalisée.
+import { notify as pushNotify, notifyAdmins, notifyFollowers } from './notify.js';
 import { simpleTpl, para, box, fmtDate, escapeHtmlEmail } from './emails.js';
 import { TICKET_CATEGORIES } from './support.js';
 
@@ -67,7 +68,9 @@ export function registerAdminRoutes(app, deps) {
         (SELECT COUNT(*) FROM "Song" WHERE status = 'ACCEPTED' AND "isForSale" = true)::int AS "forSale",
         (SELECT COUNT(*) FROM "Release" WHERE status = 'PENDING_REVIEW')::int AS "pendingReleases",
         (SELECT COUNT(*) FROM "Ticket" WHERE status IN ('OPEN','IN_PROGRESS'))::int AS "openTickets",
-        (SELECT COUNT(*) FROM "User" WHERE role = 'LABEL' AND "labelVerified" = false)::int AS "labelsToVerify",
+        (SELECT COUNT(*) FROM "LabelVerification" WHERE status = 'PENDING')::int AS "labelsToVerify",
+        (SELECT COUNT(*) FROM "Order" WHERE status = 'SUBMITTED')::int AS "paymentsToVerify",
+        (SELECT COUNT(*) FROM "Payout" WHERE status = 'REQUESTED')::int AS "payoutsToDo",
         (SELECT COUNT(*) FROM "Play" WHERE "createdAt" > NOW() - INTERVAL '7 days')::int AS plays7,
         (SELECT COUNT(DISTINCT "listenerKey") FROM "Play" WHERE "createdAt" > NOW() - INTERVAL '7 days')::int AS listeners7`)).rows[0];
       const daily = (await pool.query(`SELECT to_char(d::date,'YYYY-MM-DD') AS day,
@@ -198,8 +201,7 @@ export function registerAdminRoutes(app, deps) {
     if (!r.rowCount) return res.status(404).json({ error: 'Titre introuvable ou déjà dans cet état' });
     const song = r.rows[0];
     if (song.artistId) {
-      pool.query('INSERT INTO "Notification" ("userId", type, title, message) VALUES ($1,$2,$3,$4)',
-        [song.artistId, 'song', action === 'hide' ? 'Titre retiré' : 'Titre rétabli', action === 'hide' ? `« ${song.title} » a été retiré : ${reason}` : `« ${song.title} » est de nouveau en ligne.`]).catch(() => {});
+      pushNotify(pool, song.artistId, { type: 'song', title: action === 'hide' ? 'Titre retiré' : 'Titre rétabli', message: action === 'hide' ? `« ${song.title} » a été retiré : ${reason}` : `« ${song.title} » est de nouveau en ligne.`, link: '/my-songs' });
     }
     audit(req, `song.${action}`, 'Song', id, { reason, title: song.title });
     res.json({ success: true });
@@ -241,6 +243,7 @@ export function registerAdminRoutes(app, deps) {
         cta: { label: 'Contacter le service client', url: `${frontendUrl}/contact` },
       }) }).catch(() => {});
     }
+    if (message && t.userId) pushNotify(pool, t.userId, { type: 'ticket', title: 'Réponse du service client', message: `${t.ref} : ${message.slice(0, 200)}`, link: '/contact' });
     const newStatus = status || (message ? 'IN_PROGRESS' : t.status);
     await pool.query('UPDATE "Ticket" SET status = $1, "updatedAt" = NOW() WHERE id = $2', [newStatus, id]);
     audit(req, 'ticket.reply', 'Ticket', id, { status: newStatus, replied: Boolean(message) });

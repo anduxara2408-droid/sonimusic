@@ -5,6 +5,7 @@ import api, { formatCount } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { usePlayer } from '../context/PlayerContext';
 import { Cover, SectionTitle, SongCard, SongRow } from '../components/SongItems';
+import MessageButton from '../components/chat/MessageButton';
 
 const Stat = ({ icon: Icon, value, label }) => (
   <div className="rounded-2xl bg-white/5 px-4 py-3 text-center">
@@ -79,6 +80,7 @@ const ArtistProfile = () => {
               {artist.following ? 'Abonné' : "S'abonner"}
             </button>
           )}
+          {!isMe && <MessageButton userId={Number(id)} role={artist.role} />}
         </div>
       </section>
 

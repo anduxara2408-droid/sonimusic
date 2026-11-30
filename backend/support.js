@@ -1,3 +1,4 @@
+import { notify as pushNotify, notifyAdmins } from './notify.js';
 import { layout } from './emails.js';
 // Service client et réclamations : chaque demande reçoit un numéro de suivi,
 // est enregistrée en base et confirmée par e-mail.
@@ -81,6 +82,7 @@ export function registerSupportRoutes(app, deps) {
           cta: { label: 'Suivre mes demandes', url: `${(process.env.FRONTEND_URL || 'https://sonimusic.online').replace(/\/+$/, '')}/contact` },
         }),
       }).catch(() => {});
+      notifyAdmins(pool, { type: 'ticket', title: `Nouvelle demande : ${label}`, message: `${ref} · ${subject}`, link: '/admin/tickets', dedupeKey: `ticket:${id}` });
       if (supportEmail) {
         sendEmail({
           to: supportEmail,

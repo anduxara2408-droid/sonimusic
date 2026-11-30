@@ -1,79 +1,46 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Bell, Check, Loader, Trash2 } from 'lucide-react';
 import { useNotifications } from '../context/NotificationContext';
-import { Link } from 'react-router-dom';
+import NotifItem from '../components/notifications/NotifItem';
 
+// Toutes les notifications : abonnés, commentaires, ventes, sorties, sécurité…
 function Notifications() {
-  const { notifications, markAsRead, deleteNotification } = useNotifications();
+  const { notifications, unreadCount, loading, hasMore, load, markAsRead, markAllAsRead, deleteNotification } = useNotifications();
+  const navigate = useNavigate();
+  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const getTypeColor = (type) => {
-    switch (type) {
-      case 'success': return 'text-green-400 bg-green-500/20';
-      case 'error': return 'text-red-400 bg-red-500/20';
-      case 'warning': return 'text-yellow-400 bg-yellow-500/20';
-      default: return 'text-blue-400 bg-blue-500/20';
-    }
-  };
-
-  const getTypeIcon = (type) => {
-    switch (type) {
-      case 'success': return '';
-      case 'error': return '';
-      case 'warning': return '';
-      default: return 'ℹ️';
-    }
+  const open = (n) => {
+    if (!n.read) markAsRead(n.id);
+    if (n.link) navigate(n.link);
   };
 
   return (
-    <div className="min-h-screen bg-[#0c0b0a] py-8 px-4">
-      <div className="max-w-3xl mx-auto">
-        <h1 className="text-3xl font-bold text-white mb-6">Notifications</h1>
-
-        {notifications.length === 0 ? (
-          <div className="bg-gray-900/50 rounded-2xl p-12 text-center border border-gray-800/50">
-            <p className="text-6xl mb-4"></p>
-            <p className="text-gray-400">Aucune notification</p>
-            <p className="text-gray-500 text-sm mt-2">Vous serez notifié des activités importantes</p>
+    <div className="mx-auto w-full max-w-2xl px-4 py-6">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="flex items-center gap-2 text-2xl font-black text-white"><Bell className="h-6 w-6 text-amber-400" /> Notifications</h1>
+        {unreadCount > 0 && <button onClick={markAllAsRead} className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-xs font-semibold text-gray-200 hover:bg-white/10"><Check className="h-3.5 w-3.5" /> Tout marquer comme lu</button>}
+      </div>
+      {loading && notifications.length === 0 ? <div className="flex justify-center py-16"><Loader className="h-8 w-8 animate-spin text-amber-400" /></div>
+        : notifications.length === 0 ? (
+          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-12 text-center">
+            <Bell className="mx-auto h-12 w-12 text-gray-600" />
+            <p className="mt-3 text-gray-300">Aucune notification</p>
+            <p className="mt-1 text-sm text-gray-500">Abonnés, commentaires, ventes, nouvelles sorties : tout arrivera ici.</p>
           </div>
         ) : (
-          <div className="space-y-3">
-            {notifications.map((notification) => (
-              <div
-                key={notification.id}
-                className={`bg-gray-900/50 rounded-xl p-4 border border-gray-800/50 flex items-start gap-4 transition-all ${
-                  !notification.read ? 'border-[#c9a25c]/30' : ''
-                }`}
-              >
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${getTypeColor(notification.type)}`}>
-                  {getTypeIcon(notification.type)}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-white font-medium">{notification.title}</p>
-                  <p className="text-gray-400 text-sm">{notification.message}</p>
-                  <p className="text-gray-500 text-xs mt-1">
-                    {new Date(notification.createdAt).toLocaleString()}
-                  </p>
-                </div>
-                <div className="flex gap-2 flex-shrink-0">
-                  {!notification.read && (
-                    <button
-                      onClick={() => markAsRead(notification.id)}
-                      className="text-xs text-[#c9a25c] hover:underline"
-                    >
-                      Marquer lu
-                    </button>
-                  )}
-                  <button
-                    onClick={() => deleteNotification(notification.id)}
-                    className="text-gray-500 hover:text-red-400"
-                  >
-                    Supprimer
-                  </button>
-                </div>
+          <div className="divide-y divide-white/5 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02]">
+            {notifications.map((n) => (
+              <div key={n.id} className={`group flex items-center ${n.read ? '' : 'bg-amber-500/[0.04]'}`}>
+                <button onClick={() => open(n)} className="min-w-0 flex-1 text-left hover:bg-white/5"><NotifItem n={n} /></button>
+                <button onClick={() => deleteNotification(n.id)} className="p-3 text-gray-600 hover:text-red-400" aria-label="Supprimer"><Trash2 className="h-4 w-4" /></button>
               </div>
             ))}
           </div>
         )}
-      </div>
+      {hasMore && notifications.length >= 30 && (
+        <button onClick={() => load(true)} disabled={loading} className="mx-auto mt-4 block rounded-full border border-white/15 px-5 py-2 text-sm text-gray-200 hover:bg-white/10">{loading ? 'Chargement…' : 'Voir plus'}</button>
+      )}
     </div>
   );
 }

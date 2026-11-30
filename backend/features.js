@@ -1,3 +1,4 @@
+import { notify, nameOf } from './notify.js';
 // Fonctionnalités communautaires et statistiques : écoutes, j'aime, abonnements,
 // partages, recherche, classements et artiste du jour / de la semaine / du mois.
 // Tous les compteurs sont calculés côté serveur à partir d'actions authentifiées
@@ -170,6 +171,8 @@ export function registerFeatureRoutes(app, deps) {
       if (del.rows.length === 0) {
         await pool.query(`INSERT INTO "Follow" ("followerId", "artistId") VALUES ($1, $2) ON CONFLICT DO NOTHING`, [req.user.id, artistId]);
         following = true;
+        notify(pool, artistId, { type: 'follow', title: 'Nouvel abonné', message: `${await nameOf(pool, req.user.id)} s’est abonné à toi.`,
+          link: `/user/${req.user.id}`, actorId: req.user.id, dedupeKey: `follow:${req.user.id}` });
       }
       const c = await pool.query(`SELECT COUNT(*) FROM "Follow" WHERE "artistId" = $1`, [artistId]);
       res.json({ success: true, following, followers: Number(c.rows[0].count) });
