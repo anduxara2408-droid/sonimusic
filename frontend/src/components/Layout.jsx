@@ -41,6 +41,17 @@ const SiteLayout = ({ children }) => {
 
   useEffect(() => { setMenuOpen(false); window.scrollTo(0, 0); }, [location.pathname]);
 
+  // Messagerie : écran fixe comme une application (pas de pied de page, la page ne défile pas).
+  const chatMode = location.pathname.startsWith('/messages');
+  const inConversation = /^\/messages\/.+/.test(location.pathname);
+  useEffect(() => {
+    if (!chatMode) return undefined;
+    const h = document.documentElement; const b = document.body;
+    const prev = [h.style.overflow, b.style.overflow, b.style.overscrollBehavior];
+    h.style.overflow = 'hidden'; b.style.overflow = 'hidden'; b.style.overscrollBehavior = 'none';
+    return () => { [h.style.overflow, b.style.overflow, b.style.overscrollBehavior] = prev; };
+  }, [chatMode]);
+
   const role = user?.role;
   const main = [
     { to: '/', icon: Home, label: 'Accueil' },
@@ -160,9 +171,9 @@ const SiteLayout = ({ children }) => {
           )}
         </aside>
 
-        <main className="min-w-0 flex-1 pb-40 md:pb-28">
+        <main className={chatMode ? 'min-w-0 flex-1' : 'min-w-0 flex-1 pb-40 md:pb-28'}>
           {children}
-          <Footer />
+          {!chatMode && <Footer />}
         </main>
       </div>
 
@@ -192,10 +203,10 @@ const SiteLayout = ({ children }) => {
         </div>
       )}
 
-      <PlayerBar />
+      <div className={chatMode ? 'hidden md:block' : ''}><PlayerBar /></div>
 
       {/* Onglets du bas (téléphone) */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 flex h-[60px] items-stretch border-t border-white/10 bg-[#0b0b0b]/95 backdrop-blur md:hidden">
+      <nav className={`fixed inset-x-0 bottom-0 z-40 h-[60px] ${inConversation ? 'hidden' : 'flex'} items-stretch border-t border-white/10 bg-[#0b0b0b]/95 backdrop-blur md:hidden`}>
         {tabs.map((t) => (
           <NavLink key={t.label} to={t.to} end={t.to === '/'} className={({ isActive }) => `flex flex-1 flex-col items-center justify-center gap-0.5 text-[10px] font-medium ${isActive ? 'text-white' : 'text-gray-500'}`}>
             <t.icon className="h-5 w-5" />

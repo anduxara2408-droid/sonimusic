@@ -95,12 +95,12 @@ export function registerAdminRoutes(app, deps) {
     const q = String(req.query.q || '').trim();
     const where = ['($1::text IS NULL OR role = $1)', '($2::text IS NULL OR "accountStatus" = $2)'];
     const vals = [role, status];
-    if (q) { vals.push(like(q)); where.push(`(email ILIKE $${vals.length} OR name ILIKE $${vals.length} OR "artistName" ILIKE $${vals.length})`); }
+    if (q) { vals.push(like(q)); where.push(`(email ILIKE $${vals.length} OR handle ILIKE $${vals.length} OR name ILIKE $${vals.length} OR "artistName" ILIKE $${vals.length})`); }
     const w = where.join(' AND ');
     const total = (await pool.query(`SELECT COUNT(*)::int AS n FROM "User" WHERE ${w}`, vals)).rows[0].n;
     vals.push((page - 1) * 30);
     const { rows } = await pool.query(
-      `SELECT u.id, u.email, u.name, u."artistName", u.role, u."accountStatus", u."emailVerified", u."labelVerified", u.country, u."profilePic",
+      `SELECT u.id, u.email, u.name, u."artistName", u.handle, u."signupLocation", u."lastLocation", u.role, u."accountStatus", u."emailVerified", u."labelVerified", u.country, u."profilePic",
               u."createdAt", u."lastLoginAt", u."deleteAt", u."suspendedUntil", u."closeReason",
               (SELECT COUNT(*)::int FROM "Song" s WHERE s."artistId" = u.id AND s.status = 'ACCEPTED') AS songs,
               (SELECT COUNT(*)::int FROM "Strike" k WHERE k."userId" = u.id AND k."expiresAt" > NOW()) AS strikes

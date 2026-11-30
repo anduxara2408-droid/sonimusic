@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import Avatar from '../components/Avatar';
 import { decryptMessage, e2eSupported, encryptMessage, ensureDeviceKey, safetyCode } from '../lib/e2e';
 import { timeAgo } from '../components/notifications/NotifItem';
+import { usePlayer } from '../context/PlayerContext';
 
 const ROLE = { ARTIST: 'Artiste', LABEL: 'Label', LISTENER: 'Auditeur' };
 const profileLink = (p) => (p?.role === 'ARTIST' ? `/artist/${p.id}` : p?.role === 'LABEL' ? `/label/${p.id}` : `/user/${p?.id}`);
@@ -34,7 +35,7 @@ const ConversationList = ({ list, activeId }) => (
       <h1 className="flex items-center gap-2 text-xl font-black text-white"><MessageCircle className="h-5 w-5 text-amber-400" /> Messages</h1>
       <E2EBadge className="mt-1" />
     </div>
-    <div className="flex-1 overflow-y-auto">
+    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
       {!list ? <div className="flex justify-center p-8"><Loader className="h-6 w-6 animate-spin text-amber-400" /></div>
         : list.length === 0 ? (
           <div className="p-8 text-center text-sm text-gray-400">
@@ -220,7 +221,7 @@ const Chat = ({ id, onChanged }) => {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-3 py-4" onClick={() => setMenu(false)}>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4" onClick={() => setMenu(false)}>
         <div className="mx-auto mb-4 max-w-sm rounded-xl bg-emerald-500/[0.07] p-3 text-center text-[11px] text-emerald-200/80">
           <ShieldCheck className="mx-auto mb-1 h-4 w-4" />
           Les messages sont chiffrés de bout en bout. Personne en dehors de cette conversation, pas même SONIMUSIC, ne peut les lire.
@@ -308,6 +309,7 @@ const Chat = ({ id, onChanged }) => {
 const Messages = () => {
   const { id } = useParams();
   const [list, setList] = useState(null);
+  const playing = Boolean(usePlayer().current);
   const refresh = useCallback(() => {
     api.get('/api/chat/conversations').then(({ data }) => setList(data)).catch(() => setList([]));
     window.dispatchEvent(new CustomEvent('sonimusic:chat'));
@@ -317,10 +319,10 @@ const Messages = () => {
   if (!e2eSupported()) return <p className="p-8 text-center text-gray-300">Ton navigateur ne permet pas le chiffrement des messages. Mets-le à jour ou utilise Chrome, Firefox ou Safari récents.</p>;
 
   return (
-    <div className="mx-auto h-[calc(100vh-8.5rem)] w-full max-w-6xl md:h-[calc(100vh-6rem)] md:p-4">
+    <div className={`mx-auto w-full max-w-6xl md:p-4 ${id ? 'h-[calc(100dvh-3.5rem)]' : 'h-[calc(100dvh-3.5rem-60px)]'} ${playing ? 'md:h-[calc(100dvh-4rem-64px)]' : 'md:h-[calc(100dvh-4rem)]'}`}>
       <div className="flex h-full overflow-hidden border-white/10 bg-white/[0.02] md:rounded-2xl md:border">
         <div className={`${id ? 'hidden md:block' : 'block'} w-full border-r border-white/10 md:w-80`}><ConversationList list={list} activeId={id} /></div>
-        <div className={`${id ? 'block' : 'hidden md:flex'} min-w-0 flex-1`}>
+        <div className={`${id ? 'flex' : 'hidden md:flex'} min-h-0 min-w-0 flex-1 flex-col`}>
           {id ? <Chat key={id} id={id} onChanged={refresh} />
             : <div className="flex h-full w-full flex-col items-center justify-center p-8 text-center text-sm text-gray-500"><ShieldCheck className="mb-3 h-12 w-12 text-emerald-500/60" />Choisis une conversation.<br />Tes messages sont chiffrés de bout en bout.</div>}
         </div>

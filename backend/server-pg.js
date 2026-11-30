@@ -20,6 +20,7 @@ import { registerKycRoutes, KYC_SCHEMA_SQL } from './kyc.js';
 import { registerPaymentRoutes, PAYMENTS_SCHEMA_SQL } from './payments.js';
 import { registerNotificationRoutes, NOTIFY_SCHEMA_SQL, notify, nameOf } from './notify.js';
 import { registerChatRoutes, CHAT_SCHEMA_SQL } from './chat.js';
+import { registerIdentityRoutes, IDENTITY_SCHEMA_SQL, installRealIp, assignHandle, recordSignup, backfillHandles } from './identity.js';
 import { verifyEmailTpl, welcomeTpl, resetPasswordTpl } from './emails.js';
 const { Pool } = pkg;
 
@@ -28,8 +29,10 @@ const PORT = process.env.PORT || 5000;
 
 // Render (et la plupart des hébergeurs) placent l'app derrière un proxy :
 // nécessaire pour que req.ip soit la vraie IP du client (limiteur de tentatives).
-app.set('trust proxy', 1);
+app.set('trust proxy', true);
 app.disable('x-powered-by');
+// Vraie adresse du téléphone/ordinateur (Cloudflare + proxy Render), pour la sécurité et le limiteur.
+installRealIp(app);
 
 // ============================================================
 // CONFIGURATION
@@ -387,6 +390,8 @@ app.post('/api/auth/register', registerLimiter, async (req, res) => {
       [email, hashedPassword, cleanName, safeRole, artistNameCheck.value || null, bioCheck.value || null, countryCheck.value || null, !needsVerification]
     );
     const newUser = result.rows[0];
+    await assignHandle(pool, { id: newUser.id, name: cleanName, artistName: artistNameCheck.value }).catch(() => {});
+    recordSignup(pool, newUser.id, req).catch(() => {});
 
     if (needsVerification) {
       sendVerificationEmail({ ...newUser, name: cleanName }).catch((emailError) => {
@@ -510,7 +515,7 @@ app.get('/api/auth/me', authenticateToken, async (req, res) => {
   try {
     const result = await pool.query(
       `SELECT id, email, name, role, "artistName", bio, country, city, "profilePic", "emailVerified", "createdAt",
-              socials, whatsapp, "whatsappPublic", website, "pinnedSongIds", "emailNews", "labelVerified"
+              socials, whatsapp, "whatsappPublic", website, "pinnedSongIds", "emailNews", "labelVerified", handle
        FROM "User" WHERE id = $1`,
       [req.user.id]
     );
@@ -702,7 +707,7 @@ app.get('/api/users/:id', optionalAuth, async (req, res) => {
     const id = toPositiveInt(req.params.id);
     if (!id) return res.status(404).json({ error: 'Utilisateur non trouvé' });
     const result = await pool.query(
-      `SELECT id, email, name, role, "artistName", bio, country, city, "profilePic", "createdAt", socials, website,
+      `SELECT id, email, name, role, "artistName", handle, bio, country, city, "profilePic", "createdAt", socials, website,
               CASE WHEN "whatsappPublic" THEN whatsapp END AS whatsapp
          FROM "User" WHERE id = $1 AND "accountStatus" = 'ACTIVE'`,
       [id]
@@ -1130,11 +1135,12 @@ securityApi = registerSecurityRoutes(app, {
   pool, authenticateToken, rateLimit, sendEmail, signToken, invalidateUserCache, frontendUrl: FRONTEND_URL, jwtSecret: JWT_SECRET,
   sendPasswordReset: processForgotPassword, onLogin: (u) => (accountDeps.onLogin ? accountDeps.onLogin(u) : { restored: false }),
 });
-registerAdminRoutes(app, { pool, authenticateToken, sendEmail, invalidateUserCache, purgeUser: accountApi.purge, frontendUrl: FRONTEND_URL, liftSuspension: (u) => securityApi.liftSuspension(u) });
+const adminApi = registerAdminRoutes(app, { pool, authenticateToken, sendEmail, invalidateUserCache, purgeUser: accountApi.purge, frontendUrl: FRONTEND_URL, liftSuspension: (u) => securityApi.liftSuspension(u) });
 registerSpaceRoutes(app, { pool, authenticateToken, SONG_SELECT, withArtist });
 registerKycRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, supportEmail: process.env.SUPPORT_EMAIL || 'contact@sonimusic.online' });
 registerNotificationRoutes(app, { pool, authenticateToken });
 registerChatRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL });
+registerIdentityRoutes(app, { pool, authenticateToken, rateLimit, requireAdmin: adminApi.requireAdmin });
 registerPaymentRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, supportEmail: process.env.SUPPORT_EMAIL || 'contact@sonimusic.online', disableJobs: process.env.DISABLE_JOBS === '1' });
 
 // ============================================================
@@ -1179,7 +1185,8 @@ app.listen(PORT, () => {
       .then(() => {
         console.log('🗄️ Base de données : ✅ connectée');
         return ensureSchema(pool)
-          .then(() => pool.query(FEATURES_SCHEMA_SQL + SUPPORT_SCHEMA_SQL + RELEASES_SCHEMA_SQL + LABEL_SCHEMA_SQL + ACCOUNTS_SCHEMA_SQL + SPACES_SCHEMA_SQL + ADMIN_SCHEMA_SQL + SECURITY_SCHEMA_SQL + KYC_SCHEMA_SQL + PAYMENTS_SCHEMA_SQL + NOTIFY_SCHEMA_SQL + CHAT_SCHEMA_SQL))
+          .then(() => pool.query(FEATURES_SCHEMA_SQL + SUPPORT_SCHEMA_SQL + RELEASES_SCHEMA_SQL + LABEL_SCHEMA_SQL + ACCOUNTS_SCHEMA_SQL + SPACES_SCHEMA_SQL + ADMIN_SCHEMA_SQL + SECURITY_SCHEMA_SQL + KYC_SCHEMA_SQL + PAYMENTS_SCHEMA_SQL + NOTIFY_SCHEMA_SQL + CHAT_SCHEMA_SQL + IDENTITY_SCHEMA_SQL))
+          .then(() => backfillHandles(pool))
           .then(() => console.log('🗄️ Schéma : ✅ tables vérifiées'))
           .catch((err) => console.error('🗄️ Schéma : ❌ échec de l\'initialisation -', err.code || err.message));
       })

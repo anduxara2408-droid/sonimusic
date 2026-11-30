@@ -85,6 +85,7 @@ const UserProfile = () => {
             />
             <div className="flex-1">
               <h1 className="text-2xl font-bold text-white">{profileUser.name}</h1>
+              {profileUser.handle && <p className="text-sm text-gray-400">@{profileUser.handle}</p>}
               {profileUser.artistName && (
                 <p className="text-orange-400 text-sm">{profileUser.artistName}</p>
               )}

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Building2, Headphones, Mic2, MailCheck } from 'lucide-react';
 import api from '../lib/api';
 import PasswordInput from '../components/PasswordInput';
+import NameCheck from '../components/identity/NameCheck';
 import { Alert, AuthShell, Field, inputClass, SubmitButton } from '../components/AuthShell';
 
 const roles = [
@@ -103,12 +104,14 @@ const Register = () => {
         {form.role === 'ARTIST' && (
           <Field label="Nom d'artiste" hint="C'est le nom affiché sur tes titres.">
             <input required maxLength={100} value={form.artistName} onChange={set('artistName')} className={inputClass} placeholder="Ton nom de scène" />
+            <NameCheck name={form.artistName} country={form.country} onPick={(n) => setForm((f) => ({ ...f, artistName: n }))} />
           </Field>
         )}
         {form.role === 'LABEL' && (
           <>
             <Field label="Nom du label" hint="Nom officiel de ta structure, affiché sur ta page publique.">
               <input required minLength={2} maxLength={100} value={form.artistName} onChange={set('artistName')} className={inputClass} placeholder="Ex. : Sahel Records" />
+              <NameCheck name={form.artistName} country={form.country} onPick={(n) => setForm((f) => ({ ...f, artistName: n }))} />
             </Field>
             <div className="rounded-2xl border border-sky-500/20 bg-sky-500/5 p-4 text-xs leading-relaxed text-gray-300">
               <p className="font-semibold text-sky-300">Conditions pour les labels</p>

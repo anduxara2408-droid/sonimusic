@@ -72,9 +72,9 @@ const AdminSongs = () => {
                 {s.coverArt ? <img src={mediaUrl(s.coverArt)} alt="" className="h-12 w-12 rounded-lg object-cover" loading="lazy" />
                   : <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-white/5"><Music className="h-5 w-5 text-gray-500" /></div>}
                 <div className="min-w-0 flex-1">
-                  <Link to={`/song/${s.id}`} target="_blank" className="block truncate font-semibold hover:text-amber-400">{s.title}</Link>
+                  <Link to={`/song/${s.id}`} className="block truncate font-semibold hover:text-amber-400">{s.title}</Link>
                   <p className="truncate text-xs text-gray-400">
-                    {s.artistId ? <Link to={`/artist/${s.artistId}`} target="_blank" className="hover:text-white">{s.artist}</Link> : s.artist || '—'}
+                    {s.artistId ? <Link to={`/artist/${s.artistId}`} className="hover:text-white">{s.artist}</Link> : s.artist || '—'}
                     {' · '}{formatCount(s.plays || 0)} écoutes · {s.comments} commentaire(s) · {fmtDate(s.createdAt)}
                     {s.isForSale && s.price ? ` · ${s.price} MRU` : ''}
                   </p>
