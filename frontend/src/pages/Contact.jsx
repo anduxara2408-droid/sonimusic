@@ -29,7 +29,7 @@ const faq = [
 const Contact = () => {
   const { user } = useAuth();
   const [params] = useSearchParams();
-  const [form, setForm] = useState({ category: params.get('type') || 'question', name: '', email: '', subject: '', message: '', orderRef: '', songId: params.get('song') || '', website: '' });
+  const [form, setForm] = useState({ category: params.get('type') || 'question', name: '', email: '', subject: (params.get('sujet') || '').slice(0, 150), message: '', orderRef: '', songId: params.get('song') || '', website: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [ref, setRef] = useState('');
