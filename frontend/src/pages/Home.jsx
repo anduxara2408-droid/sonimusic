@@ -5,7 +5,8 @@ import api, { mediaUrl } from '../lib/api';
 import { usePlayer } from '../context/PlayerContext';
 import { useAuth } from '../context/AuthContext';
 import { ArtistCard, Cover, SectionTitle, SongCard, SongRow } from '../components/SongItems';
-import Partners from '../components/home/Partners';
+import Hero from '../components/home/Hero';
+import { PARTNERS } from '../components/home/Partners';
 
 const slides = [
   { title: 'Les prochaines tendances sont d\'abord sur SONIMUSIC', text: 'Découvre les nouveaux sons d\'Afrique de l\'Ouest avant tout le monde.', cta: { to: '/discover', label: 'Voir tous les titres' } },
@@ -30,17 +31,11 @@ const Highlight = ({ label, artist, icon: Icon }) => (
 const Home = () => {
   const { playSong } = usePlayer();
   const { isAuthenticated, user } = useAuth();
-  const [slide, setSlide] = useState(0);
   const [top, setTop] = useState(null);
   const [fresh, setFresh] = useState(null);
   const [artists, setArtists] = useState(null);
   const [highlights, setHighlights] = useState({});
   const [forSale, setForSale] = useState([]);
-
-  useEffect(() => {
-    const t = setInterval(() => setSlide((s) => (s + 1) % slides.length), 6000);
-    return () => clearInterval(t);
-  }, []);
 
   useEffect(() => {
     api.get('/api/charts/top-songs', { params: { period: 'week', limit: 10 } }).then(({ data }) => setTop(data.songs || [])).catch(() => setTop([]));
@@ -60,50 +55,25 @@ const Home = () => {
   const withSupport = [];
   marqueeItems.forEach((m, i) => { if (i % 5 === 0) withSupport.push(supportChip(i)); withSupport.push(m); });
   if (!withSupport.length) withSupport.push(supportChip(0), supportChip(1), supportChip(2));
+  // Les partenaires défilent aussi, avec leur logo.
+  PARTNERS.forEach((p, k) => withSupport.splice(Math.min(withSupport.length, 2 + k * 4), 0, { key: `p-${p.id}`, partner: p }));
   const marquee = [...withSupport, ...withSupport];
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
-      {/* Bannière */}
-      <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-amber-600/30 via-orange-700/10 to-fuchsia-800/30">
-        <div className="relative z-10 flex min-h-[300px] flex-col justify-center px-6 py-10 sm:min-h-[340px] sm:px-10 md:w-3/5">
-          {slides.map((s, i) => (
-            <div key={i} className={`transition-all duration-700 ${i === slide ? 'relative opacity-100' : 'pointer-events-none absolute inset-x-6 opacity-0 sm:inset-x-10'}`}>
-              <h1 className="text-3xl font-black leading-tight text-white sm:text-4xl lg:text-5xl">{s.title}</h1>
-              <p className="mt-3 max-w-md text-sm text-gray-200 sm:text-base">{s.text}</p>
-              <Link to={s.cta.to} className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-bold text-black hover:bg-amber-400">
-                {s.cta.label} <ChevronRight className="h-4 w-4" />
-              </Link>
-            </div>
-          ))}
-          <div className="mt-8 flex gap-2">
-            {slides.map((_, i) => (
-              <button key={i} onClick={() => setSlide(i)} className={`h-1.5 rounded-full transition-all ${i === slide ? 'w-8 bg-white' : 'w-3 bg-white/40'}`} aria-label={`Diapositive ${i + 1}`} />
-            ))}
-          </div>
-        </div>
-        {heroImages.length > 0 && (
-          <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-2/5 overflow-hidden md:block">
-            <div className="hero-columns flex h-full gap-3 p-3 opacity-80">
-              {[0, 1].map((col) => (
-                <div key={col} className={`flex flex-1 flex-col gap-3 ${col ? 'animate-scroll-down' : 'animate-scroll-up'}`}>
-                  {[...heroImages, ...heroImages].filter((_, i) => i % 2 === col).map((a, i) => (
-                    <img key={`${a.id}-${i}`} src={mediaUrl(a.profilePic)} alt="" className="aspect-[3/4] w-full rounded-2xl object-cover" />
-                  ))}
-                </div>
-              ))}
-            </div>
-            <div className="absolute inset-0 bg-gradient-to-r from-[#1a1208] via-transparent to-transparent" />
-          </div>
-        )}
-      </section>
+      {/* Bannière : messages SONIMUSIC + affiches des partenaires */}
+      <Hero slides={slides} heroImages={heroImages} />
 
       {/* Défilé d'artistes */}
       {marquee.length > 0 && (
         <div className="marquee mt-6 overflow-hidden">
           <div className="marquee-track flex w-max gap-6">
             {marquee.map((m, i) => (
-              m.support ? (
+              m.partner ? (
+                m.partner.internal
+                  ? <Link key={`${m.key}-${i}`} to={m.partner.href} className="flex items-center gap-2 rounded-full bg-white py-1 pl-1 pr-4 text-black hover:bg-amber-200"><img src={`/partners/${m.partner.id}-logo.webp`} alt="" className="h-8 w-8 rounded-full bg-white object-contain" /><span className="whitespace-nowrap text-sm font-bold">{m.partner.name}</span><span className="whitespace-nowrap text-[10px] font-bold uppercase text-gray-500">Partenaire</span></Link>
+                  : <a key={`${m.key}-${i}`} href={m.partner.href} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-full bg-white py-1 pl-1 pr-4 text-black hover:bg-amber-200"><img src={`/partners/${m.partner.id}-logo.webp`} alt="" className="h-8 w-8 rounded-full bg-white object-contain" /><span className="whitespace-nowrap text-sm font-bold">{m.partner.name}</span><span className="whitespace-nowrap text-[10px] font-bold uppercase text-gray-500">Partenaire</span></a>
+              ) : m.support ? (
                 <Link key={`${m.key}-${i}`} to={m.to} className="flex items-center gap-2 rounded-full bg-gradient-to-r from-sky-500 to-indigo-500 py-1 pl-1 pr-4 text-white shadow-lg shadow-sky-900/30 hover:from-sky-400 hover:to-indigo-400">
                   <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20"><TrendingUp className="h-4 w-4" /></span>
                   <span className="whitespace-nowrap text-sm font-bold">{m.label}</span>
@@ -190,8 +160,6 @@ const Home = () => {
             : artists.slice(0, 12).map((a) => <ArtistCard key={a.id} artist={a} />)}
         </div>
       </section>
-
-      <Partners />
 
       {/* Appels à l'action */}
       <section className="mt-12 grid gap-4 md:grid-cols-3">
