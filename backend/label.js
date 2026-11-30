@@ -17,6 +17,10 @@ CREATE TABLE IF NOT EXISTS "LabelArtist" (
 );
 CREATE INDEX IF NOT EXISTS "LabelArtist_artist_idx" ON "LabelArtist" ("artistId");
 ALTER TABLE "Comment" ADD COLUMN IF NOT EXISTS "editedAt" TIMESTAMPTZ;
+-- Seul un compte de type LABEL peut avoir des artistes : les liens créés autrefois par un autre type
+-- de compte (par exemple l'administrateur) sont clôturés.
+UPDATE "LabelArtist" la SET status = 'REMOVED', "respondedAt" = NOW()
+ WHERE la.status IN ('PENDING','ACCEPTED') AND NOT EXISTS (SELECT 1 FROM "User" u WHERE u.id = la."labelId" AND u.role = 'LABEL');
 CREATE TABLE IF NOT EXISTS "CommentReaction" (
   "commentId" INTEGER NOT NULL REFERENCES "Comment"(id) ON DELETE CASCADE,
   "userId"    INTEGER NOT NULL REFERENCES "User"(id) ON DELETE CASCADE,
@@ -182,7 +186,7 @@ export function registerLabelRoutes(app, deps) {
       const { rows } = await pool.query(
         `SELECT la.id, la.status, la.message, la."createdAt", u.id AS "labelId", COALESCE(u."artistName", u.name) AS "labelName", u."profilePic", u."labelVerified"
            FROM "LabelArtist" la JOIN "User" u ON u.id = la."labelId"
-          WHERE la."artistId" = $1 AND la.status IN ('PENDING','ACCEPTED') ORDER BY la."createdAt" DESC`, [req.user.id],
+          WHERE la."artistId" = $1 AND la.status IN ('PENDING','ACCEPTED') AND u.role = 'LABEL' AND u."accountStatus" = 'ACTIVE' ORDER BY la."createdAt" DESC`, [req.user.id],
       );
       res.json({ current: rows.find((r) => r.status === 'ACCEPTED') || null, invitations: rows.filter((r) => r.status === 'PENDING') });
     } catch (e) {
@@ -245,7 +249,7 @@ export function registerLabelRoutes(app, deps) {
     const id = toInt(req.params.id);
     const { rows } = await pool.query(
       `SELECT u.id, COALESCE(u."artistName", u.name) AS name, u."labelVerified" AS verified FROM "LabelArtist" la JOIN "User" u ON u.id = la."labelId"
-        WHERE la."artistId" = $1 AND la.status = 'ACCEPTED' LIMIT 1`, [id],
+        WHERE la."artistId" = $1 AND la.status = 'ACCEPTED' AND u.role = 'LABEL' AND u."accountStatus" = 'ACTIVE' LIMIT 1`, [id],
     ).catch(() => ({ rows: [] }));
     res.json(rows[0] || null);
   });

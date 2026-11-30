@@ -1,188 +1,62 @@
-import React, { useState, useEffect } from 'react';
-import { useAuth } from '../context/AuthContext';
-import axios from 'axios';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Album, ChevronRight, Heart, ListMusic, Loader } from 'lucide-react';
+import api from '../lib/api';
+import { SongRow } from '../components/SongItems';
 
+const TABS = [['playlists', 'Playlists', ListMusic], ['favorites', 'Titres aimés', Heart]];
+
+// Bibliothèque : playlists, titres aimés, achats.
 function Library() {
-  const { token, user } = useAuth();
-  const [playlists, setPlaylists] = useState([]);
-  const [favorites, setFavorites] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('playlists');
-
+  const [tab, setTab] = useState('playlists');
+  const [playlists, setPlaylists] = useState(null);
+  const [favorites, setFavorites] = useState(null);
   useEffect(() => {
-    if (token) {
-      fetchData();
-    }
-  }, [token]);
-
-  const fetchData = async () => {
-    try {
-      const [playlistsRes, favoritesRes] = await Promise.all([
-        axios.get('https://sonimusic-1.onrender.com/api/playlists/my', {
-          headers: { 'Authorization': `Bearer ${token}` }
-        }),
-        axios.get('https://sonimusic-1.onrender.com/api/favorites/my-favorites', {
-          headers: { 'Authorization': `Bearer ${token}` }
-        })
-      ]);
-      setPlaylists(playlistsRes.data);
-      setFavorites(favoritesRes.data);
-      setLoading(false);
-    } catch (error) {
-      console.error(error);
-      setLoading(false);
-    }
-  };
-
-  if (!user) {
-    return (
-      <div className="min-h-screen bg-[#0a0a0a] flex flex-col items-center justify-center p-6">
-        <h1 className="text-3xl font-bold text-white mb-4">Bibliothèque</h1>
-        <p className="text-gray-400 text-center mb-6">
-          Connectez-vous pour accéder à votre bibliothèque
-        </p>
-        <Link to="/login" className="bg-[#d4af37] text-black px-6 py-2 rounded-full font-medium hover:bg-opacity-80 transition-all">
-          Se connecter
-        </Link>
-      </div>
-    );
-  }
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center">
-        <div className="text-white">Chargement...</div>
-      </div>
-    );
-  }
+    api.get('/api/playlists/my').then(({ data }) => setPlaylists(data)).catch(() => setPlaylists([]));
+    api.get('/api/favorites/my-favorites').then(({ data }) => setFavorites(data)).catch(() => setFavorites([]));
+  }, []);
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] p-6">
-      <div className="max-w-7xl mx-auto">
-        
-        {/* En-tête */}
-        <h1 className="text-3xl font-bold text-white mb-6">Bibliothèque</h1>
-
-        {/* Onglets */}
-        <div className="flex gap-6 border-b border-gray-800 mb-6">
-          <button
-            onClick={() => setActiveTab('playlists')}
-            className={`pb-3 px-4 text-sm font-medium transition-all ${
-              activeTab === 'playlists' 
-                ? 'text-[#d4af37] border-b-2 border-[#d4af37]' 
-                : 'text-gray-400 hover:text-white'
-            }`}
-          >
-            Playlists ({playlists.length})
+    <div className="mx-auto w-full max-w-5xl px-4 py-6">
+      <h1 className="text-3xl font-black text-white">Bibliothèque</h1>
+      <div className="mt-4 flex gap-2 overflow-x-auto">
+        {TABS.map(([id, label, Icon]) => (
+          <button key={id} onClick={() => setTab(id)} className={`inline-flex flex-shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold ${tab === id ? 'bg-amber-500 text-black' : 'bg-white/5 text-gray-300 hover:bg-white/10'}`}>
+            <Icon className="h-4 w-4" /> {label}
+            {id === 'playlists' && playlists ? ` (${playlists.length})` : ''}{id === 'favorites' && favorites ? ` (${favorites.length})` : ''}
           </button>
-          <button
-            onClick={() => setActiveTab('favorites')}
-            className={`pb-3 px-4 text-sm font-medium transition-all ${
-              activeTab === 'favorites' 
-                ? 'text-[#d4af37] border-b-2 border-[#d4af37]' 
-                : 'text-gray-400 hover:text-white'
-            }`}
-          >
-            Favoris ({favorites.length})
-          </button>
-          <button
-            onClick={() => setActiveTab('albums')}
-            className={`pb-3 px-4 text-sm font-medium transition-all ${
-              activeTab === 'albums' 
-                ? 'text-[#d4af37] border-b-2 border-[#d4af37]' 
-                : 'text-gray-400 hover:text-white'
-            }`}
-          >
-            Albums
-          </button>
-        </div>
+        ))}
+        <Link to="/achats" className="inline-flex flex-shrink-0 items-center gap-2 rounded-full bg-white/5 px-4 py-2 text-sm font-semibold text-gray-300 hover:bg-white/10"><Album className="h-4 w-4" /> Mes achats</Link>
+      </div>
 
-        {/* Contenu des onglets */}
-        {activeTab === 'playlists' && (
-          <div>
-            {playlists.length === 0 ? (
-              <div className="text-center text-gray-400 py-12">
-                <p className="text-2xl mb-4"></p>
-                <p>Vous n'avez pas encore de playlists.</p>
-                <Link to="/playlists" className="text-[#d4af37] hover:underline mt-2 inline-block">
-                  Créer votre première playlist
-                </Link>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {playlists.map((playlist) => (
-                  <Link key={playlist.id} to={`/playlist/${playlist.id}`}>
-                    <div className="bg-gray-900/50 rounded-xl p-4 hover:bg-gray-800 transition-all group">
-                      <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 bg-gradient-to-br from-[#d4af37]/30 to-[#d4af37]/10 rounded-lg flex items-center justify-center text-2xl flex-shrink-0">
-                          {null}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-white font-medium truncate">{playlist.name}</h3>
-                          <p className="text-gray-400 text-xs">
-                            {playlist.songs?.length || 0} titres
-                            {playlist.isPublic && ' • Public'}
-                          </p>
-                        </div>
-                      </div>
-                      {playlist.description && (
-                        <p className="text-gray-400 text-sm mt-2 line-clamp-2">{playlist.description}</p>
-                      )}
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            )}
+      <div className="mt-6">
+        {tab === 'playlists' && (playlists === null ? <Loader className="h-6 w-6 animate-spin text-amber-400" /> : (
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+            <Link to="/favorites" className="group rounded-2xl bg-gradient-to-br from-fuchsia-600/80 to-amber-500/80 p-4 hover:brightness-110">
+              <Heart className="h-8 w-8 text-white" fill="currentColor" />
+              <p className="mt-8 font-bold text-white">Titres aimés</p>
+              <p className="text-xs text-white/80">{favorites?.length ?? '…'} titres</p>
+            </Link>
+            {playlists.map((p) => (
+              <Link key={p.id} to={`/playlist/${p.id}`} className="group rounded-2xl border border-white/10 bg-white/[0.03] p-4 hover:bg-white/[0.06]">
+                <ListMusic className="h-8 w-8 text-amber-400" />
+                <p className="mt-8 truncate font-bold text-white">{p.name}</p>
+                <p className="text-xs text-gray-400">{p.songCount ?? 0} titre{p.songCount > 1 ? 's' : ''} · {p.isPublic ? 'publique' : 'privée'}</p>
+              </Link>
+            ))}
+            <Link to="/playlists" className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/20 p-4 text-sm text-gray-400 hover:border-amber-500 hover:text-amber-300">
+              + Nouvelle playlist
+            </Link>
           </div>
-        )}
-
-        {activeTab === 'favorites' && (
-          <div>
-            {favorites.length === 0 ? (
-              <div className="text-center text-gray-400 py-12">
-                <p className="text-2xl mb-4"></p>
-                <p>Vous n'avez pas encore de titres likés.</p>
-                <Link to="/discover" className="text-[#d4af37] hover:underline mt-2 inline-block">
-                  Découvrir des musiques
-                </Link>
-              </div>
-            ) : (
-              <div className="bg-gray-900/30 rounded-xl overflow-hidden">
-                {favorites.map((fav, index) => (
-                  <div 
-                    key={fav.id} 
-                    className={`flex items-center justify-between py-3 px-4 hover:bg-gray-800/50 transition-all ${index !== favorites.length - 1 ? 'border-b border-gray-800/30' : ''}`}
-                  >
-                    <div className="flex items-center gap-4 flex-1 min-w-0">
-                      <span className="text-gray-500 text-xs w-6 text-center">{index + 1}</span>
-                      <img 
-                        src={fav.song?.coverArt ? `https://sonimusic-1.onrender.com/${fav.song.coverArt}` : '/images/logo-sonimusic.png'} 
-                        alt={fav.song?.title}
-                        className="w-10 h-10 object-cover rounded"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-white text-sm font-medium truncate">{fav.song?.title || 'Titre inconnu'}</p>
-                        <p className="text-gray-400 text-xs truncate">
-                          {fav.song?.artist?.artistName || fav.song?.artist?.name || 'Artiste inconnu'}
-                        </p>
-                      </div>
-                    </div>
-                    <span className="text-gray-500 text-xs hidden sm:block">{fav.song?.genre || '—'}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {activeTab === 'albums' && (
-          <div className="text-center text-gray-400 py-12">
-            <p className="text-2xl mb-4"></p>
-            <p>Fonctionnalité à venir : Albums enregistrés</p>
-            <p className="text-sm mt-2">Bientôt disponible !</p>
-          </div>
-        )}
+        ))}
+        {tab === 'favorites' && (favorites === null ? <Loader className="h-6 w-6 animate-spin text-amber-400" />
+          : favorites.length === 0 ? <p className="text-sm text-gray-400">Aucun titre aimé pour l’instant.</p>
+          : (
+            <>
+              <div className="space-y-0.5">{favorites.slice(0, 50).map((s, i) => <SongRow key={s.id} song={s} list={favorites} rank={i + 1} />)}</div>
+              {favorites.length > 50 && <Link to="/favorites" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-amber-400">Voir tout <ChevronRight className="h-4 w-4" /></Link>}
+            </>
+          ))}
       </div>
     </div>
   );

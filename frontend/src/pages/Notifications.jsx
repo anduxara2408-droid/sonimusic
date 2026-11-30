@@ -10,7 +10,8 @@ function Notifications() {
   const navigate = useNavigate();
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const open = (n) => {
+  const open = (e, n) => {
+    e.preventDefault();
     if (!n.read) markAsRead(n.id);
     if (n.link) navigate(n.link);
   };
@@ -19,7 +20,7 @@ function Notifications() {
     <div className="mx-auto w-full max-w-2xl px-4 py-6">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <h1 className="flex items-center gap-2 text-2xl font-black text-white"><Bell className="h-6 w-6 text-amber-400" /> Notifications</h1>
-        {unreadCount > 0 && <button onClick={markAllAsRead} className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-xs font-semibold text-gray-200 hover:bg-white/10"><Check className="h-3.5 w-3.5" /> Tout marquer comme lu</button>}
+        {notifications.length > 0 && <button onClick={markAllAsRead} disabled={unreadCount === 0} className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-xs font-semibold text-gray-200 hover:bg-white/10 disabled:opacity-40"><Check className="h-3.5 w-3.5" /> Tout marquer comme lu</button>}
       </div>
       {loading && notifications.length === 0 ? <div className="flex justify-center py-16"><Loader className="h-8 w-8 animate-spin text-amber-400" /></div>
         : notifications.length === 0 ? (
@@ -32,7 +33,7 @@ function Notifications() {
           <div className="divide-y divide-white/5 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02]">
             {notifications.map((n) => (
               <div key={n.id} className={`group flex items-center ${n.read ? '' : 'bg-amber-500/[0.04]'}`}>
-                <button onClick={() => open(n)} className="min-w-0 flex-1 text-left hover:bg-white/5"><NotifItem n={n} /></button>
+                <a href={n.link || '#'} onClick={(e) => open(e, n)} className="block min-w-0 flex-1 text-left hover:bg-white/5"><NotifItem n={n} /></a>
                 <button onClick={() => deleteNotification(n.id)} className="p-3 text-gray-600 hover:text-red-400" aria-label="Supprimer"><Trash2 className="h-4 w-4" /></button>
               </div>
             ))}

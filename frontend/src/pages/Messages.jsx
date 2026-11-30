@@ -12,6 +12,17 @@ const profileLink = (p) => (p?.role === 'ARTIST' ? `/artist/${p.id}` : p?.role =
 const hhmm = (d) => new Date(d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 const dayOf = (d) => new Date(d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 
+const presenceText = (p) => {
+  if (!p) return null;
+  if (p.online) return 'En ligne';
+  if (!p.lastActiveAt) return null;
+  const m = Math.floor((Date.now() - new Date(p.lastActiveAt)) / 60000);
+  if (m < 60) return `Actif il y a ${Math.max(1, m)} min`;
+  if (m < 1440) return `Actif il y a ${Math.floor(m / 60)} h`;
+  return `Actif il y a ${Math.floor(m / 1440)} j`;
+};
+const OnlineDot = ({ p }) => (p?.online ? <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-emerald-400 ring-2 ring-[#121212]" /> : null);
+
 const E2EBadge = ({ className = '' }) => (
   <span className={`inline-flex items-center gap-1 text-[11px] text-emerald-300 ${className}`}><ShieldCheck className="h-3.5 w-3.5" /> Chiffré de bout en bout</span>
 );
@@ -32,7 +43,7 @@ const ConversationList = ({ list, activeId }) => (
           </div>
         ) : list.map((c) => (
           <Link key={c.id} to={`/messages/${c.id}`} className={`flex items-center gap-3 border-b border-white/5 px-4 py-3 hover:bg-white/5 ${String(c.id) === String(activeId) ? 'bg-white/[0.06]' : ''}`}>
-            <Avatar src={c.other?.profilePic} name={c.other?.name} size={44} />
+            <span className="relative flex-shrink-0"><Avatar src={c.other?.profilePic} name={c.other?.name} size={44} /><OnlineDot p={c.other?.presence} /></span>
             <span className="min-w-0 flex-1">
               <span className={`block truncate text-sm ${c.unread ? 'font-bold text-white' : 'font-medium text-gray-200'}`}>{c.other?.name || 'Compte supprimé'}</span>
               <span className="block truncate text-xs text-gray-500">
@@ -59,6 +70,7 @@ const Chat = ({ id, onChanged }) => {
   const [menu, setMenu] = useState(false);
   const [code, setCode] = useState('');
   const [report, setReport] = useState(null);
+  const [live, setLive] = useState({ presence: null, otherLastReadId: null });
   const lastId = useRef(0);
   const bottom = useRef(null);
   const convRef = useRef(null);
@@ -70,6 +82,7 @@ const Chat = ({ id, onChanged }) => {
   const loadConv = useCallback(async () => {
     const { data } = await api.get(`/api/chat/conversations/${id}`);
     setConv(data); convRef.current = data;
+    setLive({ presence: data.presence, otherLastReadId: data.otherLastReadId });
     return data;
   }, [id]);
 
@@ -104,6 +117,10 @@ const Chat = ({ id, onChanged }) => {
     if (!me) return undefined;
     const t = setInterval(async () => {
       if (document.visibilityState !== 'visible') return;
+      api.get(`/api/chat/conversations/${id}/status`).then(({ data: st }) => {
+        setLive({ presence: st.presence, otherLastReadId: st.otherLastReadId });
+        if (convRef.current && st.status !== convRef.current.status) loadConv().catch(() => {});
+      }).catch(() => {});
       try {
         const { data } = await api.get(`/api/chat/conversations/${id}/messages`, { params: { keyId: me.keyId, after: lastId.current } });
         if (data.length) {
@@ -178,15 +195,16 @@ const Chat = ({ id, onChanged }) => {
   const cantWrite = conv.blockedByMe || conv.blockedMe || conv.status === 'DECLINED' || !o?.active || conv.isRequest || conv.requestLeft === 0;
 
   let lastDay = '';
+  const lastMine = [...msgs].reverse().find((m) => m.senderId === user.id && !m.deleted);
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-3 border-b border-white/10 px-3 py-2.5">
         <Link to="/messages" className="rounded-full p-1 text-gray-400 hover:text-white md:hidden" aria-label="Retour"><ChevronRight className="h-5 w-5 rotate-180" /></Link>
         <Link to={profileLink(o)} className="flex min-w-0 flex-1 items-center gap-3">
-          <Avatar src={o?.profilePic} name={o?.name} size={38} />
+          <span className="relative flex-shrink-0"><Avatar src={o?.profilePic} name={o?.name} size={38} /><OnlineDot p={live.presence} /></span>
           <span className="min-w-0">
             <span className="block truncate font-bold text-white">{o?.name}</span>
-            <E2EBadge />
+            {presenceText(live.presence) ? <span className={`block text-[11px] ${live.presence?.online ? 'text-emerald-300' : 'text-gray-400'}`}>{presenceText(live.presence)}</span> : <E2EBadge />}
           </span>
         </Link>
         <div className="relative">
@@ -223,6 +241,7 @@ const Chat = ({ id, onChanged }) => {
                   <span className={`ml-2 align-bottom text-[10px] ${mine ? 'text-black/60' : 'text-gray-400'}`}>{hhmm(m.createdAt)}</span>
                 </div>
               </div>
+              {lastMine?.id === m.id && live.otherLastReadId != null && live.otherLastReadId >= m.id && <p className="-mt-0.5 mb-1.5 text-right text-[10px] text-gray-400">Vu</p>}
             </React.Fragment>
           );
         })}

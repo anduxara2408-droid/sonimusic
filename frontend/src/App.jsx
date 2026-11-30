@@ -55,6 +55,7 @@ import Purchases from './pages/store/Purchases';
 import Earnings from './pages/studio/Earnings';
 import AdminPayments from './pages/admin/AdminPayments';
 import Messages from './pages/Messages';
+import PlaylistDetail from './pages/PlaylistDetail';
 
 const PrivateRoute = ({ children }) => {
   const { isAuthenticated, loading } = useAuth();
@@ -154,6 +155,7 @@ function App() {
             <Route path="/add-song" element={<Navigate to="/studio/publish" replace />} />
             <Route path="/my-songs" element={<RoleRoute roles={['ARTIST', 'LABEL']}><Layout><MySongs /></Layout></RoleRoute>} />
             <Route path="/favorites" element={<PrivateRoute><Layout><LikedSongs /></Layout></PrivateRoute>} />
+            <Route path="/playlist/:id" element={<Layout><PlaylistDetail /></Layout>} />
             <Route path="/playlists" element={<PrivateRoute><Layout><Playlists /></Layout></PrivateRoute>} />
             <Route path="/library" element={<PrivateRoute><Layout><Library /></Layout></PrivateRoute>} />
             <Route path="/artist-dashboard" element={<RoleRoute roles={['ARTIST']}><Layout><ArtistDashboard /></Layout></RoleRoute>} />

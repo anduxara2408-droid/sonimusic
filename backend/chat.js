@@ -8,8 +8,11 @@
 // les messages. Un signalement se fait en envoyant volontairement le texte du message concerné.
 import crypto from 'crypto';
 import { notify, notifyAdmins, nameOf } from './notify.js';
+import { simpleTpl, para, escapeHtmlEmail as esc } from './emails.js';
 
 export const CHAT_SCHEMA_SQL = `
+ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "showPresence" BOOLEAN NOT NULL DEFAULT true;
+ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "lastActiveAt" TIMESTAMPTZ;
 CREATE TABLE IF NOT EXISTS "ChatKey" (
   id            SERIAL PRIMARY KEY,
   "userId"      INTEGER NOT NULL REFERENCES "User"(id) ON DELETE CASCADE,
@@ -82,19 +85,30 @@ const parseJwk = (input) => {
 };
 
 export function registerChatRoutes(app, deps) {
-  const { pool, authenticateToken, rateLimit } = deps;
+  const { pool, authenticateToken, rateLimit, sendEmail, frontendUrl } = deps;
   const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
   const R = Object.fromEntries(['get', 'post', 'delete'].map((m) => [m, (path, ...hs) => app[m](path, authenticateToken, ...hs.map(wrap))]));
   const sendLimiter = rateLimit({ name: 'chat-send', windowMs: 60 * 1000, max: 40 });
   const startLimiter = rateLimit({ name: 'chat-start', windowMs: 60 * 60 * 1000, max: 20 });
 
-  const me = async (req) => (await pool.query('SELECT id, role, "accountStatus" FROM "User" WHERE id = $1', [req.user.id])).rows[0];
+  const me = async (req) => (await pool.query('SELECT id, role, "accountStatus", "showPresence", "lastActiveAt" FROM "User" WHERE id = $1', [req.user.id])).rows[0];
   const requireChatUser = async (req, res, next) => {
     const u = await me(req);
     if (!u || u.accountStatus !== 'ACTIVE') return res.status(403).json({ error: 'Compte indisponible' });
     if (u.role === 'ADMIN') return res.status(403).json({ error: 'La messagerie n’est pas disponible pour le compte administrateur. Utilise le service client.' });
     req.me = u;
+    // Présence en ligne : on note l'activité (au plus une écriture toutes les 30 secondes).
+    if (!u.lastActiveAt || Date.now() - new Date(u.lastActiveAt) > 30000) {
+      pool.query('UPDATE "User" SET "lastActiveAt" = NOW() WHERE id = $1', [u.id]).catch(() => {});
+    }
     next();
+  };
+  const ONLINE_MS = 75 * 1000;
+  // Présence visible seulement si les DEUX personnes la partagent (comme sur WhatsApp).
+  const presenceOf = (viewer, p) => {
+    if (!viewer.showPresence || !p?.showPresence || !p.lastActiveAt) return null;
+    const ago = Date.now() - new Date(p.lastActiveAt);
+    return { online: ago < ONLINE_MS, lastActiveAt: ago < 7 * 86400000 ? p.lastActiveAt : null };
   };
   const blocked = async (a, b) => (await pool.query(
     'SELECT "userId" FROM "ChatBlock" WHERE ("userId" = $1 AND "blockedId" = $2) OR ("userId" = $2 AND "blockedId" = $1)', [a, b],
@@ -104,13 +118,16 @@ export function registerChatRoutes(app, deps) {
       WHERE "userId" = ANY($1::int[]) AND "revokedAt" IS NULL AND "lastUsedAt" > NOW() - INTERVAL '180 days' ORDER BY id`, [userIds],
   )).rows.map((k) => ({ ...k, publicKey: JSON.parse(k.publicKey) }));
   const other = (c, uid) => (c.userLow === uid ? c.userHigh : c.userLow);
+  // Une demande refusée ressemble, pour l'expéditeur, à une demande toujours en attente :
+  // il ne sait ni si elle a été lue, ni si elle a été refusée.
+  const statusFor = (c, uid) => (c.status === 'DECLINED' && c.createdBy === uid ? 'REQUEST' : c.status);
   const loadConv = async (req, res) => {
     const c = (await pool.query('SELECT * FROM "ChatConversation" WHERE id = $1', [Number(req.params.id)])).rows[0];
     if (!c || (c.userLow !== req.me.id && c.userHigh !== req.me.id)) { res.status(404).json({ error: 'Conversation introuvable' }); return null; }
     return c;
   };
   const person = async (id) => (await pool.query(
-    `SELECT id, name, "artistName", "profilePic", role, "accountStatus", "labelVerified" FROM "User" WHERE id = $1`, [id],
+    `SELECT id, name, "artistName", email, "profilePic", role, "accountStatus", "labelVerified", "showPresence", "lastActiveAt" FROM "User" WHERE id = $1`, [id],
   )).rows[0];
   const publicPerson = (p) => p && ({ id: p.id, name: p.artistName || p.name, profilePic: p.profilePic, role: p.role, active: p.accountStatus === 'ACTIVE', verified: Boolean(p.labelVerified) });
 
@@ -172,16 +189,16 @@ export function registerChatRoutes(app, deps) {
          FROM "ChatConversation" c LEFT JOIN "ChatState" s ON s."conversationId" = c.id AND s."userId" = $1
         WHERE ($1 IN (c."userLow", c."userHigh")) AND c."lastMessageAt" IS NOT NULL
         ORDER BY c."lastMessageAt" DESC LIMIT 100`, [req.me.id],
-    )).rows.filter((c) => Number(c.lastId || 0) > Number(c.clearedId || 0));
+    )).rows.filter((c) => Number(c.lastId || 0) > Number(c.clearedId || 0) && !(c.status === 'DECLINED' && c.createdBy !== req.me.id));
     const people = new Map();
     for (const c of rows) {
       const oid = other(c, req.me.id);
-      if (!people.has(oid)) people.set(oid, publicPerson(await person(oid)));
+      if (!people.has(oid)) { const pp = await person(oid); people.set(oid, { ...publicPerson(pp), presence: presenceOf(req.me, pp) }); }
     }
     const blocks = new Set((await pool.query('SELECT "blockedId" FROM "ChatBlock" WHERE "userId" = $1', [req.me.id])).rows.map((r) => r.blockedId));
     res.set('Cache-Control', 'no-store');
     res.json(rows.map((c) => ({
-      id: c.id, status: c.status, lastMessageAt: c.lastMessageAt, lastSenderId: c.lastSenderId, unread: c.unread,
+      id: c.id, status: statusFor(c, req.me.id), lastMessageAt: c.lastMessageAt, lastSenderId: c.lastSenderId, unread: c.unread,
       isRequest: c.status === 'REQUEST' && c.createdBy !== req.me.id,
       other: people.get(other(c, req.me.id)), blockedByMe: blocks.has(other(c, req.me.id)),
     })));
@@ -205,15 +222,60 @@ export function registerChatRoutes(app, deps) {
     const oid = other(c, req.me.id);
     const blocks = await blocked(req.me.id, oid);
     const sent = Number((await pool.query('SELECT COUNT(*) FROM "ChatMessage" WHERE "conversationId" = $1 AND "senderId" = $2', [c.id, req.me.id])).rows[0].count);
+    const op = await person(oid);
     res.set('Cache-Control', 'no-store');
     res.json({
-      id: c.id, status: c.status, createdBy: c.createdBy, other: publicPerson(await person(oid)),
+      id: c.id, status: statusFor(c, req.me.id), createdBy: c.createdBy, other: publicPerson(op),
+      presence: blocks.length ? null : presenceOf(req.me, op),
+      otherLastReadId: await otherRead(c, oid),
       isRequest: c.status === 'REQUEST' && c.createdBy !== req.me.id,
-      requestLeft: c.status === 'REQUEST' && c.createdBy === req.me.id ? Math.max(0, REQUEST_LIMIT - sent) : null,
+      requestLeft: statusFor(c, req.me.id) === 'REQUEST' && c.createdBy === req.me.id ? Math.max(0, REQUEST_LIMIT - sent) : null,
       blockedByMe: blocks.some((b) => b.userId === req.me.id), blockedMe: blocks.some((b) => b.userId === oid),
       keys: await activeKeys([req.me.id, oid]),
     });
   });
+
+  // « Vu » : seulement quand la conversation est acceptée. Tant qu'une demande n'est pas
+  // acceptée, l'expéditeur ne sait pas si son message a été lu.
+  const otherRead = async (c, oid) => {
+    if (c.status !== 'ACTIVE') return null;
+    return Number((await pool.query('SELECT "lastReadId" FROM "ChatState" WHERE "conversationId" = $1 AND "userId" = $2', [c.id, oid])).rows[0]?.lastReadId || 0);
+  };
+
+  // État léger, interrogé souvent pendant qu'une conversation est ouverte.
+  R.get('/api/chat/conversations/:id/status', requireChatUser, async (req, res) => {
+    const c = await loadConv(req, res);
+    if (!c) return;
+    const oid = other(c, req.me.id);
+    const blocks = await blocked(req.me.id, oid);
+    const op = await person(oid);
+    res.set('Cache-Control', 'no-store');
+    res.json({ status: statusFor(c, req.me.id), presence: blocks.length ? null : presenceOf(req.me, op), otherLastReadId: await otherRead(c, oid) });
+  });
+
+  R.get('/api/chat/settings', requireChatUser, async (req, res) => {
+    res.json({ showPresence: req.me.showPresence });
+  });
+  R.post('/api/chat/settings', requireChatUser, async (req, res) => {
+    const showPresence = req.body?.showPresence !== false;
+    await pool.query('UPDATE "User" SET "showPresence" = $1 WHERE id = $2', [showPresence, req.me.id]);
+    res.json({ showPresence });
+  });
+
+  // Demande de message : notification + e-mail au destinataire (une seule fois par conversation).
+  const announceRequest = async (c, fromId, toUser) => {
+    const who = await nameOf(pool, fromId);
+    const inserted = await notify(pool, toUser.id, { type: 'message', title: 'Nouvelle demande de message', message: `${who} veut t’écrire. Accepte la demande pour lui répondre.`, link: `/messages/${c.id}`, actorId: fromId, dedupeKey: `chatreq:${c.id}` });
+    if (inserted && sendEmail && toUser.email) {
+      sendEmail({ to: toUser.email, ...simpleTpl({
+        subject: `${who} veut t’écrire sur SONIMUSIC`, title: 'Nouvelle demande de message', badge: 'Messagerie', accent: 'blue', to: toUser.email,
+        bodyHtml: para(`<b>${esc(who)}</b> t’a envoyé une demande de message.`)
+          + para('Tant que tu n’as pas accepté, cette personne ne sait pas si tu as lu ses messages et ne peut pas t’en envoyer plus de 3. Tu peux aussi refuser ou bloquer.')
+          + para('Les messages sont chiffrés de bout en bout : personne d’autre que vous deux ne peut les lire, pas même l’équipe SONIMUSIC.'),
+        cta: { label: 'Voir la demande', url: `${frontendUrl}/messages/${c.id}` },
+      }) }).catch(() => {});
+    }
+  };
 
   R.get('/api/chat/conversations/:id/messages', requireChatUser, async (req, res) => {
     const c = await loadConv(req, res);
@@ -245,7 +307,7 @@ export function registerChatRoutes(app, deps) {
     const c = await loadConv(req, res);
     if (!c) return;
     const oid = other(c, req.me.id);
-    if (c.status === 'DECLINED') return res.status(403).json({ error: 'Cette personne n’a pas accepté ta demande de message.' });
+    if (c.status === 'DECLINED' && c.createdBy !== req.me.id) return res.status(403).json({ error: 'Tu as refusé cette demande. Accepte-la pour répondre.' });
     if ((await blocked(req.me.id, oid)).length) return res.status(403).json({ error: 'Impossible d’envoyer un message à ce compte.' });
     const o = await person(oid);
     if (!o || o.accountStatus !== 'ACTIVE') return res.status(403).json({ error: 'Ce compte n’est plus disponible.' });
@@ -267,9 +329,12 @@ export function registerChatRoutes(app, deps) {
     // Chaque appareil du destinataire doit pouvoir lire le message.
     const missing = keys.filter((k) => k.userId === oid && !seen.has(k.id));
     if (missing.length) return res.status(409).json({ error: 'Le destinataire a un nouvel appareil. Nouvel essai…', code: 'KEYS_CHANGED' });
-    if (!keys.some((k) => k.userId === oid)) return res.status(409).json({ error: 'Cette personne ne s’est pas encore connectée à la messagerie. Elle pourra lire ton message après sa prochaine connexion si tu réessaies plus tard.', code: 'NO_KEYS' });
+    if (!keys.some((k) => k.userId === oid)) {
+      if (c.status === 'REQUEST' && c.createdBy === req.me.id) await announceRequest(c, req.me.id, o);
+      return res.status(409).json({ error: `${o.artistName || o.name} ne s’est pas encore connecté(e) depuis l’ouverture de la messagerie : son appareil n’a pas encore de clé de chiffrement. Nous l’avons prévenu(e). Réessaie après sa prochaine connexion.`, code: 'NO_KEYS' });
+    }
 
-    if (c.status === 'REQUEST' && c.createdBy === req.me.id) {
+    if (['REQUEST', 'DECLINED'].includes(c.status) && c.createdBy === req.me.id) {
       const sent = Number((await pool.query('SELECT COUNT(*) FROM "ChatMessage" WHERE "conversationId" = $1 AND "senderId" = $2', [c.id, req.me.id])).rows[0].count);
       if (sent >= REQUEST_LIMIT) return res.status(429).json({ error: `Tu peux envoyer ${REQUEST_LIMIT} messages maximum tant que cette personne n’a pas accepté ta demande.` });
     }
@@ -298,9 +363,7 @@ export function registerChatRoutes(app, deps) {
       client.release();
     }
     pool.query('UPDATE "ChatKey" SET "lastUsedAt" = NOW() WHERE id = $1', [mine.id]).catch(() => {});
-    if (c.status === 'REQUEST' && c.createdBy === req.me.id) {
-      notify(pool, oid, { type: 'message', title: 'Nouvelle demande de message', message: `${await nameOf(pool, req.me.id)} veut t’écrire.`, link: `/messages/${c.id}`, actorId: req.me.id, dedupeKey: `chatreq:${c.id}` });
-    }
+    if (c.status === 'REQUEST' && c.createdBy === req.me.id) await announceRequest(c, req.me.id, o);
     res.status(201).json({ id: Number(msg.id), createdAt: msg.createdAt });
   });
 

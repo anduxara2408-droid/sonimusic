@@ -1,224 +1,58 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
-import axios from 'axios';
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ListMusic, Loader, Play, Trash2, X } from 'lucide-react';
+import api from '../lib/api';
+import { usePlayer } from '../context/PlayerContext';
+import { SongRow } from '../components/SongItems';
 
 function PlaylistDetail() {
   const { id } = useParams();
-  const { token, user } = useAuth();
   const navigate = useNavigate();
-  const [playlist, setPlaylist] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [currentSong, setCurrentSong] = useState(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const audioRef = useRef(null);
+  const { playSong } = usePlayer();
+  const [p, setP] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => { api.get(`/api/playlists/${id}`).then(({ data }) => setP(data)).catch((e) => setError(e.response?.data?.error || 'Playlist introuvable')); }, [id]);
 
-  useEffect(() => {
-    if (token) {
-      fetchPlaylist();
-    }
-  }, [id, token]);
-
-  const fetchPlaylist = async () => {
-    try {
-      const response = await axios.get(`https://sonimusic-1.onrender.com/api/playlists/${id}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      setPlaylist(response.data);
-      setLoading(false);
-    } catch (error) {
-      console.error(error);
-      setLoading(false);
-    }
+  const remove = async (songId) => {
+    await api.delete(`/api/playlists/${id}/songs/${songId}`).catch(() => {});
+    setP((x) => ({ ...x, songs: x.songs.filter((s) => s.id !== songId) }));
+  };
+  const destroy = async () => {
+    if (!window.confirm('Supprimer cette playlist ?')) return;
+    await api.delete(`/api/playlists/${id}`).catch(() => {});
+    navigate('/library');
   };
 
-  const playSong = (song) => {
-    if (!song) return;
-    if (currentSong?.id === song.id) {
-      if (isPlaying) {
-        audioRef.current?.pause();
-        setIsPlaying(false);
-      } else {
-        audioRef.current?.play();
-        setIsPlaying(true);
-      }
-    } else {
-      setCurrentSong(song);
-      setTimeout(() => {
-        if (audioRef.current) {
-          audioRef.current.play();
-          setIsPlaying(true);
-        }
-      }, 100);
-    }
-  };
-
-  const removeSong = async (songId) => {
-    if (!confirm('Retirer cette chanson de la playlist ?')) return;
-    try {
-      await axios.delete(`https://sonimusic-1.onrender.com/api/playlists/${id}/songs/${songId}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      setPlaylist({
-        ...playlist,
-        songs: playlist.songs.filter(s => s.songId !== songId)
-      });
-    } catch (error) {
-      console.error(error);
-      alert('Erreur lors de la suppression');
-    }
-  };
-
-  const deletePlaylist = async () => {
-    if (!confirm('Supprimer cette playlist ?')) return;
-    try {
-      await axios.delete(`https://sonimusic-1.onrender.com/api/playlists/${id}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      navigate('/playlists');
-    } catch (error) {
-      console.error(error);
-      alert('Erreur lors de la suppression');
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center">
-        <div className="text-white">Chargement...</div>
-      </div>
-    );
-  }
-
-  if (!playlist) {
-    return (
-      <div className="min-h-screen bg-[#0a0a0a] flex flex-col items-center justify-center p-6">
-        <h1 className="text-3xl font-bold text-white mb-4">Playlist non trouvée</h1>
-        <Link to="/playlists" className="text-[#d4af37] hover:underline">Retour aux playlists</Link>
-      </div>
-    );
-  }
-
-  const songList = playlist.songs || [];
+  if (error) return <div className="px-4 py-16 text-center text-gray-300">{error}<br /><Link to="/library" className="mt-3 inline-block text-amber-400">Ma bibliothèque</Link></div>;
+  if (!p) return <div className="flex justify-center py-20"><Loader className="h-8 w-8 animate-spin text-amber-400" /></div>;
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] p-6 pb-28">
-      <div className="max-w-7xl mx-auto">
-        
-        {/* En-tête */}
-        <div className="flex items-center justify-between mb-6">
-          <Link to="/playlists" className="text-[#d4af37] hover:underline text-sm">
-            ← Retour aux playlists
-          </Link>
-          <button
-            onClick={deletePlaylist}
-            className="text-red-400 hover:text-red-300 text-sm"
-          >
-            Supprimer la playlist
-          </button>
-        </div>
-
-        {/* Info playlist */}
-        <div className="bg-gray-900/50 rounded-xl p-6 mb-6">
-          <div className="flex items-center gap-6">
-            <div className="w-32 h-32 bg-gradient-to-br from-[#d4af37]/30 to-[#d4af37]/10 rounded-2xl flex items-center justify-center text-5xl flex-shrink-0">
-              {null}
-            </div>
-            <div>
-              <h1 className="text-3xl font-bold text-white">{playlist.name}</h1>
-              {playlist.description && (
-                <p className="text-gray-400 mt-1">{playlist.description}</p>
-              )}
-              <p className="text-gray-500 text-sm mt-2">
-                {songList.length} titres • {playlist.isPublic ? 'Publique' : 'Privée'}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Liste des musiques */}
-        <div className="bg-gray-900/30 rounded-xl overflow-hidden">
-          {songList.length === 0 ? (
-            <div className="text-center text-gray-400 py-12">
-              <p className="text-2xl mb-4"></p>
-              <p>Aucune musique dans cette playlist.</p>
-              <Link to="/discover" className="text-[#d4af37] hover:underline mt-2 inline-block">
-                Ajouter des musiques
-              </Link>
-            </div>
-          ) : (
-            songList.map((item, index) => (
-              <div 
-                key={item.id} 
-                className={`flex items-center justify-between py-3 px-4 hover:bg-gray-800/50 transition-all cursor-pointer ${index !== songList.length - 1 ? 'border-b border-gray-800/30' : ''}`}
-              >
-                <div className="flex items-center gap-4 flex-1 min-w-0">
-                  <span className="text-gray-500 text-xs w-6 text-center">{index + 1}</span>
-                  <img 
-                    src={item.song?.coverArt ? `https://sonimusic-1.onrender.com/${item.song.coverArt}` : '/images/logo-sonimusic.png'} 
-                    alt={item.song?.title}
-                    className="w-10 h-10 object-cover rounded"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-white text-sm font-medium truncate">{item.song?.title || 'Titre inconnu'}</p>
-                    <p className="text-gray-400 text-xs truncate">
-                      {item.song?.artist?.artistName || item.song?.artist?.name || 'Artiste inconnu'}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-4 flex-shrink-0">
-                  <button
-                    onClick={() => playSong(item.song)}
-                    className="text-white hover:text-[#d4af37] transition-all text-sm"
-                  >
-                    {currentSong?.id === item.song?.id && isPlaying ? '⏸' : '▶'}
-                  </button>
-                  <button
-                    onClick={() => removeSong(item.songId)}
-                    className="text-gray-500 hover:text-red-400 transition-all text-sm"
-                    title="Retirer de la playlist"
-                  >
-                    ✕
-                  </button>
-                </div>
-              </div>
-            ))
-          )}
+    <div className="mx-auto w-full max-w-4xl px-4 py-6">
+      <div className="mb-6 flex items-end gap-4">
+        <div className="flex h-24 w-24 flex-shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500/40 to-fuchsia-700/40 sm:h-32 sm:w-32"><ListMusic className="h-10 w-10 text-white" /></div>
+        <div className="min-w-0">
+          <p className="text-xs font-bold uppercase tracking-widest text-gray-400">Playlist {p.isPublic ? 'publique' : 'privée'}</p>
+          <h1 className="truncate text-3xl font-black text-white sm:text-4xl">{p.name}</h1>
+          {p.description && <p className="mt-1 text-sm text-gray-400">{p.description}</p>}
+          <p className="mt-1 text-xs text-gray-500">{p.ownerName} · {p.songs.length} titre{p.songs.length > 1 ? 's' : ''}</p>
         </div>
       </div>
-
-      {/* Lecteur audio */}
-      {currentSong && (
-        <div className="fixed bottom-0 left-0 right-0 bg-[#121212] border-t border-gray-800 px-4 py-3 z-50">
-          <div className="max-w-7xl mx-auto flex items-center justify-between">
-            <div className="flex items-center gap-3 min-w-0 flex-1">
-              <img 
-                src={currentSong.coverArt ? `https://sonimusic-1.onrender.com/${currentSong.coverArt}` : '/images/logo-sonimusic.png'} 
-                alt={currentSong.title}
-                className="w-10 h-10 object-cover rounded"
-              />
-              <div className="min-w-0 flex-1">
-                <p className="text-white text-sm font-medium truncate">{currentSong.title}</p>
-                <p className="text-gray-400 text-xs truncate">
-                  {currentSong.artist?.artistName || currentSong.artist?.name || 'Artiste'}
-                </p>
-              </div>
+      <div className="mb-4 flex flex-wrap gap-2">
+        {p.songs.length > 0 && <button onClick={() => playSong(p.songs[0], p.songs)} className="inline-flex items-center gap-2 rounded-full bg-amber-500 px-6 py-3 text-sm font-bold text-black hover:bg-amber-400"><Play className="h-4 w-4" fill="currentColor" /> Écouter</button>}
+        {p.isOwner && <button onClick={destroy} className="inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-3 text-sm text-gray-300 hover:text-red-300"><Trash2 className="h-4 w-4" /> Supprimer la playlist</button>}
+      </div>
+      {p.songs.length === 0 ? (
+        <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-10 text-center text-gray-400">
+          Aucun titre dans cette playlist.<br /><Link to="/discover" className="mt-2 inline-block text-amber-400">Découvrir des titres</Link>
+        </div>
+      ) : (
+        <div className="space-y-0.5">
+          {p.songs.map((s, i) => (
+            <div key={s.id} className="flex items-center gap-1">
+              <div className="min-w-0 flex-1"><SongRow song={s} list={p.songs} rank={i + 1} /></div>
+              {p.isOwner && <button onClick={() => remove(s.id)} className="p-2 text-gray-600 hover:text-red-400" aria-label="Retirer de la playlist"><X className="h-4 w-4" /></button>}
             </div>
-            <div className="flex items-center gap-4 flex-shrink-0">
-              <button
-                onClick={() => playSong(currentSong)}
-                className="bg-[#d4af37] text-black w-9 h-9 rounded-full flex items-center justify-center hover:scale-110 transition-all text-sm"
-              >
-                {isPlaying ? '⏸' : '▶'}
-              </button>
-            </div>
-          </div>
-          <audio
-            ref={audioRef}
-            src={currentSong.audioFile ? `https://sonimusic-1.onrender.com/${currentSong.audioFile}` : ''}
-            onEnded={() => setIsPlaying(false)}
-            className="hidden"
-          />
+          ))}
         </div>
       )}
     </div>
