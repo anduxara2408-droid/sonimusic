@@ -40,6 +40,7 @@ import Cgu from './pages/Cgu';
 import Mentions from './pages/Mentions';
 import Artists from './pages/Artists';
 import Contact from './pages/Contact';
+import XaraMotionLabel from './pages/XaraMotionLabel';
 import UserProfile from './pages/UserProfile';
 
 import ReleasePage from './pages/store/ReleasePage';
@@ -137,6 +138,7 @@ function App() {
             <Route path="/securite/alerte" element={<Layout><SecurityAlert /></Layout>} />
             <Route path="/soutenir" element={<Layout><Support /></Layout>} />
             <Route path="/contact" element={<Layout><Contact /></Layout>} />
+            <Route path="/xara-motion-label" element={<Layout><XaraMotionLabel /></Layout>} />
             <Route path="/user/:id" element={<Layout><UserProfile /></Layout>} />
             <Route path="/boutique" element={<Layout><Store /></Layout>} />
             <Route path="/release/:id" element={<Layout><ReleasePage /></Layout>} />
