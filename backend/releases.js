@@ -1,5 +1,6 @@
 // Publication de musique : envois sécurisés, contrôles automatiques,
 // validation par l'équipe, avertissements et diffusion protégée.
+import { parseFeaturing, parseLabel, parseDownloadAt, announceCredits, DRAFT_KEEP_SQL } from './publishing.js';
 import { notify as pushNotify, notifyAdmins, notifyFollowers } from './notify.js';
 import { layout } from './emails.js';
 import crypto from 'crypto';
@@ -117,7 +118,7 @@ const MIME_BY_EXT = {
 };
 
 const MAX_ACTIVE_STRIKES = 3;
-const KIND_TRACKS = { SINGLE: [1, 3], EP: [2, 7], ALBUM: [6, 30] };
+const KIND_TRACKS = { SINGLE: [1, 3], EP: [2, 7], MIXTAPE: [3, 40], ALBUM: [6, 30] };
 const BEAT_SOURCES = ['own', 'exclusive', 'lease', 'free'];
 const REQUIRED_DECLARATIONS = {
   FREE: ['rights', 'samples', 'terms', 'accuracy'],
@@ -393,8 +394,8 @@ export function registerReleaseRoutes(app, deps) {
       }
 
       const mode = b.mode === 'SALE' ? 'SALE' : b.mode === 'FREE' ? 'FREE' : null;
-      const kind = ['SINGLE', 'EP', 'ALBUM'].includes(b.kind) ? b.kind : null;
-      if (!mode || !kind) return res.status(400).json({ error: 'Choisis le type de sortie (gratuit ou à vendre ; single, EP ou album).' });
+      const kind = ['SINGLE', 'EP', 'MIXTAPE', 'ALBUM'].includes(b.kind) ? b.kind : null;
+      if (!mode || !kind) return res.status(400).json({ error: 'Choisis le type de sortie (gratuit ou à vendre ; single, EP, mixtape ou album).' });
       const title = str(b.title, 120);
       if (title.length < 1) return res.status(400).json({ error: 'Le titre est obligatoire.' });
       const primaryArtist = str(b.primaryArtist, 100) || req.creator.artistName || req.creator.name;
@@ -402,7 +403,13 @@ export function registerReleaseRoutes(app, deps) {
       if (!genre) return res.status(400).json({ error: 'Choisis un genre.' });
       const language = str(b.language, 40);
       const description = str(b.description, 2000);
-      const featuring = str(b.featuring, 200);
+      const feat = await parseFeaturing(pool, b.featuring, userId);
+      if (feat.error) return res.status(400).json({ error: feat.error });
+      const featuring = feat.text;
+      const lab = await parseLabel(pool, b.labelId, b.labelAccess);
+      if (lab.error) return res.status(400).json({ error: lab.error });
+      const dl = parseDownloadAt(mode === 'SALE' ? b.downloadAt : null);
+      if (dl.error) return res.status(400).json({ error: dl.error });
       const explicit = b.explicit === true;
       let releaseDate = null;
       if (b.releaseDate) {
@@ -480,8 +487,10 @@ export function registerReleaseRoutes(app, deps) {
         const dup = audio.checks?.duplicates || [];
         if (dup.some((d) => !d.sameOwner)) reviewReasons.push(`Titre ${i + 1} : correspond à un titre d'un autre compte.`);
         if (audio.checks?.warnings?.length) reviewReasons.push(`Titre ${i + 1} : point(s) à contrôler (${audio.checks.warnings.join(' ; ')}).`);
+        const tFeat = await parseFeaturing(pool, t.featuring, userId);
+        if (tFeat.error) return res.status(400).json({ error: `Titre ${i + 1} : ${tFeat.error}` });
         tracks.push({
-          position: i + 1, title: tTitle, featuring: str(t.featuring, 200), isrc, explicit: t.explicit === true || explicit,
+          position: i + 1, title: tTitle, featuring: tFeat.text, featuringIds: tFeat.ids, isrc, explicit: t.explicit === true || explicit,
           audio, preview, credits, duration: Math.round(Number(audio.meta?.duration) || 0),
         });
       }
@@ -532,7 +541,10 @@ export function registerReleaseRoutes(app, deps) {
         );
         release = r.rows[0];
         const ref = `SM-${new Date().getFullYear()}-${String(release.id).padStart(6, '0')}`;
-        await client.query('UPDATE "Release" SET ref = $1 WHERE id = $2', [ref, release.id]);
+        await client.query(
+          'UPDATE "Release" SET ref = $1, "featuringIds" = $2, "labelId" = $3, "labelAccess" = $4, "labelStatus" = $5, "downloadAt" = $6 WHERE id = $7',
+          [ref, feat.ids, lab.labelId, lab.labelAccess, lab.labelStatus, dl.downloadAt, release.id],
+        );
         release.ref = ref;
 
         for (const t of tracks) {
@@ -546,11 +558,13 @@ export function registerReleaseRoutes(app, deps) {
           const songId = s.rows[0].id;
           await client.query('UPDATE "Song" SET "audioFile" = $1 WHERE id = $2', [`${publicApiUrl}/api/stream/${songId}`, songId]);
           await client.query(
-            `INSERT INTO "ReleaseTrack" ("releaseId", position, title, featuring, isrc, explicit, "audioUploadId", "previewUploadId", duration, credits, "songId")
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
-            [release.id, t.position, t.title, t.featuring, t.isrc || null, t.explicit, t.audio.id, t.preview?.id || null, t.duration, JSON.stringify(t.credits), songId],
+            `INSERT INTO "ReleaseTrack" ("releaseId", position, title, featuring, isrc, explicit, "audioUploadId", "previewUploadId", duration, credits, "songId", "featuringIds")
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+            [release.id, t.position, t.title, t.featuring, t.isrc || null, t.explicit, t.audio.id, t.preview?.id || null, t.duration, JSON.stringify(t.credits), songId, t.featuringIds],
           );
         }
+        // Le brouillon a servi : on le supprime.
+        if (toInt(b.draftId)) await client.query('DELETE FROM "ReleaseDraft" WHERE id = $1 AND "userId" = $2', [toInt(b.draftId), userId]);
         await client.query('COMMIT');
       } catch (e) {
         await client.query('ROLLBACK').catch(() => {});
@@ -581,6 +595,7 @@ export function registerReleaseRoutes(app, deps) {
         }).catch(() => {});
       }
 
+      announceCredits(pool, release.id, { sendEmail, frontendUrl, published: publishNow }).catch((e) => console.error('Crédits:', e.message));
       res.status(201).json({ success: true, id: release.id, ref: release.ref, status });
     } catch (e) {
       console.error('Erreur soumission sortie:', e.message);
@@ -593,6 +608,8 @@ export function registerReleaseRoutes(app, deps) {
     try {
       const { rows } = await pool.query(
         `SELECT r.id, r.ref, r.mode, r.kind, r.title, r.status, r."coverUrl", r.price, r."rejectionReason", r."createdAt", r."reviewedAt",
+                r.genre, r.featuring, r."downloadAt", r."labelId", r."labelAccess", r."labelStatus",
+                (SELECT COALESCE("artistName", name) FROM "User" WHERE id = r."labelId") AS "labelName",
                 (SELECT COUNT(*)::int FROM "ReleaseTrack" t WHERE t."releaseId" = r.id) AS tracks
            FROM "Release" r WHERE r."artistId" = $1 ORDER BY r."createdAt" DESC LIMIT 100`, [req.user.id],
       );
@@ -734,6 +751,7 @@ export function registerReleaseRoutes(app, deps) {
       }[action];
       sendEmail({ to: r.email, subject: mail.subject, html: emailLayout(mail.title, mail.body) }).catch(() => {});
       notify(r.artistId, mail.title, action === 'approve' ? `« ${r.title} » est en ligne.` : `« ${r.title} » : ${reason.slice(0, 180)}`);
+      if (action === 'approve') announceCredits(pool, id, { sendEmail, frontendUrl, published: true }).catch(() => {});
       if (action === 'approve') notifyFollowers(pool, r.artistId, { title: 'Nouvelle sortie', message: `${r.who} a publié « ${r.title} ».`, link: `/release/${id}`, dedupeKey: `release:${id}` });
       res.json({ success: true, status: newStatus, strikes });
     } catch (e) {
@@ -753,8 +771,8 @@ export function registerReleaseRoutes(app, deps) {
     if (!storageConfigured()) return;
     try {
       const { rows } = await pool.query(
-        `SELECT id, bucket, key FROM "Upload" WHERE (status IN ('PENDING','READY','REJECTED') AND "createdAt" < NOW() - INTERVAL '24 hours')
-            OR (status = 'ORPHAN' AND "expiresAt" < NOW()) LIMIT 200`,
+        `SELECT id, bucket, key FROM "Upload" WHERE ((status IN ('PENDING','READY','REJECTED') AND "createdAt" < NOW() - INTERVAL '24 hours')
+            OR (status = 'ORPHAN' AND "expiresAt" < NOW())) AND ${DRAFT_KEEP_SQL} LIMIT 200`,
       );
       for (const u of rows) {
         // eslint-disable-next-line no-await-in-loop

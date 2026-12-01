@@ -1,9 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
-  AlertCircle, Check, CheckCircle, ChevronRight, CreditCard, Disc3, FileWarning, Image, Loader, Music, Pause, Play, ShieldCheck, Trash2, Upload, X,
+  AlertCircle, Check, CheckCircle, CheckCircle2, ChevronRight, Clock, CreditCard, Save, Disc3, FileWarning, Image, Loader, Music, Pause, Play, ShieldCheck, Trash2, Upload, X,
 } from 'lucide-react';
-import api from '../../lib/api';
+import api, { API_URL } from '../../lib/api';
+import { FeaturingPicker, LabelPicker } from '../../components/studio/PeoplePicker';
 import { useAuth } from '../../context/AuthContext';
 import { analyzeAudio, analyzeCover, describeAudioChecks, makePreview, sha256File } from '../../lib/mediaChecks';
 import { errorMessage, uploadFile } from '../../lib/upload';
@@ -14,6 +15,7 @@ const LANGUAGES = ['Français', 'Anglais', 'Hassaniya', 'Arabe', 'Wolof', 'Pulaa
 const KINDS = {
   SINGLE: { label: 'Single', hint: '1 à 3 titres', min: 1, max: 3 },
   EP: { label: 'EP', hint: '2 à 7 titres', min: 2, max: 7 },
+  MIXTAPE: { label: 'Mixtape', hint: '3 à 40 titres', min: 3, max: 40 },
   ALBUM: { label: 'Album', hint: '6 à 30 titres', min: 6, max: 30 },
 };
 const BEAT_SOURCES = [
@@ -22,6 +24,13 @@ const BEAT_SOURCES = [
   { id: 'lease', label: 'Licence non exclusive (lease)', hint: 'Vérifie que ta licence autorise la vente.' },
   { id: 'free', label: 'Beat gratuit avec autorisation', hint: 'Le producteur autorise l’usage commercial par écrit.' },
 ];
+const LABEL_ACCESS = [
+  { id: 'CREDIT', title: 'Nom seulement', text: 'Le nom du label apparaît sur la sortie.' },
+  { id: 'STATS', title: 'Nom + statistiques', text: 'Le label voit aussi les écoutes et les j’aime de cette sortie.' },
+  { id: 'FULL', title: 'Nom + statistiques + ventes', text: 'Le label voit aussi les ventes et les revenus de cette sortie.' },
+];
+const DRAFT_KEY = 'sonimusic:lastDraft';
+const featText = (list) => (list || []).map((f) => f.name).join(', ');
 const STEPS = ['Type', 'Audio', 'Pochette', 'Infos', 'Récapitulatif'];
 
 const input = 'w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white placeholder-gray-500 outline-none transition focus:border-amber-500 focus:bg-white/[0.06]';
@@ -74,13 +83,15 @@ const Dropzone = ({ accept, multiple, onFiles, children, disabled }) => {
 const Publish = () => {
   const { user } = useAuth();
   const rates = useRates();
+  const [params, setParams] = useSearchParams();
   const [step, setStep] = useState(0);
   const [mode, setMode] = useState(null);
   const [kind, setKind] = useState('SINGLE');
   const [tracks, setTracks] = useState([]);
   const [cover, setCover] = useState(null);
   const [info, setInfo] = useState({
-    title: '', primaryArtist: user?.artistName || user?.name || '', featuring: '', genre: '', language: 'Français',
+    title: '', primaryArtist: user?.artistName || user?.name || '', featuring: [], genre: '', language: 'Français',
+    label: null, labelAccess: 'STATS', downloadAt: '',
     releaseDate: new Date().toISOString().slice(0, 10), description: '', explicit: false, upc: '',
     price: '', beatSource: '', beatProducer: '', beatLicense: '',
   });
@@ -94,19 +105,131 @@ const Publish = () => {
   const [playing, setPlaying] = useState(null);
   const audioRef = useRef(null);
   const topRef = useRef(null);
+  // Brouillon enregistré automatiquement.
+  const [draft, setDraft] = useState(null); // { id, number }
+  const [saveState, setSaveState] = useState('');
+  const saveStateRef = useRef('');
+  saveStateRef.current = saveState;
+  const [drafts, setDrafts] = useState(null);
+  const [resumed, setResumed] = useState(null);
+  const loadedRef = useRef(false);
 
   const setI = (k) => (e) => setInfo((s) => ({ ...s, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
   const updateTrack = (id, patch) => setTracks((ts) => ts.map((t) => (t.id === id ? { ...t, ...(typeof patch === 'function' ? patch(t) : patch) } : t)));
 
   // Avertit avant de quitter la page en cours de publication.
+  // (Le brouillon est enregistré automatiquement ; on ne prévient que si un envoi ou une sauvegarde est en cours.)
+  const uploading = tracks.some((t) => ['analyzing', 'uploading', 'checking'].includes(t.state)) || ['uploading', 'checking', 'analyzing'].includes(cover?.state);
+  const unsaved = ['pending', 'saving', 'error'].includes(saveStateRef.current);
   useEffect(() => {
-    const dirty = tracks.length > 0 && !done;
+    const dirty = !done && (uploading || (tracks.length > 0 && unsaved));
     const h = (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } };
     window.addEventListener('beforeunload', h);
     return () => window.removeEventListener('beforeunload', h);
-  }, [tracks.length, done]);
+  }, [tracks.length, done, uploading, unsaved]);
 
   useEffect(() => { topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [step]);
+
+  // ---------- BROUILLONS ----------
+  const serialize = useCallback(() => ({
+    mode, kind, info, note, decl,
+    tracks: tracks.map((t) => ({
+      uploadId: t.uploadId || null, fileName: t.fileName || t.file?.name, fileSize: t.fileSize || t.file?.size, state: t.state,
+      meta: t.meta, warnings: t.warnings, duration: t.duration, title: t.title, featuring: (t.featuring || []).map((f) => ({ id: f.id, name: f.name })), isrc: t.isrc, explicit: t.explicit,
+      composer: t.composer, lyricist: t.lyricist, producer: t.producer, performers: t.performers,
+      previewStart: t.previewStart, previewId: t.previewId, previewBuiltFrom: t.previewBuiltFrom,
+    })).filter((t) => t.uploadId),
+    cover: cover?.uploadId ? { uploadId: cover.uploadId, url: `${API_URL}/api/media/${cover.uploadId}`, width: cover.width, height: cover.height, warnings: cover.warnings, state: cover.state, fileName: cover.fileName || cover.file?.name, fileSize: cover.fileSize || cover.file?.size } : null,
+    proofs: proofs.filter((p) => p.uploadId).map((p) => ({ uploadId: p.uploadId, fileName: p.fileName || p.file?.name, state: p.state })),
+  }), [mode, kind, info, note, decl, tracks, cover, proofs]);
+
+  const hydrate = (d, missing = []) => {
+    const data = d.data || {};
+    const gone = new Set(missing);
+    setMode(data.mode || null);
+    setKind(data.kind || 'SINGLE');
+    setInfo((s) => ({ ...s, ...(data.info || {}), featuring: Array.isArray(data.info?.featuring) ? data.info.featuring : [] }));
+    setNote(data.note || '');
+    setDecl(data.decl || {});
+    setTracks((data.tracks || []).map((t) => ({
+      ...t, id: ++uid, file: null, buffer: null, progress: 1, errors: gone.has(t.uploadId) ? ['Fichier expiré : retire ce titre et renvoie-le.'] : [],
+      state: gone.has(t.uploadId) ? 'error' : t.state, uploadId: gone.has(t.uploadId) ? null : t.uploadId,
+      featuring: Array.isArray(t.featuring) ? t.featuring : [], previewId: gone.has(t.previewId) ? null : t.previewId,
+    })));
+    setCover(data.cover && !gone.has(data.cover.uploadId) ? { ...data.cover, previewUrl: data.cover.url, errors: [], progress: 1 } : null);
+    setProofs((data.proofs || []).filter((p) => !gone.has(p.uploadId)).map((p) => ({ ...p, id: ++uid })));
+    setStep(Math.min(d.step || 0, 4));
+    setDraft({ id: d.id, number: d.number });
+    try { localStorage.setItem(DRAFT_KEY, String(d.id)); } catch { /* ignore */ }
+  };
+
+  const openDraft = async (id, auto = false) => {
+    try {
+      const { data } = await api.get(`/api/releases/drafts/${id}`);
+      loadedRef.current = false;
+      hydrate(data, data.missingUploads);
+      setResumed({ number: data.number, auto });
+      setTimeout(() => { loadedRef.current = true; }, 0);
+      return true;
+    } catch {
+      try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
+      return false;
+    }
+  };
+
+  // À l'ouverture : ?draft=ID (notification), sinon le dernier brouillon de cet appareil.
+  useEffect(() => {
+    (async () => {
+      const fromUrl = Number(params.get('draft'));
+      let last = null;
+      try { last = Number(localStorage.getItem(DRAFT_KEY)); } catch { /* ignore */ }
+      if (fromUrl) await openDraft(fromUrl, false);
+      else if (last) await openDraft(last, true);
+      loadedRef.current = true;
+      api.get('/api/releases/drafts').then(({ data }) => setDrafts(data)).catch(() => setDrafts([]));
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Sauvegarde automatique 1,5 s après chaque changement (dès que le type est choisi).
+  const saving = useRef(Promise.resolve());
+  useEffect(() => {
+    if (!loadedRef.current || done || !mode) return undefined;
+    setSaveState('pending');
+    const t = setTimeout(() => {
+      saving.current = saving.current.then(async () => {
+        setSaveState('saving');
+        try {
+          const { data } = await api.put(`/api/releases/drafts${draft?.id ? `/${draft.id}` : ''}`, { data: serialize(), step });
+          if (!draft?.id || draft.id !== data.id) {
+            setDraft({ id: data.id, number: data.number });
+            try { localStorage.setItem(DRAFT_KEY, String(data.id)); } catch { /* ignore */ }
+          }
+          setSaveState('saved');
+        } catch {
+          setSaveState('error');
+        }
+      });
+    }, 1500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [serialize, step, done]);
+
+  const startOver = async () => {
+    if (!window.confirm('Recommencer une nouvelle publication ? Ton brouillon reste disponible dans « Mes brouillons ».')) return;
+    try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
+    if (params.get('draft')) { params.delete('draft'); setParams(params, { replace: true }); }
+    window.location.reload();
+  };
+  const deleteDraft = async (id) => {
+    if (!window.confirm('Supprimer ce brouillon ?')) return;
+    await api.delete(`/api/releases/drafts/${id}`).catch(() => {});
+    setDrafts((ds) => (ds || []).filter((d) => d.id !== id));
+    if (draft?.id === id) {
+      try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
+      window.location.reload();
+    }
+  };
 
   // ---------- AUDIO ----------
   const addAudio = async (files) => {
@@ -119,7 +242,7 @@ const Publish = () => {
     const list = accepted.slice(0, room).map((file) => ({
       id: ++uid, file, state: 'analyzing', progress: 0, errors: [], warnings: [], meta: null,
       title: file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 120),
-      featuring: '', isrc: '', explicit: false, composer: '', lyricist: '', producer: '', performers: '',
+      featuring: [], isrc: '', explicit: false, composer: '', lyricist: '', producer: '', performers: '',
       previewStart: null, previewId: null, buffer: null, duration: null,
     }));
     setTracks((ts) => [...ts, ...list]);
@@ -168,7 +291,7 @@ const Publish = () => {
 
   const togglePlay = (t, from = 0) => {
     const a = audioRef.current;
-    if (!a) return;
+    if (!a || !t.file) return;
     if (playing === t.id) { a.pause(); setPlaying(null); return; }
     if (a.dataset.src) URL.revokeObjectURL(a.dataset.src);
     const url = URL.createObjectURL(t.file);
@@ -267,6 +390,7 @@ const Publish = () => {
     for (let i = 0; i < tracks.length; i += 1) {
       const t = tracks[i];
       if (t.previewId && t.previewBuiltFrom === t.previewStart) continue;
+      if (!t.buffer && !t.file) throw new Error(`Titre ${i + 1} : pour préparer l’extrait de 45 s, retire ce titre à l’étape « Audio » et renvoie le fichier (brouillon repris sur un autre appareil ou après fermeture de la page).`);
       if (!t.buffer) throw new Error(`Titre ${i + 1} : fichier trop lourd pour préparer l’extrait dans le navigateur. Envoie une version MP3 320 kbit/s.`);
       setBusyText(`Préparation de l’extrait ${i + 1}/${tracks.length}…`);
       // eslint-disable-next-line no-await-in-loop
@@ -293,7 +417,10 @@ const Publish = () => {
     setBusy(true); setError(''); setBusyText('Publication…');
     try {
       const { data } = await api.post('/api/releases', {
-        mode, kind, ...info, price: mode === 'SALE' ? Number(info.price) : undefined, upc: info.upc.replace(/\s/g, ''),
+        mode, kind, ...info, label: undefined, labelId: info.label?.id || null, labelAccess: info.labelAccess,
+        featuring: info.featuring.map((f) => ({ id: f.id, name: f.name })),
+        downloadAt: mode === 'SALE' && info.downloadAt ? new Date(info.downloadAt).toISOString() : null, draftId: draft?.id,
+        price: mode === 'SALE' ? Number(info.price) : undefined, upc: info.upc.replace(/\s/g, ''),
         coverUploadId: cover.uploadId, noteToTeam: note,
         proofUploadIds: proofs.filter((p) => p.state === 'ok').map((p) => p.uploadId),
         declarations: Object.fromEntries(declarations.map(([k]) => [k, true])),
@@ -304,6 +431,7 @@ const Publish = () => {
         })),
       }, { timeout: 60000 });
       audioRef.current?.pause();
+      try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
       setDone(data);
     } catch (err) {
       setError(errorMessage(err, 'La publication a échoué. Réessaie.'));
@@ -343,8 +471,42 @@ const Publish = () => {
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-400">Studio</p>
           <h1 className="mt-1 text-3xl font-black text-white">Publier de la musique</h1>
         </div>
-        {mode && <span className="rounded-full border border-white/10 px-3 py-1.5 text-xs font-semibold text-gray-300">{mode === 'SALE' ? 'À vendre' : 'Gratuit'} · {KINDS[kind].label}</span>}
+        <div className="flex flex-wrap items-center gap-2">
+          {draft && (
+            <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${saveState === 'error' ? 'bg-red-500/15 text-red-300' : 'bg-white/5 text-gray-300'}`}>
+              {saveState === 'saving' || saveState === 'pending' ? <Loader className="h-3 w-3 animate-spin" /> : saveState === 'error' ? <AlertCircle className="h-3 w-3" /> : <CheckCircle2 className="h-3 w-3 text-emerald-400" />}
+              Brouillon n°{draft.number} · {saveState === 'error' ? 'non enregistré, vérifie ta connexion' : saveState === 'saving' || saveState === 'pending' ? 'enregistrement…' : 'enregistré'}
+            </span>
+          )}
+          {mode && <span className="rounded-full border border-white/10 px-3 py-1.5 text-xs font-semibold text-gray-300">{mode === 'SALE' ? 'À vendre' : 'Gratuit'} · {KINDS[kind].label}</span>}
+        </div>
       </div>
+
+      {resumed && (
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-100">
+          <span className="flex items-center gap-2"><Save className="h-4 w-4" /> Brouillon n°{resumed.number} repris là où tu l’avais laissé.</span>
+          <button type="button" onClick={startOver} className="font-semibold text-white underline-offset-2 hover:underline">Commencer une nouvelle publication</button>
+        </div>
+      )}
+      {!draft && drafts?.length > 0 && step === 0 && (
+        <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+          <p className="flex items-center gap-2 text-sm font-semibold text-white"><Clock className="h-4 w-4 text-amber-400" /> Mes brouillons</p>
+          <ul className="mt-2 divide-y divide-white/5">
+            {drafts.map((d) => (
+              <li key={d.id} className="flex items-center gap-3 py-2">
+                {d.summary.coverUrl ? <img src={d.summary.coverUrl} alt="" className="h-10 w-10 rounded-lg object-cover" /> : <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/5"><Disc3 className="h-5 w-5 text-gray-500" /></span>}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold text-white">N°{d.number} · {d.title || 'Sans titre'}</span>
+                  <span className="block text-xs text-gray-400">{d.summary.tracks} titre{d.summary.tracks > 1 ? 's' : ''} · étape {d.step + 1}/5 · modifié le {new Date(d.updatedAt).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}</span>
+                </span>
+                <button type="button" onClick={() => openDraft(d.id)} className="rounded-full bg-amber-500 px-3 py-1.5 text-xs font-bold text-black hover:bg-amber-400">Reprendre</button>
+                <button type="button" onClick={() => deleteDraft(d.id)} className="rounded-lg p-1.5 text-gray-500 hover:text-red-400" aria-label="Supprimer le brouillon"><Trash2 className="h-4 w-4" /></button>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-[11px] text-gray-500">Les brouillons sont gardés 30 jours après la dernière modification.</p>
+        </div>
+      )}
 
       {/* Progression */}
       <ol className="mt-8 grid grid-cols-5 gap-2">
@@ -369,7 +531,7 @@ const Publish = () => {
         {step === 0 && (
           <div>
             <h2 className="text-xl font-bold text-white">Comment veux-tu diffuser ce projet ?</h2>
-            <p className="mt-1 text-sm text-gray-400">Le formulaire s’adapte à ton choix.</p>
+            <p className="mt-1 text-sm text-gray-400">Le formulaire s’adapte à ton choix. Tout est enregistré automatiquement : tu peux quitter la page et reprendre plus tard.</p>
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
               {[
                 { id: 'FREE', icon: Music, title: 'Gratuit', text: 'Écoute libre pour tous. En ligne dès que les contrôles automatiques sont validés.' },
@@ -387,7 +549,7 @@ const Publish = () => {
               ))}
             </div>
             <h3 className="mt-8 text-sm font-semibold text-gray-300">Format</h3>
-            <div className="mt-3 grid grid-cols-3 gap-3">
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {Object.entries(KINDS).map(([id, k]) => (
                 <button key={id} type="button" onClick={() => setKind(id)} aria-pressed={kind === id}
                   className={`rounded-2xl border p-4 text-left transition ${kind === id ? 'border-amber-500 bg-amber-500/10' : 'border-white/10 bg-white/[0.03] hover:border-white/25'}`}>
@@ -426,16 +588,16 @@ const Publish = () => {
                       <span className="text-center text-xs font-bold text-gray-500">{i + 1}</span>
                       <button type="button" onClick={() => move(i, 1)} disabled={i === tracks.length - 1} className="rounded p-0.5 text-gray-500 hover:text-white disabled:opacity-20" aria-label="Descendre"><ChevronRight className="h-4 w-4 rotate-90" /></button>
                     </div>
-                    <button type="button" onClick={() => togglePlay(t)} className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-white/10 text-white hover:bg-amber-500 hover:text-black" aria-label="Écouter">
+                    <button type="button" onClick={() => togglePlay(t)} disabled={!t.file} title={!t.file ? 'Écoute indisponible pour un titre repris d’un brouillon' : undefined} className="flex h-11 disabled:opacity-30 w-11 flex-shrink-0 items-center justify-center rounded-full bg-white/10 text-white hover:bg-amber-500 hover:text-black" aria-label="Écouter">
                       {playing === t.id ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
                     </button>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="truncate font-semibold text-white">{t.file.name}</p>
+                        <p className="truncate font-semibold text-white">{t.fileName || t.file?.name}</p>
                         <StatusPill state={t.state} />
                       </div>
                       <p className="mt-0.5 text-xs text-gray-400">
-                        {fmtSize(t.file.size)} · {fmtTime(t.duration)}
+                        {(t.fileSize || t.file?.size) ? `${fmtSize(t.fileSize || t.file.size)} · ` : ''}{fmtTime(t.duration)}
                         {t.meta && ` · ${t.meta.format?.toUpperCase()} · ${(t.meta.sampleRate / 1000).toString().replace('.', ',')} kHz${t.meta.bitsPerSample ? ` · ${t.meta.bitsPerSample} bits` : ''}${t.meta.bitrate && t.meta.format === 'mp3' ? ` · ${t.meta.bitrate} kbit/s` : ''}`}
                       </p>
                       {['uploading', 'checking'].includes(t.state) && (
@@ -482,7 +644,7 @@ const Publish = () => {
                   <div className="mt-4">
                     <div className="flex flex-wrap items-center gap-2">
                       <StatusPill state={cover.state} />
-                      {cover.width && <span className="text-xs text-gray-400">{cover.width} × {cover.height} px · {fmtSize(cover.file.size)}</span>}
+                      {cover.width && <span className="text-xs text-gray-400">{cover.width} × {cover.height} px{(cover.fileSize || cover.file?.size) ? ` · ${fmtSize(cover.fileSize || cover.file.size)}` : ''}</span>}
                     </div>
                     {['uploading', 'checking'].includes(cover.state) && <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-amber-500" style={{ width: `${Math.round(cover.progress * 100)}%` }} /></div>}
                     <Issues errors={cover.errors} warnings={cover.warnings} />
@@ -501,8 +663,8 @@ const Publish = () => {
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div className="sm:col-span-2"><label className={label} htmlFor="r-title">Titre de la sortie</label><input id="r-title" className={input} maxLength={120} value={info.title} onChange={setI('title')} placeholder={kind === 'SINGLE' ? 'Souvent le nom du titre principal' : 'Nom du projet'} /></div>
                 <div><label className={label} htmlFor="r-artist">Artiste principal</label><input id="r-artist" className={input} maxLength={100} value={info.primaryArtist} onChange={setI('primaryArtist')} /></div>
-                <div><label className={label} htmlFor="r-feat">Featuring (facultatif)</label><input id="r-feat" className={input} maxLength={200} value={info.featuring} onChange={setI('featuring')} placeholder="Séparés par des virgules" /></div>
-                <div><label className={label} htmlFor="r-genre">Genre</label>
+                <div className="sm:col-span-2"><label className={label} htmlFor="r-feat">Featuring (facultatif, jusqu’à 10 artistes)</label><FeaturingPicker id="r-feat" value={info.featuring} selfId={user?.id} onChange={(v) => setInfo((s) => ({ ...s, featuring: v }))} /></div>
+                <div><label className={label} htmlFor="r-genre">Genre <span className="text-amber-400">*</span></label>
                   <select id="r-genre" className={input} value={info.genre} onChange={setI('genre')}><option value="">Choisir…</option>{GENRES.map((g) => <option key={g}>{g}</option>)}</select></div>
                 <div><label className={label} htmlFor="r-lang">Langue principale</label>
                   <select id="r-lang" className={input} value={info.language} onChange={setI('language')}>{LANGUAGES.map((g) => <option key={g}>{g}</option>)}</select></div>
@@ -512,6 +674,26 @@ const Publish = () => {
                 <label className="flex items-center gap-3 text-sm text-gray-300 sm:col-span-2"><input type="checkbox" checked={info.explicit} onChange={setI('explicit')} className="h-4 w-4 accent-amber-500" />Contenu explicite (langage cru, violence…)</label>
               </div>
               <p className="mt-3 text-xs text-gray-500">Pas de code UPC ? Ce n’est pas obligatoire : SONIMUSIC attribue une référence interne à chaque sortie.</p>
+            </section>
+
+            <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+              <h3 className="text-lg font-bold text-white">Label (facultatif)</h3>
+              <p className="mt-1 text-sm text-gray-400">Si tu es signé, choisis ton label. Il reçoit une notification et un e-mail, et doit confirmer pour que son nom apparaisse sur la sortie.</p>
+              <div className="mt-3"><LabelPicker id="r-label" value={info.label} onChange={(v) => setInfo((s) => ({ ...s, label: v }))} /></div>
+              {info.label?.id && (
+                <div className="mt-4">
+                  <p className={label}>Ce que le label peut voir (modifiable plus tard)</p>
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    {LABEL_ACCESS.map((a) => (
+                      <button key={a.id} type="button" onClick={() => setInfo((s) => ({ ...s, labelAccess: a.id }))} aria-pressed={info.labelAccess === a.id}
+                        className={`rounded-xl border p-3 text-left transition ${info.labelAccess === a.id ? 'border-amber-500 bg-amber-500/10' : 'border-white/10 hover:border-white/25'}`}>
+                        <p className="text-sm font-semibold text-white">{a.title}</p><p className="mt-0.5 text-xs text-gray-400">{a.text}</p>
+                      </button>
+                    ))}
+                  </div>
+                  <p className="mt-2 text-xs text-gray-500">Le label ne peut jamais modifier, retirer ta musique ni toucher à tes gains.</p>
+                </div>
+              )}
             </section>
 
             {mode === 'SALE' && (
@@ -525,6 +707,9 @@ const Publish = () => {
                         Tu reçois environ <b className="text-amber-300">{formatMRU(artistNet(info.price))}</b> par vente (60 % du prix).
                       </p>
                     )}</div>
+                  <div><label className={label} htmlFor="r-dl">Téléchargement possible à partir du (facultatif)</label>
+                    <input id="r-dl" type="datetime-local" className={input} value={info.downloadAt} min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)} onChange={setI('downloadAt')} />
+                    <p className="mt-1 text-xs text-gray-400">Avant cette date, les acheteurs peuvent seulement écouter sur SONIMUSIC, sans télécharger. Pratique si tu vends le projet avant sa sortie sur YouTube.</p></div>
                 </div>
                 <p className={`${label} mt-5`}>Origine de la production (beat)</p>
                 <div className="grid gap-2 sm:grid-cols-2">
@@ -556,7 +741,7 @@ const Publish = () => {
                     </summary>
                     <div className="grid gap-4 border-t border-white/5 p-4 sm:grid-cols-2">
                       <div><label className={label}>Nom du titre</label><input className={input} maxLength={120} value={t.title} onChange={(e) => updateTrack(t.id, { title: e.target.value })} /></div>
-                      <div><label className={label}>Featuring</label><input className={input} maxLength={200} value={t.featuring} onChange={(e) => updateTrack(t.id, { featuring: e.target.value })} /></div>
+                      <div className="sm:col-span-2"><label className={label}>Featuring sur ce titre</label><FeaturingPicker value={t.featuring} selfId={user?.id} onChange={(v) => updateTrack(t.id, { featuring: v })} /></div>
                       <div><label className={label}>Compositeur(s) *</label><input className={input} maxLength={200} value={t.composer} onChange={(e) => updateTrack(t.id, { composer: e.target.value })} placeholder="Noms réels ou de scène" /></div>
                       <div><label className={label}>Auteur(s) des paroles</label><input className={input} maxLength={200} value={t.lyricist} onChange={(e) => updateTrack(t.id, { lyricist: e.target.value })} /></div>
                       <div><label className={label}>Producteur / beatmaker *</label><input className={input} maxLength={200} value={t.producer} onChange={(e) => updateTrack(t.id, { producer: e.target.value })} /></div>
@@ -579,7 +764,9 @@ const Publish = () => {
               <div className="min-w-0">
                 <p className="text-xs font-semibold uppercase tracking-wider text-amber-400">{KINDS[kind].label} · {mode === 'SALE' ? `À vendre · ${formatMRU(info.price)}` : 'Gratuit'}</p>
                 <h2 className="mt-1 text-2xl font-black text-white">{info.title}</h2>
-                <p className="text-gray-300">{info.primaryArtist}{info.featuring && ` feat. ${info.featuring}`}</p>
+                <p className="text-gray-300">{info.primaryArtist}{info.featuring.length > 0 && ` feat. ${featText(info.featuring)}`}</p>
+                {info.label?.id && <p className="text-sm text-gray-400">Label : {info.label.name} ({LABEL_ACCESS.find((a) => a.id === info.labelAccess)?.title.toLowerCase()}, à confirmer par le label)</p>}
+                {mode === 'SALE' && info.downloadAt && <p className="text-sm text-gray-400">Téléchargement à partir du {new Date(info.downloadAt).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}</p>}
                 <p className="mt-1 text-sm text-gray-400">{info.genre} · {info.language} · sortie le {new Date(info.releaseDate).toLocaleDateString('fr-FR')}{info.explicit ? ' · Explicite' : ''}</p>
                 <ol className="mt-3 space-y-1 text-sm text-gray-300">
                   {tracks.map((t, i) => <li key={t.id} className="flex justify-between gap-4"><span className="truncate">{i + 1}. {t.title}</span><span className="text-gray-500">{fmtTime(t.duration)}</span></li>)}
@@ -613,7 +800,7 @@ const Publish = () => {
                 <ul className="mt-3 space-y-2">
                   {proofs.map((p) => (
                     <li key={p.id} className="flex items-center justify-between gap-3 rounded-xl bg-white/[0.03] px-3 py-2 text-sm">
-                      <span className="truncate text-gray-200">{p.file.name}</span>
+                      <span className="truncate text-gray-200">{p.fileName || p.file?.name}</span>
                       <span className="flex items-center gap-2">
                         {p.state === 'uploading' ? <span className="text-xs text-gray-400">{Math.round(p.progress * 100)} %</span> : <StatusPill state={p.state} />}
                         <button type="button" onClick={() => setProofs((ps) => ps.filter((x) => x.id !== p.id))} className="text-gray-500 hover:text-red-400" aria-label="Retirer"><X className="h-4 w-4" /></button>

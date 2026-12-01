@@ -7,6 +7,7 @@ import { SongRow } from '../../components/SongItems';
 import { useAuth } from '../../context/AuthContext';
 import LabelVerification from '../../components/label/LabelVerification';
 import LabelCharter from '../../components/label/LabelCharter';
+import LabelCredits from '../../components/label/LabelCredits';
 import { Audience, MyReleases, ProfileCompleteness, QuickActions, RevenueCard } from '../../components/studio/StudioWidgets';
 
 const Stat = ({ icon: Icon, label, value }) => (
@@ -104,6 +105,8 @@ const LabelDashboard = () => {
         <ProfileCompleteness user={user} kind="label" />
         <RevenueCard />
       </div>
+
+      <div className="mt-8"><LabelCredits /></div>
 
       <div className="mt-8 space-y-8"><MyReleases title="Sorties publiées par le label" /></div>
 
