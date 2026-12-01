@@ -55,6 +55,39 @@ const BecomeArtist = () => {
   );
 };
 
+const BecomeBeatmaker = () => {
+  const { setSessionToken, refreshUser } = useAuth();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [artistName, setArtistName] = useState('');
+  const [accept, setAccept] = useState(false);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  if (!open) return <button onClick={() => setOpen(true)} className="rounded-full border border-white/25 px-5 py-2.5 text-sm font-bold text-white hover:bg-white/10">Devenir beatmaker</button>;
+  const submit = async (e) => {
+    e.preventDefault();
+    setErr(''); setBusy(true);
+    try {
+      const { data } = await api.post('/api/account/become-beatmaker', { artistName, accept });
+      setSessionToken(data.token);
+      await refreshUser();
+      navigate('/beatmaker');
+    } catch (e2) { setErr(e2.response?.data?.error || 'Impossible pour le moment.'); } finally { setBusy(false); }
+  };
+  return (
+    <form onSubmit={submit} className="w-full space-y-2 sm:max-w-sm">
+      <input value={artistName} onChange={(e) => setArtistName(e.target.value)} required minLength={2} maxLength={100} placeholder="Ton nom de beatmaker"
+        className="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-white focus:border-amber-500 focus:outline-none" />
+      <label className="flex items-start gap-2 text-xs text-gray-300">
+        <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} className="mt-0.5 accent-amber-500" />
+        <span>Je vendrai uniquement des beats dont je suis l'auteur et dont j'ai les droits (samples compris).</span>
+      </label>
+      {err && <p className="text-xs text-red-300">{err}</p>}
+      <button disabled={busy || !accept} className="w-full rounded-full bg-amber-500 px-5 py-2.5 text-sm font-bold text-black hover:bg-amber-400 disabled:opacity-50">{busy ? '…' : 'Passer en compte beatmaker'}</button>
+    </form>
+  );
+};
+
 // Espace auditeur : son écoute, ses goûts, ses abonnements. Pas de publication.
 const Dashboard = () => {
   const { user } = useAuth();
@@ -209,6 +242,12 @@ const Dashboard = () => {
                 </div>
               </div>
               <BecomeArtist />
+            </section>
+          )}
+          {user?.role === 'LISTENER' && (
+            <section className="mt-4 flex flex-col gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div><p className="font-bold text-white">Tu produis des beats ?</p><p className="text-sm text-gray-300">Vends tes instrumentaux avec des licences, propose tes services et invite des artistes.</p></div>
+              <BecomeBeatmaker />
             </section>
           )}
         </>

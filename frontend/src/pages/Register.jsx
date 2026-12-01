@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Building2, Headphones, Mic2, MailCheck } from 'lucide-react';
+import { Building2, Headphones, Mic2, MailCheck, Music } from 'lucide-react';
 import api from '../lib/api';
 import PasswordInput from '../components/PasswordInput';
 import NameCheck from '../components/identity/NameCheck';
@@ -9,6 +9,7 @@ import { Alert, AuthShell, Field, inputClass, SubmitButton } from '../components
 const roles = [
   { id: 'LISTENER', icon: Headphones, title: 'Auditeur', text: 'Écouter, aimer, suivre des artistes' },
   { id: 'ARTIST', icon: Mic2, title: 'Artiste', text: 'Publier ma musique et vendre mes projets' },
+  { id: 'BEATMAKER', icon: Music, title: 'Beatmaker', text: 'Vendre mes beats avec licences' },
   { id: 'LABEL', icon: Building2, title: 'Label', text: 'Gérer mes artistes et suivre leurs résultats' },
 ];
 
@@ -82,7 +83,7 @@ const Register = () => {
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && <Alert>{error}</Alert>}
 
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
           {roles.map((r) => (
             <button
               key={r.id}
@@ -105,6 +106,11 @@ const Register = () => {
           <Field label="Nom d'artiste" hint="C'est le nom affiché sur tes titres.">
             <input required maxLength={100} value={form.artistName} onChange={set('artistName')} className={inputClass} placeholder="Ton nom de scène" />
             <NameCheck name={form.artistName} country={form.country} onPick={(n) => setForm((f) => ({ ...f, artistName: n }))} />
+          </Field>
+        )}
+        {form.role === 'BEATMAKER' && (
+          <Field label="Nom de beatmaker" hint="C'est le nom affiché sur tes beats (« Prod. par … »).">
+            <input required minLength={2} maxLength={100} value={form.artistName} onChange={set('artistName')} className={inputClass} placeholder="Ton nom de producteur" />
           </Field>
         )}
         {form.role === 'LABEL' && (

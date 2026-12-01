@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Album, ChevronRight, Clock, Loader, Pause, Play, Upload } from 'lucide-react';
+import { Album, ChevronRight, Clock, Loader, Music, Pause, Play, Upload } from 'lucide-react';
 import api, { formatDuration } from '../../lib/api';
 import { Cover } from '../../components/SongItems';
 
@@ -12,6 +12,30 @@ const STATUS = {
   EXPIRED: ['Expiré', 'text-gray-500'],
 };
 const fmt = (n, cur) => `${Number(n || 0).toLocaleString('fr-FR')} ${cur === 'XOF' ? 'FCFA' : 'MRU'}`;
+
+// Un beat acheté : fichiers (liens privés de 15 minutes) et contrat de licence.
+const OwnedBeat = ({ p }) => {
+  const [files, setFiles] = useState(null);
+  const [err, setErr] = useState('');
+  const load = () => { setErr(''); api.get(`/api/me/beats/${p.id}/files`).then(({ data }) => setFiles(data.files)).catch((e) => setErr(e.response?.data?.error || 'Indisponible')); };
+  return (
+    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+      <div className="flex items-center gap-3">
+        <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-600/40 to-fuchsia-700/40"><Music className="h-6 w-6 text-white" /></span>
+        <div className="min-w-0 flex-1">
+          <Link to={p.beatId ? `/beat/${p.beatId}` : '#'} className="block truncate font-semibold text-white hover:underline">{p.snapshot.beat.title}</Link>
+          <p className="truncate text-xs text-gray-400">Licence {p.snapshot.tierName} · Prod. {p.snapshot.beatmaker.name} · N° {p.number}</p>
+        </div>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" onClick={load} className="inline-flex items-center gap-1.5 rounded-full bg-amber-500 px-4 py-2 text-xs font-bold text-black hover:bg-amber-400"><Upload className="h-3.5 w-3.5 rotate-180" /> Obtenir mes fichiers</button>
+        <Link to={`/licence/${p.number}`} className="inline-flex items-center gap-1.5 rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-white hover:bg-white/10"><Album className="h-3.5 w-3.5" /> Contrat de licence</Link>
+      </div>
+      {files && <div className="mt-3 flex flex-wrap gap-2">{files.map((f) => <a key={f.label} href={f.url} className="rounded-full bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25">{f.label}</a>)}<span className="self-center text-[11px] text-gray-500">Liens valables 15 minutes.</span></div>}
+      {err && <p className="mt-2 text-xs text-red-300">{err}</p>}
+    </div>
+  );
+};
 
 // Un projet acheté : écoute complète et téléchargement (liens privés valables 30 minutes).
 const Owned = ({ p }) => {
@@ -78,6 +102,8 @@ const Owned = ({ p }) => {
 
 const Purchases = () => {
   const [d, setD] = useState(null);
+  const [beats, setBeats] = useState([]);
+  useEffect(() => { api.get('/api/me/beats').then(({ data }) => setBeats(data)).catch(() => {}); }, []);
   useEffect(() => { api.get('/api/me/purchases').then(({ data }) => setD(data)).catch(() => setD({ owned: [], orders: [] })); }, []);
   if (!d) return <div className="flex justify-center py-20"><Loader className="h-8 w-8 animate-spin text-amber-400" /></div>;
   const open = d.orders.filter((o) => o.status !== 'PAID');
@@ -86,7 +112,14 @@ const Purchases = () => {
       <h1 className="flex items-center gap-2 text-2xl font-black text-white"><Album className="h-6 w-6 text-amber-400" /> Mes achats</h1>
       <p className="mt-1 text-sm text-gray-400">Tes singles, EP et albums achetés : écoute complète et téléchargement en haute qualité.</p>
 
-      {d.owned.length === 0 ? (
+      {beats.length > 0 && (
+        <section className="mt-6">
+          <h2 className="text-lg font-bold text-white">Mes beats</h2>
+          <div className="mt-3 space-y-3">{beats.map((p) => <OwnedBeat key={p.id} p={p} />)}</div>
+        </section>
+      )}
+
+      {d.owned.length === 0 && beats.length > 0 ? null : d.owned.length === 0 ? (
         <div className="mt-8 rounded-2xl border border-white/10 bg-white/[0.03] p-8 text-center">
           <p className="text-gray-300">Tu n’as encore rien acheté.</p>
           <Link to="/boutique" className="mt-4 inline-block rounded-full bg-amber-500 px-5 py-2.5 text-sm font-bold text-black">Découvrir la boutique</Link>

@@ -79,7 +79,7 @@ export function registerStudioRoutes(app, deps) {
   // ---------- Statistiques de l'espace artiste ----------
   const canUseStudio = async (userId) => {
     const r = await pool.query('SELECT role FROM "User" WHERE id = $1', [userId]);
-    return ['ARTIST', 'LABEL'].includes(r.rows[0]?.role); // l'admin a sa propre administration
+    return ['ARTIST', 'LABEL', 'BEATMAKER'].includes(r.rows[0]?.role); // l'admin a sa propre administration
   };
 
   // Audience : d'où viennent les auditeurs, qui sont les plus fidèles, à quelle heure on écoute.

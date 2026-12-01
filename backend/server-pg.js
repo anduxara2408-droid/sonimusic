@@ -22,6 +22,7 @@ import { registerNotificationRoutes, NOTIFY_SCHEMA_SQL, notify, nameOf } from '.
 import { registerChatRoutes, CHAT_SCHEMA_SQL } from './chat.js';
 import { registerPublishingRoutes, PUBLISHING_SCHEMA_SQL } from './publishing.js';
 import { registerSocialRoutes, SOCIAL_SCHEMA_SQL } from './social.js';
+import { registerBeatRoutes, BEATS_SCHEMA_SQL } from './beats.js';
 import { registerIdentityRoutes, IDENTITY_SCHEMA_SQL, installRealIp, assignHandle, recordSignup, backfillHandles } from './identity.js';
 import { verifyEmailTpl, welcomeTpl, resetPasswordTpl } from './emails.js';
 const { Pool } = pkg;
@@ -78,7 +79,7 @@ const verifyToken = (token) => jwt.verify(token, JWT_SECRET, { algorithms: ['HS2
 // ============================================================
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const ALLOWED_ROLES = ['LISTENER', 'ARTIST', 'LABEL'];
+const ALLOWED_ROLES = ['LISTENER', 'ARTIST', 'LABEL', 'BEATMAKER'];
 // Dépendances du module « compte » (complétées plus bas, une fois les fonctions définies).
 const accountDeps = {};
 let securityApi = null; // rempli plus bas par registerSecurityRoutes
@@ -375,6 +376,7 @@ app.post('/api/auth/register', registerLimiter, async (req, res) => {
       if (labelName.length < 2) return res.status(400).json({ error: 'Indique le nom du label (2 caractères minimum).' });
       if (!(countryCheck.value || '').trim()) return res.status(400).json({ error: 'Indique le pays du label.' });
     }
+    if (safeRole === 'BEATMAKER' && (artistNameCheck.value || '').trim().length < 2) return res.status(400).json({ error: 'Indique ton nom de beatmaker (2 caractères minimum).' });
     const cleanName = name.trim();
 
     const existing = await pool.query('SELECT id FROM "User" WHERE LOWER(email) = $1', [email]);
@@ -1145,6 +1147,7 @@ registerChatRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, fronten
 registerIdentityRoutes(app, { pool, authenticateToken, rateLimit, requireAdmin: adminApi.requireAdmin });
 registerPublishingRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL });
 registerSocialRoutes(app, { pool, authenticateToken, optionalAuth, rateLimit });
+registerBeatRoutes(app, { pool, authenticateToken, optionalAuth, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, requireAdmin: adminApi.requireAdmin });
 registerPaymentRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, supportEmail: process.env.SUPPORT_EMAIL || 'contact@sonimusic.online', disableJobs: process.env.DISABLE_JOBS === '1' });
 
 // ============================================================
@@ -1189,7 +1192,7 @@ app.listen(PORT, () => {
       .then(() => {
         console.log('🗄️ Base de données : ✅ connectée');
         return ensureSchema(pool)
-          .then(() => pool.query(FEATURES_SCHEMA_SQL + SUPPORT_SCHEMA_SQL + RELEASES_SCHEMA_SQL + LABEL_SCHEMA_SQL + ACCOUNTS_SCHEMA_SQL + SPACES_SCHEMA_SQL + ADMIN_SCHEMA_SQL + SECURITY_SCHEMA_SQL + KYC_SCHEMA_SQL + PAYMENTS_SCHEMA_SQL + NOTIFY_SCHEMA_SQL + CHAT_SCHEMA_SQL + IDENTITY_SCHEMA_SQL + PUBLISHING_SCHEMA_SQL + SOCIAL_SCHEMA_SQL))
+          .then(() => pool.query(FEATURES_SCHEMA_SQL + SUPPORT_SCHEMA_SQL + RELEASES_SCHEMA_SQL + LABEL_SCHEMA_SQL + ACCOUNTS_SCHEMA_SQL + SPACES_SCHEMA_SQL + ADMIN_SCHEMA_SQL + SECURITY_SCHEMA_SQL + KYC_SCHEMA_SQL + PAYMENTS_SCHEMA_SQL + NOTIFY_SCHEMA_SQL + CHAT_SCHEMA_SQL + IDENTITY_SCHEMA_SQL + PUBLISHING_SCHEMA_SQL + SOCIAL_SCHEMA_SQL + BEATS_SCHEMA_SQL))
           .then(() => backfillHandles(pool))
           .then(() => console.log('🗄️ Schéma : ✅ tables vérifiées'))
           .catch((err) => console.error('🗄️ Schéma : ❌ échec de l\'initialisation -', err.code || err.message));

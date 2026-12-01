@@ -41,6 +41,11 @@ import Mentions from './pages/Mentions';
 import Artists from './pages/Artists';
 import Contact from './pages/Contact';
 import XaraMotionLabel from './pages/XaraMotionLabel';
+import Beats from './pages/beats/Beats';
+import BeatPage from './pages/beats/BeatPage';
+import BeatmakerDashboard from './pages/beats/BeatmakerDashboard';
+import BeatEditor from './pages/beats/BeatEditor';
+import LicensePage from './pages/beats/LicensePage';
 import UserProfile from './pages/UserProfile';
 
 import ReleasePage from './pages/store/ReleasePage';
@@ -48,6 +53,7 @@ import Store from './pages/store/Store';
 import LabelDashboard from './pages/label/LabelDashboard';
 import LabelPage from './pages/label/LabelPage';
 import AdminLabels from './pages/admin/AdminLabels';
+import AdminBeats from './pages/admin/AdminBeats';
 import Support from './pages/Support';
 import SecurityAlert from './pages/SecurityAlert';
 import Settings from './pages/Settings';
@@ -73,7 +79,7 @@ const PrivateRoute = ({ children }) => {
 };
 
 // Chaque espace est réservé à son type de compte ; les autres sont renvoyés vers le leur.
-const HOME_BY_ROLE = { ARTIST: '/artist-dashboard', LABEL: '/label-dashboard', ADMIN: '/admin', LISTENER: '/dashboard' };
+const HOME_BY_ROLE = { ARTIST: '/artist-dashboard', LABEL: '/label-dashboard', BEATMAKER: '/beatmaker', ADMIN: '/admin', LISTENER: '/dashboard' };
 const RoleRoute = ({ roles, children }) => {
   const { isAuthenticated, loading, user } = useAuth();
   if (loading) return <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center"><div className="text-white">Chargement...</div></div>;
@@ -138,6 +144,12 @@ function App() {
             <Route path="/securite/alerte" element={<Layout><SecurityAlert /></Layout>} />
             <Route path="/soutenir" element={<Layout><Support /></Layout>} />
             <Route path="/contact" element={<Layout><Contact /></Layout>} />
+            <Route path="/beats" element={<Layout><Beats /></Layout>} />
+            <Route path="/beat/:id" element={<Layout><BeatPage /></Layout>} />
+            <Route path="/licence/:number" element={<PrivateRoute><Layout><LicensePage /></Layout></PrivateRoute>} />
+            <Route path="/beatmaker" element={<RoleRoute roles={['BEATMAKER']}><Layout><BeatmakerDashboard /></Layout></RoleRoute>} />
+            <Route path="/beatmaker/new" element={<RoleRoute roles={['BEATMAKER']}><Layout><BeatEditor /></Layout></RoleRoute>} />
+            <Route path="/beatmaker/edit/:id" element={<RoleRoute roles={['BEATMAKER']}><Layout><BeatEditor /></Layout></RoleRoute>} />
             <Route path="/xara-motion-label" element={<Layout><XaraMotionLabel /></Layout>} />
             <Route path="/user/:id" element={<Layout><UserProfile /></Layout>} />
             <Route path="/boutique" element={<Layout><Store /></Layout>} />
@@ -150,7 +162,7 @@ function App() {
             <Route path="/messages" element={<PrivateRoute><Layout><Messages /></Layout></PrivateRoute>} />
             <Route path="/messages/:id" element={<PrivateRoute><Layout><Messages /></Layout></PrivateRoute>} />
             <Route path="/achats" element={<PrivateRoute><Layout><Purchases /></Layout></PrivateRoute>} />
-            <Route path="/revenus" element={<RoleRoute roles={['ARTIST', 'LABEL']}><Layout><Earnings /></Layout></RoleRoute>} />
+            <Route path="/revenus" element={<RoleRoute roles={['ARTIST', 'LABEL', 'BEATMAKER']}><Layout><Earnings /></Layout></RoleRoute>} />
             <Route path="/settings" element={<PrivateRoute><Layout><Settings /></Layout></PrivateRoute>} />
             <Route path="/edit-profile" element={<Navigate to="/settings" replace />} />
             <Route path="/studio/publish" element={<RoleRoute roles={['ARTIST', 'LABEL']}><Layout><Publish /></Layout></RoleRoute>} />
@@ -168,6 +180,7 @@ function App() {
             <Route path="/admin/users" element={<AdminRoute><AdminLayout><AdminUsers /></AdminLayout></AdminRoute>} />
             <Route path="/admin/songs" element={<AdminRoute><AdminLayout><AdminSongs /></AdminLayout></AdminRoute>} />
             <Route path="/admin/tickets" element={<AdminRoute><AdminLayout><AdminTickets /></AdminLayout></AdminRoute>} />
+            <Route path="/admin/beats" element={<AdminRoute><AdminLayout><AdminBeats /></AdminLayout></AdminRoute>} />
             <Route path="/admin/labels" element={<AdminRoute><AdminLayout><AdminLabels /></AdminLayout></AdminRoute>} />
             <Route path="/admin/payments" element={<AdminRoute><AdminLayout><AdminPayments /></AdminLayout></AdminRoute>} />
             <Route path="/admin/audit" element={<AdminRoute><AdminLayout><AdminAudit /></AdminLayout></AdminRoute>} />

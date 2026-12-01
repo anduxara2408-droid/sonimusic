@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Home, Rss, Search, Library, Radio, Trophy, Users, Disc3, Heart, ListMusic, Upload,
-  LayoutDashboard, Shield, LogOut, LogIn, UserPlus, Menu, X, Headset, User, Building2, CreditCard, Settings, Sparkles, Album, TrendingUp, MessageCircle,
+  LayoutDashboard, Shield, LogOut, LogIn, UserPlus, Menu, X, Headset, User, Building2, CreditCard, Settings, Sparkles, Album, TrendingUp, MessageCircle, Music,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import PlayerBar from './PlayerBar';
@@ -62,6 +62,7 @@ const SiteLayout = ({ children }) => {
     { to: '/artists', icon: Users, label: 'Artistes' },
     { to: '/albums', icon: Disc3, label: 'Albums & projets' },
     { to: '/boutique', icon: CreditCard, label: 'Boutique' },
+    { to: '/beats', icon: Music, label: 'Beats' },
   ];
   const library = [
     { to: '/library', icon: Library, label: 'Bibliothèque' },
@@ -70,7 +71,7 @@ const SiteLayout = ({ children }) => {
     { to: '/messages', icon: MessageCircle, label: 'Messages' },
     { to: '/achats', icon: Album, label: 'Mes achats' },
   ];
-  const homeOf = { ARTIST: '/artist-dashboard', LABEL: '/label-dashboard', ADMIN: '/admin' };
+  const homeOf = { ARTIST: '/artist-dashboard', LABEL: '/label-dashboard', BEATMAKER: '/beatmaker', ADMIN: '/admin' };
   const myHome = homeOf[role] || '/dashboard';
   const listener = [
     { to: '/dashboard', icon: LayoutDashboard, label: 'Mon espace' },
@@ -85,6 +86,12 @@ const SiteLayout = ({ children }) => {
   const label = [
     { to: '/label-dashboard', icon: Building2, label: 'Espace label' },
     { to: '/studio/publish', icon: Upload, label: 'Publier une sortie' },
+    { to: '/revenus', icon: TrendingUp, label: 'Ventes et revenus' },
+    { to: '/settings', icon: Settings, label: 'Profil et paramètres' },
+  ];
+  const beatmaker = [
+    { to: '/beatmaker', icon: LayoutDashboard, label: 'Espace beatmaker' },
+    { to: '/beatmaker/new', icon: Upload, label: 'Ajouter un beat' },
     { to: '/revenus', icon: TrendingUp, label: 'Ventes et revenus' },
     { to: '/settings', icon: Settings, label: 'Profil et paramètres' },
   ];
@@ -104,6 +111,7 @@ const SiteLayout = ({ children }) => {
       {role === 'LISTENER' && <Section title="Mon compte" items={listener} onNavigate={onNavigate} />}
       {role === 'ARTIST' && <Section title="Artiste" items={artist} onNavigate={onNavigate} />}
       {role === 'LABEL' && <Section title="Label" items={label} onNavigate={onNavigate} />}
+      {role === 'BEATMAKER' && <Section title="Beatmaker" items={beatmaker} onNavigate={onNavigate} />}
       {role === 'ADMIN' && <Section title="Administration" items={admin} onNavigate={onNavigate} />}
       <Section title="Aide" items={help} onNavigate={onNavigate} />
     </>
@@ -223,7 +231,7 @@ const SiteLayout = ({ children }) => {
 // Le compte administrateur a son propre environnement : il ne voit pas le site public.
 // Seules quelques pages utiles au contrôle (fiche d'un titre, d'une sortie, d'un profil, paramètres)
 // s'ouvrent, et toujours dans le cadre de l'administration.
-const ADMIN_OPEN = [/^\/song\//, /^\/release\//, /^\/artist\//, /^\/user\//, /^\/label\//, /^\/settings/, /^\/notifications/, /^\/securite\//, /^\/verify/, /^\/reset-password/, /^\/confirm-email-change/];
+const ADMIN_OPEN = [/^\/song\//, /^\/release\//, /^\/artist\//, /^\/user\//, /^\/label\//, /^\/beat\//, /^\/licence\//, /^\/settings/, /^\/notifications/, /^\/securite\//, /^\/verify/, /^\/reset-password/, /^\/confirm-email-change/];
 
 const Layout = ({ children }) => {
   const { user } = useAuth();

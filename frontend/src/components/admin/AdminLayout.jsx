@@ -16,6 +16,7 @@ export const ADMIN_NAV = [
   { to: '/admin/tickets', icon: Headset, label: 'Service client' },
   { to: '/admin/payments', icon: CreditCard, label: 'Paiements' },
   { to: '/admin/labels', icon: Building2, label: 'Labels et devises' },
+  { to: '/admin/beats', icon: Music, label: 'Beats' },
   { to: '/admin/audit', icon: List, label: 'Archives et journal' },
 ];
 
