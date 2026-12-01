@@ -21,6 +21,7 @@ import { registerPaymentRoutes, PAYMENTS_SCHEMA_SQL } from './payments.js';
 import { registerNotificationRoutes, NOTIFY_SCHEMA_SQL, notify, nameOf } from './notify.js';
 import { registerChatRoutes, CHAT_SCHEMA_SQL } from './chat.js';
 import { registerPublishingRoutes, PUBLISHING_SCHEMA_SQL } from './publishing.js';
+import { registerSocialRoutes, SOCIAL_SCHEMA_SQL } from './social.js';
 import { registerIdentityRoutes, IDENTITY_SCHEMA_SQL, installRealIp, assignHandle, recordSignup, backfillHandles } from './identity.js';
 import { verifyEmailTpl, welcomeTpl, resetPasswordTpl } from './emails.js';
 const { Pool } = pkg;
@@ -708,7 +709,7 @@ app.get('/api/users/:id', optionalAuth, async (req, res) => {
     const id = toPositiveInt(req.params.id);
     if (!id) return res.status(404).json({ error: 'Utilisateur non trouvé' });
     const result = await pool.query(
-      `SELECT id, email, name, role, "artistName", handle, bio, country, city, "profilePic", "createdAt", socials, website,
+      `SELECT id, email, name, role, "artistName", handle, bio, country, city, "profilePic", "createdAt", socials, website, "labelVerified",
               CASE WHEN "whatsappPublic" THEN whatsapp END AS whatsapp
          FROM "User" WHERE id = $1 AND "accountStatus" = 'ACTIVE'`,
       [id]
@@ -1143,6 +1144,7 @@ registerNotificationRoutes(app, { pool, authenticateToken });
 registerChatRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL });
 registerIdentityRoutes(app, { pool, authenticateToken, rateLimit, requireAdmin: adminApi.requireAdmin });
 registerPublishingRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL });
+registerSocialRoutes(app, { pool, authenticateToken, optionalAuth, rateLimit });
 registerPaymentRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, supportEmail: process.env.SUPPORT_EMAIL || 'contact@sonimusic.online', disableJobs: process.env.DISABLE_JOBS === '1' });
 
 // ============================================================
@@ -1187,7 +1189,7 @@ app.listen(PORT, () => {
       .then(() => {
         console.log('🗄️ Base de données : ✅ connectée');
         return ensureSchema(pool)
-          .then(() => pool.query(FEATURES_SCHEMA_SQL + SUPPORT_SCHEMA_SQL + RELEASES_SCHEMA_SQL + LABEL_SCHEMA_SQL + ACCOUNTS_SCHEMA_SQL + SPACES_SCHEMA_SQL + ADMIN_SCHEMA_SQL + SECURITY_SCHEMA_SQL + KYC_SCHEMA_SQL + PAYMENTS_SCHEMA_SQL + NOTIFY_SCHEMA_SQL + CHAT_SCHEMA_SQL + IDENTITY_SCHEMA_SQL + PUBLISHING_SCHEMA_SQL))
+          .then(() => pool.query(FEATURES_SCHEMA_SQL + SUPPORT_SCHEMA_SQL + RELEASES_SCHEMA_SQL + LABEL_SCHEMA_SQL + ACCOUNTS_SCHEMA_SQL + SPACES_SCHEMA_SQL + ADMIN_SCHEMA_SQL + SECURITY_SCHEMA_SQL + KYC_SCHEMA_SQL + PAYMENTS_SCHEMA_SQL + NOTIFY_SCHEMA_SQL + CHAT_SCHEMA_SQL + IDENTITY_SCHEMA_SQL + PUBLISHING_SCHEMA_SQL + SOCIAL_SCHEMA_SQL))
           .then(() => backfillHandles(pool))
           .then(() => console.log('🗄️ Schéma : ✅ tables vérifiées'))
           .catch((err) => console.error('🗄️ Schéma : ❌ échec de l\'initialisation -', err.code || err.message));

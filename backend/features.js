@@ -1,3 +1,4 @@
+import { profilePath } from './social.js';
 import { notify, nameOf } from './notify.js';
 // Fonctionnalités communautaires et statistiques : écoutes, j'aime, abonnements,
 // partages, recherche, classements et artiste du jour / de la semaine / du mois.
@@ -163,7 +164,7 @@ export function registerFeatureRoutes(app, deps) {
       if (artistId === req.user.id) return res.status(400).json({ error: 'Vous ne pouvez pas vous suivre vous-même' });
       const me = (await pool.query('SELECT role FROM "User" WHERE id = $1', [req.user.id])).rows[0];
       if (me?.role === 'ADMIN') return res.status(403).json({ error: 'Le compte administration ne suit aucun compte.' });
-      const a = await pool.query(`SELECT id FROM "User" WHERE id = $1 AND role IN ('ARTIST', 'LABEL')`, [artistId]);
+      const a = await pool.query(`SELECT id FROM "User" WHERE id = $1 AND role <> 'ADMIN' AND "accountStatus" = 'ACTIVE'`, [artistId]);
       if (a.rows.length === 0) return res.status(404).json({ error: 'Artiste non trouvé' });
       const del = await pool.query(
         `DELETE FROM "Follow" WHERE "followerId" = $1 AND "artistId" = $2 RETURNING 1`,
@@ -174,7 +175,7 @@ export function registerFeatureRoutes(app, deps) {
         await pool.query(`INSERT INTO "Follow" ("followerId", "artistId") VALUES ($1, $2) ON CONFLICT DO NOTHING`, [req.user.id, artistId]);
         following = true;
         notify(pool, artistId, { type: 'follow', title: 'Nouvel abonné', message: `${await nameOf(pool, req.user.id)} s’est abonné à toi.`,
-          link: `/user/${req.user.id}`, actorId: req.user.id, dedupeKey: `follow:${req.user.id}` });
+          link: profilePath(me?.role, req.user.id), actorId: req.user.id, dedupeKey: `follow:${req.user.id}` });
       }
       const c = await pool.query(`SELECT COUNT(*) FROM "Follow" WHERE "artistId" = $1`, [artistId]);
       res.json({ success: true, following, followers: Number(c.rows[0].count) });
@@ -235,7 +236,7 @@ export function registerFeatureRoutes(app, deps) {
   app.get('/api/me/following', authenticateToken, async (req, res) => {
     try {
       const r = await pool.query(
-        `SELECT u.id, u.name, u."artistName", u."profilePic"
+        `SELECT u.id, u.name, u."artistName", u."profilePic", u.role, u.handle
          FROM "Follow" f JOIN "User" u ON u.id = f."artistId"
          WHERE f."followerId" = $1 ORDER BY f."createdAt" DESC`,
         [req.user.id]
@@ -276,8 +277,8 @@ export function registerFeatureRoutes(app, deps) {
         [like]
       );
       const artists = await pool.query(
-        `SELECT id, name, "artistName", "profilePic", country FROM "User"
-         WHERE role IN ('ARTIST', 'LABEL') AND ("artistName" ILIKE $1 OR name ILIKE $1)
+        `SELECT id, name, "artistName", handle, role, "profilePic", country FROM "User"
+         WHERE role IN ('ARTIST', 'LABEL') AND "accountStatus" = 'ACTIVE' AND ("artistName" ILIKE $1 OR name ILIKE $1 OR handle ILIKE $1)
          ORDER BY id LIMIT 20`,
         [like]
       );

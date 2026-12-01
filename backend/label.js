@@ -227,7 +227,7 @@ export function registerLabelRoutes(app, deps) {
     try {
       const id = toInt(req.params.id);
       const label = (await pool.query(
-        `SELECT id, COALESCE("artistName", name) AS name, bio, country, city, website, socials, CASE WHEN "whatsappPublic" THEN whatsapp END AS whatsapp, "profilePic", "labelVerified" AS verified, "createdAt"
+        `SELECT id, COALESCE("artistName", name) AS name, handle, bio, country, city, website, socials, CASE WHEN "whatsappPublic" THEN whatsapp END AS whatsapp, "profilePic", "labelVerified" AS verified, "createdAt"
            FROM "User" WHERE id = $1 AND role = 'LABEL' AND "accountStatus" = 'ACTIVE'`, [id],
       )).rows[0];
       if (!label) return res.status(404).json({ error: 'Label introuvable' });
