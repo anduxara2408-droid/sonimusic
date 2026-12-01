@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Disc3, Plus, RefreshCw, CheckCircle2, Clock, XCircle, AlertCircle } from 'lucide-react';
+import { Disc3, Plus, RefreshCw, CheckCircle2, Clock, XCircle, AlertCircle, Building2, Trash2 } from 'lucide-react';
 import api from '../lib/api';
 
 export const KIND_LABEL = { SINGLE: 'Single', EP: 'EP', MIXTAPE: 'Mixtape', ALBUM: 'Album' };
@@ -11,6 +11,56 @@ const STATUS = {
   SCHEDULED: { text: 'Programmée', cls: 'bg-sky-500/15 text-sky-400', Icon: Clock },
   REJECTED: { text: 'Refusée', cls: 'bg-red-500/15 text-red-400', Icon: XCircle },
   TAKEN_DOWN: { text: 'Retirée', cls: 'bg-red-500/15 text-red-400', Icon: AlertCircle },
+};
+
+const ACCESS = [['CREDIT', 'Nom seulement'], ['STATS', 'Nom + statistiques'], ['FULL', 'Nom + statistiques + ventes']];
+const LABEL_STATUS = { PENDING: 'en attente de confirmation', CONFIRMED: 'confirmé', DECLINED: 'refusé' };
+
+// Label crédité : l'artiste peut changer ce que le label voit, ou retirer le crédit.
+const LabelControl = ({ r, onChange }) => {
+  const [busy, setBusy] = useState(false);
+  if (!r.labelId) return null;
+  const save = async (body) => {
+    setBusy(true);
+    try { await api.put(`/api/releases/${r.id}/label`, body); onChange(); } catch { /* ignore */ } finally { setBusy(false); }
+  };
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-gray-400" onClick={(e) => e.preventDefault()}>
+      <Building2 className="h-3.5 w-3.5" /> Label {r.labelName} ({LABEL_STATUS[r.labelStatus] || '—'}) · voit :
+      <select disabled={busy} value={r.labelAccess || 'STATS'} onChange={(e) => save({ access: e.target.value })} className="rounded-lg border border-white/10 bg-black/40 px-2 py-1 text-xs text-white">
+        {ACCESS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+      </select>
+      <button type="button" disabled={busy} onClick={() => window.confirm('Retirer le label de cette sortie ?') && save({ labelId: null })} className="font-semibold text-gray-400 hover:text-red-300">Retirer</button>
+    </div>
+  );
+};
+
+const Drafts = () => {
+  const [list, setList] = useState([]);
+  useEffect(() => { api.get('/api/releases/drafts').then(({ data }) => setList(data)).catch(() => {}); }, []);
+  if (!list.length) return null;
+  const remove = async (id) => {
+    if (!window.confirm('Supprimer ce brouillon ?')) return;
+    await api.delete(`/api/releases/drafts/${id}`).catch(() => {});
+    setList((l) => l.filter((d) => d.id !== id));
+  };
+  return (
+    <section className="mt-6 rounded-2xl border border-amber-500/20 bg-amber-500/[0.04] p-4">
+      <p className="flex items-center gap-2 text-sm font-semibold text-white"><Clock className="h-4 w-4 text-amber-400" /> Brouillons à terminer</p>
+      <ul className="mt-2 divide-y divide-white/5">
+        {list.map((d) => (
+          <li key={d.id} className="flex items-center gap-3 py-2">
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-semibold text-white">N°{d.number} · {d.title || 'Sans titre'}</span>
+              <span className="block text-xs text-gray-400">{d.summary.tracks} titre{d.summary.tracks > 1 ? 's' : ''} · étape {d.step + 1}/5 · gardé jusqu’au {new Date(d.expiresAt).toLocaleDateString('fr-FR')}</span>
+            </span>
+            <Link to={`/studio/publish?draft=${d.id}`} className="rounded-full bg-amber-500 px-3 py-1.5 text-xs font-bold text-black hover:bg-amber-400">Reprendre</Link>
+            <button type="button" onClick={() => remove(d.id)} className="p-1.5 text-gray-500 hover:text-red-400" aria-label="Supprimer"><Trash2 className="h-4 w-4" /></button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 };
 
 const FILTERS = [['all', 'Tout'], ['PUBLISHED', 'En ligne'], ['PENDING_REVIEW', 'En vérification'], ['REJECTED', 'Refusées']];
@@ -55,6 +105,8 @@ export default function MySongs() {
         </div>
       )}
 
+      <Drafts />
+
       {!data && !error && <p className="mt-10 text-center text-gray-400">Chargement…</p>}
 
       {data && (
@@ -87,9 +139,12 @@ export default function MySongs() {
                       </div>
                       <p className="mt-1 truncate font-semibold text-white">{r.title}</p>
                       <p className="text-xs text-gray-400">
-                        {r.tracks} titre{r.tracks > 1 ? 's' : ''} · {r.mode === 'SALE' ? `${Number(r.price).toLocaleString('fr-FR')} MRU` : 'Gratuit'} · {new Date(r.createdAt).toLocaleDateString('fr-FR')}
+                        {r.genre ? `${r.genre} · ` : ''}{r.tracks} titre{r.tracks > 1 ? 's' : ''} · {r.mode === 'SALE' ? `${Number(r.price).toLocaleString('fr-FR')} MRU` : 'Gratuit'} · {new Date(r.createdAt).toLocaleDateString('fr-FR')}
                       </p>
                       <p className="text-[11px] text-gray-500" title="Visible seulement par toi et l’administration">Réf. {r.ref}</p>
+                      {r.featuring && <p className="truncate text-xs text-gray-400">feat. {r.featuring}</p>}
+                      {r.downloadAt && new Date(r.downloadAt) > new Date() && <p className="text-xs text-gray-400">Téléchargement des acheteurs à partir du {new Date(r.downloadAt).toLocaleDateString('fr-FR')}</p>}
+                      <LabelControl r={r} onChange={load} />
                       {r.rejectionReason && <p className="mt-1 text-xs text-red-300">Motif : {r.rejectionReason}</p>}
                     </div>
                   </div>

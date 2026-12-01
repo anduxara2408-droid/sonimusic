@@ -267,7 +267,7 @@ export function registerPaymentRoutes(app, deps) {
   R.get('/api/me/purchases', authenticateToken, async (req, res) => {
     try {
       const owned = (await pool.query(
-        `SELECT e."releaseId", e."createdAt" AS "boughtAt", r.title, r.kind, r."coverUrl", COALESCE(u."artistName", u.name) AS artist, r."artistId",
+        `SELECT e."releaseId", e."createdAt" AS "boughtAt", r.title, r.kind, r."coverUrl", r."downloadAt", COALESCE(u."artistName", u.name) AS artist, r."artistId",
                 o.ref, o.amount, o."payAmount", o."payCurrency", o.method
            FROM "Entitlement" e JOIN "Release" r ON r.id = e."releaseId" JOIN "User" u ON u.id = r."artistId"
            LEFT JOIN "Order" o ON o.id = e."orderId"
@@ -290,24 +290,26 @@ export function registerPaymentRoutes(app, deps) {
       const releaseId = Number(req.params.releaseId);
       const ok = await pool.query('SELECT 1 FROM "Entitlement" WHERE "userId" = $1 AND "releaseId" = $2', [req.user.id, releaseId]);
       if (!ok.rows.length) return res.status(403).json({ error: 'Tu n’as pas acheté ce projet.' });
-      const rel = (await pool.query(`SELECT r.id, r.title, r.kind, r."coverUrl", COALESCE(u."artistName", u.name) AS artist FROM "Release" r JOIN "User" u ON u.id = r."artistId" WHERE r.id = $1`, [releaseId])).rows[0];
+      const rel = (await pool.query(`SELECT r.id, r.title, r.kind, r."coverUrl", r."downloadAt", COALESCE(u."artistName", u.name) AS artist FROM "Release" r JOIN "User" u ON u.id = r."artistId" WHERE r.id = $1`, [releaseId])).rows[0];
       const rows = (await pool.query(
         `SELECT t.position, t.title, t.duration, up.bucket, up.key, up.mime
            FROM "ReleaseTrack" t JOIN "Upload" up ON up.id = t."audioUploadId" WHERE t."releaseId" = $1 ORDER BY t.position`, [releaseId],
       )).rows;
       const storage = storageConfigured();
+      // Avant la date choisie par l'artiste : écoute seulement (liens courts), pas de téléchargement.
+      const locked = rel?.downloadAt && new Date(rel.downloadAt) > new Date();
       const safe = (s) => String(s || 'titre').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 80) || 'titre';
       const tracks = rows.map((t) => {
         const ext = (t.key.split('.').pop() || 'mp3').toLowerCase();
         const file = `${String(t.position).padStart(2, '0')} - ${safe(t.title)}.${ext}`;
         return {
           position: t.position, title: t.title, duration: t.duration,
-          listenUrl: storage ? presign({ method: 'GET', bucket: t.bucket, key: t.key, expires: 1800, query: { 'response-content-type': t.mime || 'audio/mpeg' } }) : null,
-          downloadUrl: storage ? presign({ method: 'GET', bucket: t.bucket, key: t.key, expires: 1800, query: { 'response-content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(file)}` } }) : null,
+          listenUrl: storage ? presign({ method: 'GET', bucket: t.bucket, key: t.key, expires: locked ? 600 : 1800, query: { 'response-content-type': t.mime || 'audio/mpeg' } }) : null,
+          downloadUrl: storage && !locked ? presign({ method: 'GET', bucket: t.bucket, key: t.key, expires: 1800, query: { 'response-content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(file)}` } }) : null,
         };
       });
       res.set('Cache-Control', 'private, no-store');
-      res.json({ release: rel, tracks });
+      res.json({ release: rel, tracks, downloadLocked: Boolean(locked) });
     } catch (e) {
       console.error('Erreur accès achat:', e.message);
       res.status(500).json({ error: 'Erreur serveur' });

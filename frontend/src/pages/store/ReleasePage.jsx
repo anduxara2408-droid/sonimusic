@@ -8,7 +8,7 @@ import { Cover } from '../../components/SongItems';
 import Avatar from '../../components/Avatar';
 import { conversions, formatMRU } from '../../lib/money';
 
-const KIND = { SINGLE: 'Single', EP: 'EP', ALBUM: 'Album' };
+const KIND = { SINGLE: 'Single', EP: 'EP', MIXTAPE: 'Mixtape', ALBUM: 'Album' };
 
 // Page produit d'une sortie : pochette, description, extraits et achat.
 const ReleasePage = () => {
@@ -70,13 +70,28 @@ const ReleasePage = () => {
       <section className="grid gap-6 md:grid-cols-[300px_1fr] md:gap-10">
         <Cover src={r.coverUrl} alt={r.title} className="aspect-square w-full max-w-[340px] rounded-2xl shadow-2xl md:max-w-none" />
         <div className="flex min-w-0 flex-col justify-end">
-          <p className="text-xs font-bold uppercase tracking-widest text-amber-400">{KIND[r.kind] || 'Projet'}{r.explicit ? ' · Explicite' : ''}</p>
+          <p className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-widest text-amber-400">
+            <span className="rounded-md bg-amber-500/15 px-2 py-0.5">{KIND[r.kind] || 'Projet'}</span>
+            <span className="text-gray-400">{r.mode === 'SALE' ? 'À vendre' : 'Gratuit'}</span>
+            {r.explicit && <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-gray-300">Explicite</span>}
+          </p>
           <h1 className="mt-2 break-words text-3xl font-black text-white sm:text-5xl">{r.title}</h1>
-          <Link to={`/artist/${r.artistId}`} className="mt-3 inline-flex items-center gap-2 text-gray-200 hover:text-white">
-            <Avatar src={r.artistPic} name={r.artistName} size={28} />
-            <span className="font-semibold">{r.primaryArtist || r.artistName}</span>
-            {r.featuring && <span className="text-gray-400">feat. {r.featuring}</span>}
-          </Link>
+          <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-gray-200">
+            <Link to={`/artist/${r.artistId}`} className="inline-flex items-center gap-2 hover:text-white">
+              <Avatar src={r.artistPic} name={r.artistName} size={28} />
+              <span className="font-semibold">{r.primaryArtist || r.artistName}</span>
+              {r.artistHandle && <span className="text-xs text-gray-500">@{r.artistHandle}</span>}
+            </Link>
+            {r.featuring && (
+              <span className="text-gray-400">feat.{' '}
+                {r.featuring.split(', ').map((name, k, arr) => {
+                  const a = (r.featuringArtists || []).find((x) => x.name === name);
+                  return <React.Fragment key={name}>{a ? <Link to={a.role === 'LABEL' ? `/label/${a.id}` : `/artist/${a.id}`} className="font-semibold text-gray-200 hover:text-amber-300">{name}</Link> : name}{k < arr.length - 1 ? ', ' : ''}</React.Fragment>;
+                })}
+              </span>
+            )}
+          </div>
+          {r.labelName && <p className="mt-1 text-sm text-gray-400">Label : <Link to={`/label/${r.labelId}`} className="font-semibold text-gray-200 hover:text-amber-300">{r.labelName}</Link></p>}
           <p className="mt-2 text-sm text-gray-400">
             {[r.genre, r.releaseDate && new Date(r.releaseDate).getFullYear(), `${tracks.length} titre${tracks.length > 1 ? 's' : ''}`, total ? formatDuration(total) : null].filter(Boolean).join(' · ')}
           </p>
@@ -147,7 +162,9 @@ const ReleasePage = () => {
             );
           })}
         </div>
-        <p className="mt-4 text-xs text-gray-500">Référence {r.ref}</p>
+        {r.mode === 'SALE' && r.downloadAt && new Date(r.downloadAt) > new Date() && (
+          <p className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-gray-400">Après l’achat, écoute immédiate sur SONIMUSIC. Téléchargement disponible à partir du {new Date(r.downloadAt).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}.</p>
+        )}
       </section>
     </div>
   );

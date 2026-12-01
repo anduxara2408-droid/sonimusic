@@ -5,6 +5,7 @@ import api, { formatCount } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { usePlayer } from '../context/PlayerContext';
 import { Cover, SectionTitle, SongCard, SongRow } from '../components/SongItems';
+import Discography from '../components/artist/Discography';
 import MessageButton from '../components/chat/MessageButton';
 
 const Stat = ({ icon: Icon, value, label }) => (
@@ -103,6 +104,8 @@ const ArtistProfile = () => {
         <SectionTitle title="Populaires" />
         {popular.length === 0 ? <p className="text-sm text-gray-500">Aucun titre publié pour l'instant.</p> : popular.map((s, i) => <SongRow key={s.id} song={s} list={popular} rank={i + 1} />)}
       </section>
+
+      <Discography artistId={id} />
 
       {songs.length > 0 && (
         <section className="mt-8">

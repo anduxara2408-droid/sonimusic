@@ -65,7 +65,10 @@ const Owned = ({ p }) => {
               ))}
             </ul>
           )}
-          <audio ref={audio} onEnded={() => setPlaying(null)} className="hidden" />
+          {d?.downloadLocked && d.release?.downloadAt && (
+            <p className="mt-2 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-200">L’artiste a prévu le téléchargement à partir du {new Date(d.release.downloadAt).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}. D’ici là, tu peux écouter le projet ici autant que tu veux.</p>
+          )}
+          <audio ref={audio} onEnded={() => setPlaying(null)} className="hidden" controlsList="nodownload" onContextMenu={(e) => e.preventDefault()} />
           <p className="mt-2 text-[11px] text-gray-500">Pour ton usage personnel. Le partage ou la revente des fichiers est interdit.</p>
         </div>
       )}

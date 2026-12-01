@@ -9,9 +9,10 @@ const KINDS = [
   { id: '', label: 'Tout' },
   { id: 'SINGLE', label: 'Singles' },
   { id: 'EP', label: 'EP' },
+  { id: 'MIXTAPE', label: 'Mixtapes' },
   { id: 'ALBUM', label: 'Albums' },
 ];
-const KIND = { SINGLE: 'Single', EP: 'EP', ALBUM: 'Album' };
+const KIND = { SINGLE: 'Single', EP: 'EP', MIXTAPE: 'Mixtape', ALBUM: 'Album' };
 
 const Store = () => {
   const rates = useRates();

@@ -321,7 +321,7 @@ export function registerLabelRoutes(app, deps) {
   // Projets à vendre (page Boutique), filtrables par type et recherche.
   app.get('/api/store/releases', async (req, res) => {
     try {
-      const kind = ['SINGLE', 'EP', 'ALBUM'].includes(req.query.kind) ? req.query.kind : null;
+      const kind = ['SINGLE', 'EP', 'MIXTAPE', 'ALBUM'].includes(req.query.kind) ? req.query.kind : null;
       const q = String(req.query.q || '').trim().slice(0, 60).replace(/[%_]/g, '');
       const sort = req.query.sort === 'price' ? 'r.price ASC' : req.query.sort === 'price-desc' ? 'r.price DESC' : 'r."reviewedAt" DESC NULLS LAST, r.id DESC';
       const { rows } = await pool.query(
@@ -346,11 +346,19 @@ export function registerLabelRoutes(app, deps) {
     try {
       const id = toInt(req.params.id);
       const r = (await pool.query(
-        `SELECT r.id, r.ref, r.mode, r.kind, r.title, r."primaryArtist", r.featuring, r.genre, r.language, r."releaseDate", r.description,
-                r.explicit, r."coverUrl", r.price, r."artistId", u."profilePic" AS "artistPic", COALESCE(u."artistName", u.name) AS "artistName"
+        `SELECT r.id, r.mode, r.kind, r.title, r."primaryArtist", r.featuring, r.genre, r.language, r."releaseDate", r.description,
+                r.explicit, r."coverUrl", r.price, r."artistId", r."downloadAt", r."featuringIds", u."profilePic" AS "artistPic",
+                COALESCE(u."artistName", u.name) AS "artistName", u.handle AS "artistHandle",
+                CASE WHEN r."labelStatus" = 'CONFIRMED' THEN r."labelId" END AS "labelId",
+                CASE WHEN r."labelStatus" = 'CONFIRMED' THEN (SELECT COALESCE(l."artistName", l.name) FROM "User" l WHERE l.id = r."labelId") END AS "labelName"
            FROM "Release" r JOIN "User" u ON u.id = r."artistId" WHERE r.id = $1 AND r.status = 'PUBLISHED'`, [id],
       )).rows[0];
       if (!r) return res.status(404).json({ error: 'Projet introuvable' });
+      // Artistes en featuring inscrits sur le site (liens vers leur profil).
+      r.featuringArtists = (r.featuringIds || []).length ? (await pool.query(
+        `SELECT id, COALESCE("artistName", name) AS name, handle, role FROM "User" WHERE id = ANY($1::int[]) AND "accountStatus" = 'ACTIVE'`, [r.featuringIds],
+      )).rows : [];
+      delete r.featuringIds;
       const tracks = (await pool.query(
         `${SONG_SELECT} JOIN "ReleaseTrack" rt ON rt."songId" = s.id WHERE rt."releaseId" = $1 AND s.status = 'ACCEPTED' ORDER BY rt.position`, [id],
       )).rows.map(withArtist);
