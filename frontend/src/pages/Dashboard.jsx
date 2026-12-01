@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { profilePath } from '../lib/profile';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Clock, CreditCard, Headphones, Heart, ListMusic, Mic2, Settings, Sparkles, Users,
@@ -174,7 +175,7 @@ const Dashboard = () => {
             ) : (
               <div className="flex gap-4 overflow-x-auto pb-2">
                 {d.following.map((a) => (
-                  <Link key={a.id} to={a.role === 'LABEL' ? `/label/${a.id}` : `/artist/${a.id}`} className="w-20 flex-shrink-0 text-center">
+                  <Link key={a.id} to={profilePath(a.role, a.id)} className="w-20 flex-shrink-0 text-center">
                     <Avatar src={a.profilePic} name={a.name} size={72} className="mx-auto" />
                     <p className="mt-1 truncate text-xs text-gray-300">{a.name}</p>
                   </Link>

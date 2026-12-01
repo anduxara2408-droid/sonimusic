@@ -1,30 +1,23 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { BadgeCheck, Headphones, Heart, MapPin, Play, UserCheck, UserPlus, Users } from 'lucide-react';
+import { Link, useParams } from 'react-router-dom';
+import { BadgeCheck, MapPin, Play } from 'lucide-react';
 import api, { formatCount } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { usePlayer } from '../context/PlayerContext';
 import { Cover, SectionTitle, SongCard, SongRow } from '../components/SongItems';
 import Discography from '../components/artist/Discography';
 import MessageButton from '../components/chat/MessageButton';
-
-const Stat = ({ icon: Icon, value, label }) => (
-  <div className="rounded-2xl bg-white/5 px-4 py-3 text-center">
-    <Icon className="mx-auto h-4 w-4 text-amber-400" />
-    <p className="mt-1 text-lg font-extrabold text-white">{formatCount(value)}</p>
-    <p className="text-[11px] text-gray-400">{label}</p>
-  </div>
-);
+import FollowButton from '../components/social/FollowButton';
+import { Contacts, SocialStats, useSocial } from '../components/social/ProfileSocial';
 
 const ArtistProfile = () => {
   const { id } = useParams();
-  const navigate = useNavigate();
-  const { isAuthenticated, user } = useAuth();
+  const { user } = useAuth();
   const { playSong } = usePlayer();
   const [artist, setArtist] = useState(null);
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
   const [label, setLabel] = useState(null);
+  const [social, setSocial] = useSocial(id);
 
   useEffect(() => {
     setArtist(null);
@@ -34,17 +27,6 @@ const ArtistProfile = () => {
       .catch((e) => setError(e.response?.status === 404 ? 'Artiste introuvable.' : 'Impossible de charger cet artiste.'));
     api.get(`/api/artists/${id}/label`).then(({ data }) => setLabel(data || null)).catch(() => setLabel(null));
   }, [id]);
-
-  const follow = async () => {
-    if (!isAuthenticated) return navigate('/login');
-    if (busy) return;
-    setBusy(true);
-    try {
-      const { data } = await api.post(`/api/artists/${id}/follow`);
-      setArtist((a) => ({ ...a, following: data.following, stats: { ...a.stats, followers: data.followers } }));
-    } catch { /* ignoré */ }
-    setBusy(false);
-  };
 
   if (error) return <div className="px-4 py-20 text-center text-gray-400">{error} <Link to="/artists" className="text-amber-400">Voir les artistes</Link></div>;
   if (!artist) return <div className="mx-auto max-w-5xl px-4 py-10"><div className="h-56 animate-pulse rounded-3xl bg-white/5" /></div>;
@@ -67,7 +49,9 @@ const ArtistProfile = () => {
             {artist.handle && <p className="mt-1 text-sm font-medium text-gray-400">@{artist.handle}</p>}
             {artist.country && <p className="mt-2 flex items-center justify-center gap-1 text-sm text-gray-300 sm:justify-start"><MapPin className="h-4 w-4" /> {artist.country}</p>}
             <p className="mt-1 text-sm text-gray-400">{formatCount(artist.stats?.monthlyListeners)} auditeurs ce mois-ci</p>
+            {social?.followsYou && !isMe && <p className="mt-1 text-xs font-semibold text-gray-300">Vous suit</p>}
             {label && <p className="mt-1 text-sm text-gray-300">Label : <Link to={`/label/${label.id}`} className="font-semibold text-sky-300 hover:underline">{label.name}</Link></p>}
+            <div className="flex justify-center sm:justify-start"><Contacts contacts={social?.contacts} name={name} /></div>
           </div>
         </div>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3 sm:justify-start">
@@ -76,22 +60,15 @@ const ArtistProfile = () => {
               <Play className="h-4 w-4" fill="currentColor" /> Écouter
             </button>
           )}
-          {!isMe && user?.role !== 'ADMIN' && (
-            <button onClick={follow} disabled={busy} className={`flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold ${artist.following ? 'border border-white/30 text-white' : 'bg-white text-black hover:bg-gray-200'}`}>
-              {artist.following ? <UserCheck className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
-              {artist.following ? 'Abonné' : "S'abonner"}
-            </button>
+          {!isMe && (
+            <FollowButton userId={artist.id} role={artist.role} following={social ? social.isFollowing : artist.following} followsYou={social?.followsYou}
+              onChange={(d) => setSocial((x) => (x ? { ...x, isFollowing: d.following, followers: d.followers } : x))} />
           )}
           {!isMe && <MessageButton userId={Number(id)} role={artist.role} />}
         </div>
       </section>
 
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat icon={Users} value={artist.stats?.followers} label="Abonnés" />
-        <Stat icon={Headphones} value={artist.stats?.plays} label="Écoutes" />
-        <Stat icon={Heart} value={artist.stats?.likes} label="J'aime" />
-        <Stat icon={Play} value={artist.stats?.totalSongs ?? songs.length} label="Titres" />
-      </div>
+      <SocialStats userId={artist.id} social={social} setSocial={setSocial} creator />
 
       {artist.bio && (
         <section className="mt-8">

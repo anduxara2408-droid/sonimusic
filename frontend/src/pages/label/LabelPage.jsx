@@ -4,12 +4,18 @@ import { BadgeCheck, Building2, MapPin } from 'lucide-react';
 import api from '../../lib/api';
 import Avatar from '../../components/Avatar';
 import { SectionTitle, SongCard } from '../../components/SongItems';
+import { useAuth } from '../../context/AuthContext';
+import MessageButton from '../../components/chat/MessageButton';
+import FollowButton from '../../components/social/FollowButton';
+import { Contacts, SocialStats, useSocial } from '../../components/social/ProfileSocial';
 
 // Page publique d'un label : présentation, artistes, dernières sorties.
 const LabelPage = () => {
   const { id } = useParams();
   const [d, setD] = useState(null);
   const [error, setError] = useState('');
+  const { user } = useAuth();
+  const [social, setSocial] = useSocial(id);
 
   useEffect(() => {
     setD(null);
@@ -34,10 +40,22 @@ const LabelPage = () => {
               {label.country && <span className="flex items-center gap-1"><MapPin className="h-4 w-4" /> {label.country}</span>}
               <span>{artists.length} artiste{artists.length > 1 ? 's' : ''}</span>
             </p>
+            {label.handle && <p className="text-sm text-gray-400">@{label.handle}</p>}
+            {social?.followsYou && user?.id !== label.id && <p className="mt-1 text-xs font-semibold text-gray-300">Vous suit</p>}
             {label.bio && <p className="mt-3 max-w-2xl whitespace-pre-wrap text-sm text-gray-300">{label.bio}</p>}
+            <div className="flex justify-center sm:justify-start"><Contacts contacts={social?.contacts} name={label.name} /></div>
           </div>
         </div>
+        {user?.id !== label.id && (
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3 sm:justify-start">
+            <FollowButton userId={label.id} role="LABEL" following={social?.isFollowing} followsYou={social?.followsYou}
+              onChange={(x) => setSocial((v) => (v ? { ...v, isFollowing: x.following, followers: x.followers } : v))} />
+            <MessageButton userId={label.id} role="LABEL" />
+          </div>
+        )}
       </section>
+
+      <SocialStats userId={label.id} social={social} setSocial={setSocial} />
 
       <section className="mt-10">
         <SectionTitle title="Artistes du label" />

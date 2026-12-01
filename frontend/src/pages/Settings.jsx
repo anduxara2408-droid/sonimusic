@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  AlertCircle, Bell, Check, Image, Mail, Save, Settings as SettingsIcon, Share2, Shield, Sparkles, Trash2, User, MessageCircle,
+  AlertCircle, Bell, Check, EyeOff, Image, Mail, Save, Settings as SettingsIcon, Share2, Shield, Sparkles, Trash2, User, MessageCircle,
 } from 'lucide-react';
 import api from '../lib/api';
 import { useAuth } from '../context/AuthContext';
@@ -287,6 +287,89 @@ const NotifTab = ({ data, onSaved }) => {
   );
 };
 
+// ---------------- Identifiant (@nom) ----------------
+const HandleCard = ({ data, onSaved }) => {
+  const u = data.user;
+  const [h, setH] = useState(u.handle || '');
+  const [check, setCheck] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null);
+  const clean = h.trim().toLowerCase().replace(/^@/, '');
+  const nextChange = u.handleChangedAt ? new Date(new Date(u.handleChangedAt).getTime() + 30 * 86400000) : null;
+  const locked = nextChange && nextChange > new Date();
+  useEffect(() => {
+    if (!clean || clean === u.handle) { setCheck(null); return undefined; }
+    const t = setTimeout(() => {
+      api.get('/api/identity/handle-check', { params: { handle: clean, me: u.id } }).then(({ data: d }) => setCheck(d)).catch(() => setCheck(null));
+    }, 350);
+    return () => clearTimeout(t);
+  }, [clean, u.handle, u.id]);
+  const save = async (e) => {
+    e.preventDefault();
+    if (!window.confirm(`Ton identifiant deviendra @${clean}. Tu ne pourras plus le changer pendant 30 jours. Continuer ?`)) return;
+    setBusy(true); setMsg(null);
+    try {
+      const { data: r } = await api.put('/api/me/handle', { handle: clean });
+      onSaved({ handle: r.handle, handleChangedAt: new Date().toISOString() });
+      setMsg({ ok: true, text: 'Identifiant enregistré.' });
+    } catch (err) {
+      setMsg({ ok: false, text: err.response?.data?.error || 'Enregistrement impossible.' });
+    } finally { setBusy(false); }
+  };
+  return (
+    <form onSubmit={save} className={`${card} mb-6 space-y-3`}>
+      <div>
+        <h3 className="font-bold text-white">Identifiant</h3>
+        <p className="text-xs text-gray-500">Ton nom unique sur SONIMUSIC : on peut te retrouver avec @{u.handle || 'identifiant'} dans la recherche.</p>
+      </div>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="relative flex-1">
+          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-gray-500">@</span>
+          <input className={`${input} pl-8`} value={h} onChange={(e) => setH(e.target.value.replace(/\s/g, ''))} maxLength={25} disabled={locked} aria-label="Identifiant" />
+        </div>
+        <button type="submit" disabled={busy || locked || !clean || clean === u.handle || check?.available === false}
+          className="rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-bold text-black hover:bg-amber-400 disabled:opacity-40">Changer</button>
+      </div>
+      {locked && <p className="text-xs text-gray-400">Prochain changement possible le {nextChange.toLocaleDateString('fr-FR')}.</p>}
+      {!locked && check && <p className={`text-xs ${check.available ? 'text-emerald-400' : 'text-red-300'}`}>{check.available ? 'Disponible.' : check.reason || 'Déjà pris.'}</p>}
+      {msg && <Notice kind={msg.ok ? 'ok' : 'err'}>{msg.text}</Notice>}
+    </form>
+  );
+};
+
+// ---------------- Confidentialité ----------------
+const PrivacyTab = ({ data, onSaved }) => {
+  const [hide, setHide] = useState(Boolean(data.user.hideFollowing));
+  const [msg, setMsg] = useState(null);
+  const toggle = async () => {
+    const v = !hide;
+    setHide(v);
+    try {
+      await api.put('/api/me/privacy', { hideFollowing: v });
+      onSaved({ hideFollowing: v });
+      setMsg({ ok: true, text: v ? 'Ta liste d’abonnements est masquée.' : 'Ta liste d’abonnements est visible.' });
+    } catch {
+      setHide(!v);
+      setMsg({ ok: false, text: 'Enregistrement impossible.' });
+    }
+  };
+  return (
+    <div className={`${card} space-y-4`}>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h3 className="flex items-center gap-2 font-bold text-white"><EyeOff className="h-4 w-4 text-amber-400" /> Masquer mes abonnements</h3>
+          <p className="text-sm text-gray-400">Les autres verront « Masqué » à la place du nombre et de la liste des comptes que tu suis. Tes abonnés restent visibles.</p>
+        </div>
+        <button type="button" role="switch" aria-checked={hide} onClick={toggle} className={`relative h-7 w-12 flex-shrink-0 rounded-full transition ${hide ? 'bg-amber-500' : 'bg-white/15'}`}>
+          <span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-all ${hide ? 'left-6' : 'left-1'}`} />
+        </button>
+      </div>
+      <p className="text-xs text-gray-500">Ton numéro WhatsApp n’apparaît que si tu as choisi de l’afficher (onglet Contact et réseaux). Tu peux aussi retirer quelqu’un de tes abonnés depuis la liste de tes abonnés, sur ton profil.</p>
+      {msg && <Notice kind={msg.ok ? 'ok' : 'err'}>{msg.text}</Notice>}
+    </div>
+  );
+};
+
 // ---------------- Sécurité ----------------
 const SecurityTab = ({ data }) => {
   const { setSessionToken } = useAuth();
@@ -503,6 +586,7 @@ const Settings = () => {
     { id: 'reseaux', icon: Share2, label: 'Contact et réseaux' },
     ...(creator ? [{ id: 'epingles', icon: Sparkles, label: 'Titres épinglés' }] : []),
     { id: 'notifications', icon: Bell, label: 'Notifications' },
+    ...(data.user.role !== 'ADMIN' ? [{ id: 'confidentialite', icon: EyeOff, label: 'Confidentialité' }] : []),
     ...(data.user.role !== 'ADMIN' ? [{ id: 'messagerie', icon: MessageCircle, label: 'Messagerie' }] : []),
     { id: 'securite', icon: Shield, label: 'Sécurité' },
     { id: 'compte', icon: Trash2, label: 'Fermer le compte' },
@@ -529,7 +613,8 @@ const Settings = () => {
           ))}
         </nav>
         <div>
-          {tab === 'profil' && <ProfileTab data={data} onSaved={onSaved} />}
+          {tab === 'profil' && <><HandleCard data={data} onSaved={onSaved} /><ProfileTab data={data} onSaved={onSaved} /></>}
+          {tab === 'confidentialite' && <PrivacyTab data={data} onSaved={onSaved} />}
           {tab === 'reseaux' && <SocialTab data={data} onSaved={onSaved} />}
           {tab === 'epingles' && creator && <PinsTab data={data} onSaved={onSaved} />}
           {tab === 'notifications' && <NotifTab data={data} onSaved={onSaved} />}

@@ -119,6 +119,7 @@ export function registerAccountRoutes(app, deps) {
     website: u.website, pinnedSongIds: u.pinnedSongIds || [], emailNews: u.emailNews, emailVerified: u.emailVerified,
     pendingEmail: u.pendingEmail && u.pendingEmailExpiry > new Date() ? u.pendingEmail : null,
     labelVerified: u.labelVerified, createdAt: u.createdAt,
+    handle: u.handle, handleChangedAt: u.handleChangedAt, hideFollowing: Boolean(u.hideFollowing),
   });
 
   const unsubToken = (id) => crypto.createHmac('sha256', jwtSecret).update(`news:${id}`).digest('hex').slice(0, 32);

@@ -1,141 +1,96 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
-import axios from 'axios';
+import React, { useEffect, useState } from 'react';
+import { Link, Navigate, useParams } from 'react-router-dom';
+import { BadgeCheck, ListMusic, MapPin, Settings } from 'lucide-react';
+import api, { mediaUrl } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
+import Avatar from '../components/Avatar';
 import MessageButton from '../components/chat/MessageButton';
+import FollowButton from '../components/social/FollowButton';
+import { Contacts, SocialStats, useSocial } from '../components/social/ProfileSocial';
+import { SectionTitle } from '../components/SongItems';
+import { ROLE_BADGE, ROLE_LABEL } from '../lib/profile';
 
-const API_URL = 'https://sonimusic-1.onrender.com';
-
+// Profil public d'un auditeur ou d'un beatmaker (les artistes et labels ont leur propre page).
 const UserProfile = () => {
   const { id } = useParams();
-  const { user, isAuthenticated } = useAuth();
-  const navigate = useNavigate();
-  const [profileUser, setProfileUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
+  const [p, setP] = useState(null);
   const [error, setError] = useState('');
-
-  const getProfilePic = (u) => {
-    if (!u) return '/images/artists/default.jpg';
-    if (u.profilePic) return u.profilePic;
-    const emailMap = {
-      'jkeria@sonimusic.online': '/images/artists/jkeria.jpg',
-      'david.soni@sonimusic.online': '/images/artists/david-soni.jpg',
-      'lass.ko@sonimusic.online': '/images/artists/lass-ko.jpg',
-      'mister.gang@sonimusic.online': '/images/artists/mister-gang.jpg',
-      'pispa@sonimusic.online': '/images/artists/pispa-le-roi.jpg',
-    };
-    if (u.email && emailMap[u.email]) return emailMap[u.email];
-    return '/images/artists/default.jpg';
-  };
+  const [playlists, setPlaylists] = useState([]);
+  const [social, setSocial] = useSocial(id);
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      navigate('/login');
-      return;
-    }
+    setP(null); setError('');
+    api.get(`/api/users/${id}`).then(({ data }) => setP(data)).catch(() => setError('Ce compte est introuvable.'));
+    api.get(`/api/users/${id}/playlists`).then(({ data }) => setPlaylists(data || [])).catch(() => setPlaylists([]));
+  }, [id]);
 
-    const fetchUser = async () => {
-      try {
-        const response = await axios.get(`${API_URL}/api/users/${id}`);
-        setProfileUser(response.data);
-        setLoading(false);
-      } catch (error) {
-        console.error('Erreur chargement profil:', error);
-        setError('Utilisateur non trouvé');
-        setLoading(false);
-      }
-    };
+  if (error) return <div className="mx-auto max-w-xl px-4 py-16 text-center text-gray-300">{error} <Link to="/search?tab=comptes" className="text-amber-400 hover:underline">Rechercher un compte</Link></div>;
+  if (!p) return <div className="mx-auto max-w-4xl px-4 py-10"><div className="h-48 animate-pulse rounded-3xl bg-white/5" /></div>;
+  if (p.role === 'ARTIST') return <Navigate to={`/artist/${p.id}`} replace />;
+  if (p.role === 'LABEL') return <Navigate to={`/label/${p.id}`} replace />;
 
-    fetchUser();
-  }, [id, isAuthenticated, navigate]);
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-orange-500"></div>
-      </div>
-    );
-  }
-
-  if (error || !profileUser) {
-    return (
-      <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center">
-        <div className="text-center">
-          <p className="text-red-400 text-lg">{error || 'Utilisateur non trouvé'}</p>
-          <Link to="/" className="text-orange-400 hover:text-orange-300 mt-4 inline-block">
-            Retour à l'accueil
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
-  const isOwnProfile = user?.id === profileUser.id;
+  const name = p.artistName || p.name;
+  const isMe = user?.id === p.id;
+  const place = [p.city, p.country].filter(Boolean).join(', ');
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] py-8">
-      <div className="max-w-4xl mx-auto px-4">
-        <div className="bg-gray-900/50 rounded-xl border border-gray-800 p-6">
-          <div className="flex items-center gap-6">
-            <img
-              src={getProfilePic(profileUser)}
-              alt={profileUser.name}
-              className="w-24 h-24 rounded-full object-cover border-4 border-orange-500/30"
-              onError={(e) => { e.target.src = '/images/artists/default.jpg'; }}
-            />
-            <div className="flex-1">
-              <h1 className="text-2xl font-bold text-white">{profileUser.name}</h1>
-              {profileUser.handle && <p className="text-sm text-gray-400">@{profileUser.handle}</p>}
-              {profileUser.artistName && (
-                <p className="text-orange-400 text-sm">{profileUser.artistName}</p>
-              )}
-              <p className="text-gray-400 text-sm mt-1">
-                {profileUser.role === 'ADMIN' ? 'Administrateur' : 
-                 profileUser.role === 'ARTIST' ? 'Artiste' : 'Auditeur'}
-              </p>
-              {!isOwnProfile && <div className="mt-3"><MessageButton userId={profileUser.id} role={profileUser.role} className="flex items-center gap-2 rounded-lg border border-white/20 px-4 py-1.5 text-sm font-semibold text-white hover:bg-white/10" /></div>}
-              {isOwnProfile && (
-                <div className="mt-2 flex flex-wrap items-center gap-3">
-                  <span className="inline-block text-xs bg-orange-500/20 text-orange-400 px-2 py-1 rounded-full">
-                    C'est vous !
-                  </span>
-                  <Link 
-                    to="/edit-profile" 
-                    className="inline-block bg-orange-500 text-black px-4 py-1.5 rounded-lg text-sm font-medium hover:bg-orange-400 transition-colors"
-                  >
-                    Modifier mon profil
-                  </Link>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {profileUser.bio && (
-            <div className="mt-4 pt-4 border-t border-gray-800">
-              <p className="text-gray-300 text-sm">{profileUser.bio}</p>
-            </div>
-          )}
-
-          <div className="mt-4 grid grid-cols-2 gap-4 text-sm">
-            {profileUser.country && (
-              <div>
-                <span className="text-gray-500">Pays :</span>
-                <span className="text-gray-300 ml-2">{profileUser.country}</span>
-              </div>
-            )}
-            <div>
-              <span className="text-gray-500">Membre depuis :</span>
-              <span className="text-gray-300 ml-2">
-                {new Date(profileUser.createdAt).toLocaleDateString('fr-FR', {
-                  year: 'numeric',
-                  month: 'long',
-                  day: 'numeric'
-                })}
-              </span>
-            </div>
+    <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6">
+      <section className="rounded-3xl border border-white/10 bg-gradient-to-br from-fuchsia-700/20 via-transparent to-amber-600/20 p-6 sm:p-8">
+        <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:items-center sm:text-left">
+          <Avatar src={p.profilePic} name={name} size={120} className="ring-4 ring-black/40" />
+          <div className="min-w-0 flex-1">
+            <span className={`inline-block rounded px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${ROLE_BADGE[p.role] || ROLE_BADGE.LISTENER}`}>{ROLE_LABEL[p.role] || 'Membre'}</span>
+            <h1 className="mt-1 flex items-center justify-center gap-2 break-words text-3xl font-black text-white sm:justify-start sm:text-4xl">
+              {name}{p.labelVerified && <BadgeCheck className="h-6 w-6 text-sky-400" />}
+            </h1>
+            {p.handle && <p className="text-sm text-gray-400">@{p.handle}</p>}
+            <p className="mt-1 flex flex-wrap items-center justify-center gap-x-3 text-sm text-gray-400 sm:justify-start">
+              {place && <span className="flex items-center gap-1"><MapPin className="h-4 w-4" /> {place}</span>}
+              <span>Membre depuis {new Date(p.createdAt).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</span>
+            </p>
+            {social?.followsYou && !isMe && <p className="mt-1 text-xs font-semibold text-gray-300">Vous suit</p>}
+            <div className="flex justify-center sm:justify-start"><Contacts contacts={social?.contacts} name={name} /></div>
           </div>
         </div>
-      </div>
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-3 sm:justify-start">
+          {isMe ? (
+            <Link to="/settings" className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-black hover:bg-amber-400"><Settings className="h-4 w-4" /> Modifier mon profil</Link>
+          ) : (
+            <>
+              <FollowButton userId={p.id} role={p.role} following={social?.isFollowing} followsYou={social?.followsYou}
+                onChange={(d) => setSocial((s) => (s ? { ...s, isFollowing: d.following, followers: d.followers } : s))} />
+              <MessageButton userId={p.id} role={p.role} />
+            </>
+          )}
+        </div>
+      </section>
+
+      <SocialStats userId={p.id} social={social} setSocial={setSocial} creator={Boolean(social?.songs)} />
+
+      {p.bio && (
+        <section className="mt-8">
+          <SectionTitle title="À propos" />
+          <p className="whitespace-pre-line text-sm leading-relaxed text-gray-300">{p.bio}</p>
+        </section>
+      )}
+
+      <section className="mt-8">
+        <SectionTitle title="Playlists publiques" />
+        {playlists.length === 0 ? <p className="text-sm text-gray-500">Aucune playlist publique.</p> : (
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+            {playlists.map((pl) => (
+              <Link key={pl.id} to={`/playlist/${pl.id}`} className="group rounded-2xl bg-white/[0.03] p-3 hover:bg-white/[0.07]">
+                {pl.cover
+                  ? <img src={mediaUrl(pl.cover)} alt="" loading="lazy" className="aspect-square w-full rounded-xl object-cover" />
+                  : <div className="flex aspect-square w-full items-center justify-center rounded-xl bg-gradient-to-br from-amber-600/30 to-fuchsia-700/30"><ListMusic className="h-10 w-10 text-white/70" /></div>}
+                <p className="mt-2 truncate text-sm font-semibold text-white">{pl.name}</p>
+                <p className="text-xs text-gray-400">{pl.songs} titre{pl.songs > 1 ? 's' : ''}</p>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 };
