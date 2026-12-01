@@ -1,8 +1,15 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, PlayCircle } from 'lucide-react';
+import { ChevronRight, MessageCircle, PlayCircle } from 'lucide-react';
 
 // Partenaires affichés dans la bannière d'accueil (voir Hero.jsx) et dans le défilé.
+
+// Contacts publics de Xara-Motion-Label (fournis par le label).
+export const XML_CONTACT = {
+  whatsapp: '22249037697',
+  whatsappDisplay: '+222 49 03 76 97',
+  email: 'monetisationsservices2408@gmail.com',
+};
 
 export const PARTNERS = [
   {
@@ -43,13 +50,13 @@ export const PARTNERS = [
     text: 'Distribution, monétisation et accompagnement : Xara-Motion-Label fait rayonner plus de 10 artistes soninkés, pular et wolof. Communication, sorties sur Spotify, Apple Music, YouTube Music, Deezer, Boomplay, Audiomack, TikTok et bien d’autres.',
     stats: [['10+', 'artistes soninké, pular et wolof'], ['10+', 'chaînes monétisées en 2026'], ['10+', 'chaînes certifiées sur YouTube']],
     chips: ['Distribution', 'Monétisation', 'Accompagnement'],
-    href: '/contact?type=question&sujet=Adh%C3%A9sion%20Xara-Motion-Label',
+    href: '/xara-motion-label',
     internal: true,
     accent: 'from-rose-700 to-amber-200',
     ring: 'ring-rose-600/40',
     actions: [
-      { label: 'Adhérer au label', to: '/contact?type=question&sujet=Adh%C3%A9sion%20Xara-Motion-Label', primary: true },
-      { label: 'Distribuer ma musique', to: '/contact?type=question&sujet=Distribution%20avec%20Xara-Motion-Label' },
+      { label: 'Adhérer au label', to: '/xara-motion-label#adherer', primary: true },
+      { label: 'WhatsApp', href: 'https://wa.me/22249037697?text=' + encodeURIComponent('Bonjour Xara-Motion-Label, je vous contacte depuis SONIMUSIC.'), whatsapp: true },
     ],
   },
 ];
@@ -63,7 +70,7 @@ export const Action = ({ a }) => {
   const cls = a.primary
     ? 'inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-black shadow-lg shadow-black/30 transition hover:scale-[1.03] hover:bg-amber-300'
     : 'inline-flex items-center gap-2 rounded-full border border-white/20 px-5 py-2.5 text-sm font-semibold text-white transition hover:border-white/50 hover:bg-white/5';
-  const inner = <>{a.youtube && <PlayCircle className="h-4 w-4 text-red-600" />}{a.label}<ChevronRight className="h-4 w-4" /></>;
+  const inner = <>{a.youtube && <PlayCircle className="h-4 w-4 text-red-600" />}{a.whatsapp && <MessageCircle className="h-4 w-4 text-[#25d366]" />}{a.label}<ChevronRight className="h-4 w-4" /></>;
   return a.to
     ? <Link to={a.to} className={cls}>{inner}</Link>
     : <a href={a.href} target="_blank" rel="noopener noreferrer" className={cls}>{inner}</a>;

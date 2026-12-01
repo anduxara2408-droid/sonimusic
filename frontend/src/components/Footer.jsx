@@ -19,6 +19,7 @@ const columns = [
     links: [
       { to: '/about', label: 'À propos' },
       { to: '/artistes-labels', label: 'Artistes & labels' },
+      { to: '/xara-motion-label', label: 'Xara-Motion-Label (partenaire)' },
       { to: '/contact', label: 'Service client & réclamations' },
     ],
   },
