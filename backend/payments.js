@@ -5,6 +5,7 @@
 import { notify as pushNotify, notifyAdmins } from './notify.js';
 import crypto from 'crypto';
 import { presign, storageConfigured } from './s3.js';
+import { grantBeatLicense, beatOrderInfo } from './beats.js';
 import { layout, para, box, list, hello, fmtDate, escapeHtmlEmail as esc } from './emails.js';
 
 export const PAYMENTS_SCHEMA_SQL = `
@@ -152,7 +153,7 @@ export function registerPaymentRoutes(app, deps) {
 
   const publicOrder = (o, ms, r) => ({
     ref: o.ref, status: o.status, title: o.title, amount: o.amount, method: o.method, payCurrency: o.payCurrency, payAmount: o.payAmount,
-    payerPhone: o.payerPhone, txRef: o.txRef, releaseId: o.releaseId, createdAt: o.createdAt, expiresAt: o.expiresAt,
+    payerPhone: o.payerPhone, txRef: o.txRef, releaseId: o.releaseId, beatId: o.beatId, createdAt: o.createdAt, expiresAt: o.expiresAt,
     submittedAt: o.submittedAt, paidAt: o.paidAt, rejectReason: o.rejectReason,
     methods: ms ? ms.filter((m) => m.enabled).map((m) => ({ id: m.id, name: m.name, number: m.number, holder: m.holder, currency: m.currency, country: m.country, payAmount: payAmountFor(m, o.amount, r) })) : undefined,
   });
@@ -162,17 +163,25 @@ export function registerPaymentRoutes(app, deps) {
     try {
       const buyer = await getUser(req.user.id);
       if (!buyer || buyer.accountStatus !== 'ACTIVE') return res.status(403).json({ error: 'Compte indisponible' });
+      const licenseId = Number(req.body?.licenseId) || null;
       const releaseId = Number(req.body?.releaseId);
-      const rel = (await pool.query(`SELECT id, title, price, "artistId", mode, status FROM "Release" WHERE id = $1`, [releaseId])).rows[0];
-      if (!rel || rel.status !== 'PUBLISHED' || rel.mode !== 'SALE' || !(rel.price > 0)) return res.status(404).json({ error: 'Ce projet n’est pas en vente.' });
-      if (rel.artistId === buyer.id) return res.status(400).json({ error: 'Tu ne peux pas acheter ton propre projet.' });
-      const owned = await pool.query('SELECT 1 FROM "Entitlement" WHERE "userId" = $1 AND "releaseId" = $2', [buyer.id, rel.id]);
-      if (owned.rows.length) return res.status(409).json({ error: 'Tu as déjà acheté ce projet. Retrouve-le dans « Mes achats ».', owned: true });
+      let rel; let beat = null;
+      if (licenseId) {
+        beat = await beatOrderInfo(pool, buyer.id, licenseId);
+        if (beat.error) return res.status(beat.code).json({ error: beat.error, owned: beat.owned });
+        rel = { id: null, title: beat.title, price: beat.price, artistId: beat.artistId };
+      } else {
+        rel = (await pool.query(`SELECT id, title, price, "artistId", mode, status FROM "Release" WHERE id = $1`, [releaseId])).rows[0];
+        if (!rel || rel.status !== 'PUBLISHED' || rel.mode !== 'SALE' || !(rel.price > 0)) return res.status(404).json({ error: 'Ce projet n’est pas en vente.' });
+        if (rel.artistId === buyer.id) return res.status(400).json({ error: 'Tu ne peux pas acheter ton propre projet.' });
+        const owned = await pool.query('SELECT 1 FROM "Entitlement" WHERE "userId" = $1 AND "releaseId" = $2', [buyer.id, rel.id]);
+        if (owned.rows.length) return res.status(409).json({ error: 'Tu as déjà acheté ce projet. Retrouve-le dans « Mes achats ».', owned: true });
+      }
       if (!(await methods()).some((m) => m.enabled)) return res.status(503).json({ error: 'Le paiement n’est pas encore ouvert. Réessaie bientôt.' });
       // Une commande en cours pour ce projet ? On la réutilise.
       const open = (await pool.query(
-        `SELECT * FROM "Order" WHERE "buyerId" = $1 AND "releaseId" = $2 AND (status = 'SUBMITTED' OR (status = 'PENDING' AND "expiresAt" > NOW())) ORDER BY id DESC LIMIT 1`,
-        [buyer.id, rel.id],
+        `SELECT * FROM "Order" WHERE "buyerId" = $1 AND ${licenseId ? '"beatLicenseId" = $2' : '"releaseId" = $2'} AND (status = 'SUBMITTED' OR (status = 'PENDING' AND "expiresAt" > NOW())) ORDER BY id DESC LIMIT 1`,
+        [buyer.id, licenseId || rel.id],
       )).rows[0];
       if (open) return res.json({ ref: open.ref, existing: true });
       const pending = Number((await pool.query(`SELECT COUNT(*) FROM "Order" WHERE "buyerId" = $1 AND status = 'PENDING' AND "expiresAt" > NOW()`, [buyer.id])).rows[0].count);
@@ -180,9 +189,9 @@ export function registerPaymentRoutes(app, deps) {
       let o;
       for (let i = 0; i < 5 && !o; i += 1) {
         o = (await pool.query(
-          `INSERT INTO "Order" (ref, "buyerId", "releaseId", "artistId", title, amount, "expiresAt")
-           VALUES ($1,$2,$3,$4,$5,$6, NOW() + make_interval(mins => $7)) ON CONFLICT (ref) DO NOTHING RETURNING *`,
-          [newRef(), buyer.id, rel.id, rel.artistId, rel.title, rel.price, PAY_WINDOW_MIN],
+          `INSERT INTO "Order" (ref, "buyerId", "releaseId", "artistId", title, amount, "expiresAt", "beatLicenseId", "beatId")
+           VALUES ($1,$2,$3,$4,$5,$6, NOW() + make_interval(mins => $7), $8, $9) ON CONFLICT (ref) DO NOTHING RETURNING *`,
+          [newRef(), buyer.id, rel.id, rel.artistId, rel.title, rel.price, PAY_WINDOW_MIN, licenseId, beat?.beatId || null],
         )).rows[0];
       }
       res.status(201).json({ ref: o.ref });
@@ -341,6 +350,7 @@ export function registerPaymentRoutes(app, deps) {
         `UPDATE "Order" SET status = 'PAID', "paidAt" = NOW(), "decidedBy" = $1, "smsId" = $2, "artistShare" = $3, "platformShare" = $4 WHERE id = $5`,
         [by, smsId, artistShare, o.amount - artistShare, o.id],
       );
+      if (o.beatLicenseId) await grantBeatLicense(client, { ...o, status: 'PAID' });
       if (o.buyerId && o.releaseId) {
         await client.query(`INSERT INTO "Entitlement" ("userId", "releaseId", "orderId") VALUES ($1,$2,$3) ON CONFLICT ("userId", "releaseId") DO NOTHING`, [o.buyerId, o.releaseId, o.id]);
       }
@@ -363,14 +373,14 @@ export function registerPaymentRoutes(app, deps) {
       notify(buyer.id, 'Achat confirmé', `« ${o.title} » est disponible dans Mes achats.`, '/achats');
       mail(buyer.email, `Reçu SONIMUSIC : ${o.title} (${o.ref})`, {
         badge: 'Reçu', title: 'Merci pour ton achat', accent: 'green',
-        bodyHtml: hello(buyer.name) + para(`Ton paiement est confirmé. « <b>${esc(o.title)}</b> » est à toi : écoute complète et téléchargement dans « Mes achats ».`)
+        bodyHtml: hello(buyer.name) + para(o.beatLicenseId ? `Ton paiement est confirmé. <b>${esc(o.title)}</b> : fichiers et contrat de licence sont dans « Mes achats ».` : `Ton paiement est confirmé. « <b>${esc(o.title)}</b> » est à toi : écoute complète et téléchargement dans « Mes achats ».`)
           + box([
             `Référence : <b>${o.ref}</b>`, `Projet : ${esc(o.title)}`, `Prix : ${o.amount.toLocaleString('fr-FR')} MRU`,
             `Payé : ${Number(o.payAmount || o.amount).toLocaleString('fr-FR')} ${o.payCurrency || 'MRU'} par ${METHOD_CATALOG[o.method]?.name || o.method}`,
             `Transaction : ${esc(o.txRef || '')}`, `Date : ${fmtDate(new Date())}`,
           ].join('<br>'))
           + para('60 % du prix va directement à l’artiste. Merci de soutenir la musique soninké !'),
-        cta: { label: 'Écouter et télécharger', url: `${frontendUrl}/achats` },
+        cta: { label: o.beatLicenseId ? 'Télécharger mon beat et ma licence' : 'Écouter et télécharger', url: `${frontendUrl}/achats` },
       });
     }
     const artist = o.artistId && (await getUser(o.artistId));
@@ -515,7 +525,7 @@ export function registerPaymentRoutes(app, deps) {
   R.get('/api/studio/earnings', authenticateToken, async (req, res) => {
     try {
       const u = await getUser(req.user.id);
-      if (!['ARTIST', 'LABEL'].includes(u?.role)) return res.status(403).json({ error: 'Réservé aux artistes et labels' });
+      if (!['ARTIST', 'LABEL', 'BEATMAKER'].includes(u?.role)) return res.status(403).json({ error: 'Réservé aux artistes, labels et beatmakers' });
       const b = await balanceOf(u.id);
       const totals = (await pool.query(
         `SELECT COALESCE(SUM(amount) FILTER (WHERE type = 'SALE'), 0)::int AS earned,
@@ -540,7 +550,7 @@ export function registerPaymentRoutes(app, deps) {
   R.post('/api/studio/payouts', authenticateToken, rateLimit({ name: 'payout', windowMs: 60 * 60 * 1000, max: 5 }), async (req, res) => {
     try {
       const u = await getUser(req.user.id);
-      if (!['ARTIST', 'LABEL'].includes(u?.role) || u.accountStatus !== 'ACTIVE') return res.status(403).json({ error: 'Réservé aux artistes et labels' });
+      if (!['ARTIST', 'LABEL', 'BEATMAKER'].includes(u?.role) || u.accountStatus !== 'ACTIVE') return res.status(403).json({ error: 'Réservé aux artistes, labels et beatmakers' });
       const open = await pool.query(`SELECT 1 FROM "Payout" WHERE "artistId" = $1 AND status = 'REQUESTED'`, [u.id]);
       if (open.rows.length) return res.status(400).json({ error: 'Tu as déjà une demande de versement en cours.' });
       const amount = Math.floor(Number(req.body?.amount));

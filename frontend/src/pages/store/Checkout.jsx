@@ -109,6 +109,7 @@ const Checkout = () => {
       {['EXPIRED', 'CANCELLED'].includes(o.status) && (
         <div className="mt-6 rounded-2xl border border-white/10 bg-white/5 p-5 text-sm text-gray-300">
           Cette commande n’est plus active{o.status === 'EXPIRED' ? ' (délai de 30 minutes dépassé)' : ''}.
+          {o.beatId && <Link to={`/beat/${o.beatId}`} className="ml-1 font-semibold text-amber-400">Relancer l’achat</Link>}
           {o.releaseId && <Link to={`/release/${o.releaseId}`} className="ml-1 font-semibold text-amber-400">Relancer l’achat</Link>}
           <p className="mt-2 text-xs text-gray-500">Si tu as déjà payé, contacte le service client avec l’identifiant de transaction : nous retrouverons ton paiement.</p>
         </div>

@@ -110,11 +110,14 @@ const UPLOAD_RULES = {
   preview: { max: 15 * 1024 * 1024, ext: ['wav', 'mp3'], bucket: 'private' },
   cover: { max: 10 * 1024 * 1024, ext: ['jpg', 'jpeg', 'png'], bucket: 'public' },
   proof: { max: 10 * 1024 * 1024, ext: ['jpg', 'jpeg', 'png', 'webp', 'pdf'], bucket: 'private' },
+  beat: { max: 250 * 1024 * 1024, ext: ['mp3', 'wav', 'flac'], bucket: 'private' },
+  beatpreview: { max: 30 * 1024 * 1024, ext: ['mp3', 'wav'], bucket: 'private' },
+  stems: { max: 600 * 1024 * 1024, ext: ['zip'], bucket: 'private' },
 };
 
 const MIME_BY_EXT = {
   mp3: 'audio/mpeg', wav: 'audio/wav', flac: 'audio/flac', jpg: 'image/jpeg', jpeg: 'image/jpeg',
-  png: 'image/png', webp: 'image/webp', pdf: 'application/pdf',
+  png: 'image/png', webp: 'image/webp', pdf: 'application/pdf', zip: 'application/zip',
 };
 
 const MAX_ACTIVE_STRIKES = 3;
@@ -168,8 +171,9 @@ export function registerReleaseRoutes(app, deps) {
     try {
       const u = await getUser(req.user?.id);
       if (!u) return res.status(401).json({ error: 'Compte introuvable' });
-      if (!['ARTIST', 'LABEL'].includes(u.role)) {
-        return res.status(403).json({ error: 'La publication est réservée aux comptes Artiste ou Label.' });
+      const beatKind = ['beat', 'beatpreview', 'stems'].includes(req.body?.kind);
+      if (!(beatKind ? ['BEATMAKER'] : ['ARTIST', 'LABEL']).includes(u.role) && !(u.role === 'BEATMAKER' && req.body?.kind === 'cover')) {
+        return res.status(403).json({ error: beatKind ? 'Réservé aux comptes Beatmaker.' : 'La publication est réservée aux comptes Artiste ou Label.' });
       }
       if (!u.emailVerified) {
         return res.status(403).json({ error: 'Confirme ton adresse e-mail avant de publier.' });
@@ -286,8 +290,13 @@ export function registerReleaseRoutes(app, deps) {
       if (head.size > rule.max) errors.push('Fichier trop lourd.');
       const header = await readRange(up.bucket, up.key, 65536);
 
-      if (up.kind === 'audio' || up.kind === 'preview') {
+      if (up.kind === 'stems') {
+        if (header.slice(0, 2).toString('latin1') !== 'PK') errors.push('Les stems doivent être un fichier ZIP valide.');
+      } else if (up.kind === 'audio' || up.kind === 'preview' || up.kind === 'beat' || up.kind === 'beatpreview') {
         meta = parseAudioHeader(header, head.size);
+        if (up.kind === 'beat' || up.kind === 'beatpreview') {
+          if (!meta) errors.push('Ce fichier n’est pas un audio valide.');
+        } else
         if (up.kind === 'audio') {
           const a = auditAudio(meta, head.size);
           errors.push(...a.errors); warnings.push(...a.warnings);

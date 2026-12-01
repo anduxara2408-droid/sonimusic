@@ -153,8 +153,8 @@ export function registerAccountRoutes(app, deps) {
         return s || null;
       };
       const name = text(b.name, 100, 'Nom', 2);
-      const isCreator = ['ARTIST', 'LABEL', 'ADMIN'].includes(u.role);
-      const artistName = isCreator ? text(b.artistName, 100, u.role === 'LABEL' ? 'Nom du label' : 'Nom d’artiste', 2) : undefined;
+      const isCreator = ['ARTIST', 'LABEL', 'BEATMAKER', 'ADMIN'].includes(u.role);
+      const artistName = isCreator ? text(b.artistName, 100, u.role === 'LABEL' ? 'Nom du label' : u.role === 'BEATMAKER' ? 'Nom de beatmaker' : 'Nom d’artiste', 2) : undefined;
       if (isCreator && b.artistName !== undefined && !artistName) throw new Error(u.role === 'LABEL' ? 'Le nom du label est obligatoire' : 'Le nom d’artiste est obligatoire');
       const bio = text(b.bio, 1500, 'Bio');
       const country = text(b.country, 100, 'Pays');
@@ -216,6 +216,20 @@ export function registerAccountRoutes(app, deps) {
     if (artistName.length < 2 || artistName.length > 100) return res.status(400).json({ error: 'Nom d’artiste : entre 2 et 100 caractères.' });
     if (!req.body?.accept) return res.status(400).json({ error: 'Accepte la charte des artistes pour continuer.' });
     await pool.query(`UPDATE "User" SET role = 'ARTIST', "artistName" = $1, "tokenVersion" = "tokenVersion" + 1, "updatedAt" = NOW() WHERE id = $2`, [artistName, u.id]);
+    invalidateUserCache(u.id);
+    const fresh = await getMe(u.id);
+    res.json({ success: true, token: deps.signToken(fresh, req.user.did), user: publicUser(fresh) });
+  });
+
+  // Un auditeur devient beatmaker (vente de beats sous licence).
+  app.post('/api/account/become-beatmaker', authenticateToken, sensitiveLimiter, async (req, res) => {
+    const u = await getMe(req.user.id);
+    if (!u || u.role !== 'LISTENER') return res.status(400).json({ error: 'Seul un compte auditeur peut devenir beatmaker.' });
+    if (!u.emailVerified) return res.status(403).json({ error: 'Confirme d’abord ton adresse e-mail.' });
+    const artistName = String(req.body?.artistName || '').trim();
+    if (artistName.length < 2 || artistName.length > 100) return res.status(400).json({ error: 'Nom de beatmaker : entre 2 et 100 caractères.' });
+    if (!req.body?.accept) return res.status(400).json({ error: 'Accepte les conditions de vente des beats pour continuer.' });
+    await pool.query(`UPDATE "User" SET role = 'BEATMAKER', "artistName" = $1, "tokenVersion" = "tokenVersion" + 1, "updatedAt" = NOW() WHERE id = $2`, [artistName, u.id]);
     invalidateUserCache(u.id);
     const fresh = await getMe(u.id);
     res.json({ success: true, token: deps.signToken(fresh, req.user.did), user: publicUser(fresh) });

@@ -89,7 +89,7 @@ export function registerAdminRoutes(app, deps) {
 
   // ---------- Comptes ----------
   app.get('/api/admin/users', ...A, safe(async (req, res) => {
-    const role = ['LISTENER', 'ARTIST', 'LABEL', 'ADMIN'].includes(req.query.role) ? req.query.role : null;
+    const role = ['LISTENER', 'ARTIST', 'LABEL', 'BEATMAKER', 'ADMIN'].includes(req.query.role) ? req.query.role : null;
     const status = ['ACTIVE', 'DEACTIVATED', 'PENDING_DELETION', 'SUSPENDED'].includes(req.query.status) ? req.query.status : null;
     const page = Math.max(1, Number(req.query.page) || 1);
     const q = String(req.query.q || '').trim();
@@ -116,7 +116,7 @@ export function registerAdminRoutes(app, deps) {
     if (target.id === req.user.id) return res.status(400).json({ error: 'Tu ne peux pas modifier ton propre compte ici.' });
     const { role, action } = req.body || {};
     if (role !== undefined) {
-      if (!['LISTENER', 'ARTIST', 'LABEL'].includes(role)) return res.status(400).json({ error: 'Rôle invalide (le rôle administrateur ne se donne pas depuis le site)' });
+      if (!['LISTENER', 'ARTIST', 'LABEL', 'BEATMAKER'].includes(role)) return res.status(400).json({ error: 'Rôle invalide (le rôle administrateur ne se donne pas depuis le site)' });
       if (target.role === 'ADMIN') return res.status(403).json({ error: 'Impossible de modifier un administrateur' });
       await pool.query('UPDATE "User" SET role = $1, "tokenVersion" = "tokenVersion" + 1 WHERE id = $2', [role, id]);
       audit(req, 'user.role', 'User', id, { from: target.role, to: role });
