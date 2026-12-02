@@ -27,19 +27,22 @@ const saveConsent = (choices) => {
   try {
     localStorage.setItem(CONSENT_KEY, value);
   } catch { /* stockage indisponible */ }
+  window.dispatchEvent(new Event('sonimusic:consent-changed'));
 };
 
+// true si le visiteur a accepté cette catégorie de cookies.
+export const hasConsent = (key) => Boolean(readConsent()?.[key]);
 export const openCookieSettings = () => window.dispatchEvent(new Event('sonimusic:cookie-settings'));
 
 const CookieConsent = () => {
   const [open, setOpen] = useState(false);
   const [details, setDetails] = useState(false);
-  const [prefs, setPrefs] = useState({ audience: false, personalisation: false });
+  const [prefs, setPrefs] = useState({ audience: false, personalisation: false, advertising: false });
 
   useEffect(() => {
     const existing = readConsent();
     if (!existing) setOpen(true);
-    else setPrefs({ audience: !!existing.audience, personalisation: !!existing.personalisation });
+    else setPrefs({ audience: !!existing.audience, personalisation: !!existing.personalisation, advertising: !!existing.advertising });
     const reopen = () => {
       setDetails(true);
       setOpen(true);
@@ -50,7 +53,7 @@ const CookieConsent = () => {
 
   const decide = (choices) => {
     saveConsent(choices);
-    setPrefs({ audience: choices.audience, personalisation: choices.personalisation });
+    setPrefs({ audience: choices.audience, personalisation: choices.personalisation, advertising: choices.advertising });
     setOpen(false);
     setDetails(false);
   };
@@ -66,7 +69,7 @@ const CookieConsent = () => {
             <h2 className="text-base font-bold text-white">Nous prenons à cœur la protection de vos données</h2>
             <p className="mt-2 text-sm leading-relaxed text-gray-300">
               SONIMUSIC utilise des cookies indispensables pour vous garder connecté, mémoriser vos réglages et sécuriser le site.
-              Avec votre accord, nous utilisons aussi des cookies de mesure d'audience et de personnalisation. Nous ne vendons pas vos données.
+              Avec votre accord, nous utilisons aussi des cookies de mesure d'audience, de personnalisation et de publicité (Google AdSense). Nous ne vendons pas vos données.
               Vous pouvez changer d'avis à tout moment depuis « Gestionnaire de cookies » en bas du site.{' '}
               <Link to="/cookies" className="text-amber-400 underline" onClick={() => setOpen(false)}>Politique cookies</Link>
             </p>
@@ -87,6 +90,10 @@ const CookieConsent = () => {
               <input type="checkbox" checked={prefs.personalisation} onChange={(e) => setPrefs((p) => ({ ...p, personalisation: e.target.checked }))} className="mt-1 h-4 w-4 accent-amber-500" />
               <span><strong className="text-white">Personnalisation</strong><br /><span className="text-gray-400">Recommandations de musique selon vos écoutes.</span></span>
             </label>
+            <label className="flex items-start gap-3 cursor-pointer">
+              <input type="checkbox" checked={prefs.advertising} onChange={(e) => setPrefs((p) => ({ ...p, advertising: e.target.checked }))} className="mt-1 h-4 w-4 accent-amber-500" />
+              <span><strong className="text-white">Publicité</strong><br /><span className="text-gray-400">Pubs affichées par Google AdSense. Sans ton accord, aucune pub Google n’est chargée.</span></span>
+            </label>
           </div>
         )}
 
@@ -100,10 +107,10 @@ const CookieConsent = () => {
               Afficher toutes les finalités
             </button>
           )}
-          <button onClick={() => decide({ audience: false, personalisation: false })} className="rounded-full border border-white/20 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/10">
+          <button onClick={() => decide({ audience: false, personalisation: false, advertising: false })} className="rounded-full border border-white/20 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/10">
             Tout refuser
           </button>
-          <button onClick={() => decide({ audience: true, personalisation: true })} className="rounded-full bg-amber-500 px-6 py-2.5 text-sm font-bold text-black hover:bg-amber-400">
+          <button onClick={() => decide({ audience: true, personalisation: true, advertising: true })} className="rounded-full bg-amber-500 px-6 py-2.5 text-sm font-bold text-black hover:bg-amber-400">
             J'accepte
           </button>
         </div>

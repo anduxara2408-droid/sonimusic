@@ -39,7 +39,7 @@ export const Confidentialite = () => (
 );
 
 export const Cookies = () => (
-  <Page title="Politique cookies" updated="27 novembre 2026">
+  <Page title="Politique cookies" updated="2 décembre 2026">
     <p>Un cookie est un petit fichier enregistré par ton navigateur. SONIMUSIC en utilise très peu.</p>
     <H>Cookies indispensables (toujours actifs)</H>
     <ul className="list-disc space-y-1 pl-5">
@@ -51,7 +51,8 @@ export const Cookies = () => (
     <p>Statistiques anonymes de fréquentation pour améliorer le site.</p>
     <H>Personnalisation (avec ton accord)</H>
     <p>Recommandations de titres basées sur tes écoutes.</p>
-    <p>Nous n'utilisons aucun cookie publicitaire.</p>
+    <H>Publicité (avec ton accord)</H>
+    <p>Certaines pages peuvent afficher des pubs de sponsors, toujours marquées « Sponsorisé », et des pubs Google AdSense. Google ne charge ses pubs et ses cookies publicitaires que si tu acceptes cette catégorie. Si tu refuses, seules les pubs directes des sponsors (sans cookie) peuvent apparaître.</p>
     <button onClick={openCookieSettings} className="rounded-full bg-amber-500 px-5 py-2.5 text-sm font-bold text-black">Gérer mes cookies</button>
   </Page>
 );

@@ -1,20 +1,55 @@
 import React, { useEffect, useRef, useState } from 'react';
 import api from '../../lib/api';
+import { hasConsent } from '../CookieConsent';
+
+const loadAdsense = (client) => {
+  if (document.querySelector('script[data-adsense]')) return;
+  const s = document.createElement('script');
+  s.async = true; s.crossOrigin = 'anonymous'; s.dataset.adsense = '1';
+  s.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(client)}`;
+  document.head.appendChild(s);
+};
+
+// Pub Google AdSense : chargée seulement si le visiteur a accepté les cookies publicitaires.
+function AdSenseUnit({ client, slot }) {
+  const [ok, setOk] = useState(hasConsent('advertising'));
+  useEffect(() => {
+    const fn = () => setOk(hasConsent('advertising'));
+    window.addEventListener('sonimusic:consent-changed', fn);
+    return () => window.removeEventListener('sonimusic:consent-changed', fn);
+  }, []);
+  useEffect(() => {
+    if (!ok) return;
+    loadAdsense(client);
+    try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch { /* bloqué */ }
+  }, [ok, client, slot]);
+  if (!ok) return null;
+  return <ins className="adsbygoogle block min-h-[90px]" style={{ display: 'block' }} data-ad-client={client} data-ad-slot={slot} data-ad-format="auto" data-full-width-responsive="true" />;
+}
 
 // Emplacement sponsorisé : toujours étiqueté « Sponsorisé », sans pop-up ni son, sans suivi personnel.
 export default function AdSlot({ placement, className = '' }) {
   const [ad, setAd] = useState(null);
+  const [g, setG] = useState(null);
   const [imgOk, setImgOk] = useState(true);
   const seen = useRef(false);
   useEffect(() => {
     let alive = true;
     api.get('/api/ads', { params: { placement } }).then(({ data }) => {
-      if (!alive || !data.ad) return;
+      if (!alive) return;
+      if (!data.ad) { setG(data.adsense || null); return; }
       setAd(data.ad);
       if (!seen.current) { seen.current = true; api.post(`/api/ads/${data.ad.id}/view`).catch(() => {}); }
     }).catch(() => {});
     return () => { alive = false; };
   }, [placement]);
+  if (!ad && g) {
+    return (
+      <aside className={`rounded-2xl border border-white/10 bg-white/[0.03] p-2 ${className}`} aria-label="Publicité">
+        <AdSenseUnit client={g.client} slot={g.slot} />
+      </aside>
+    );
+  }
   if (!ad) return null;
   const showImg = ad.imageUrl && imgOk;
   return (
