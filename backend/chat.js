@@ -91,11 +91,12 @@ export function registerChatRoutes(app, deps) {
   const sendLimiter = rateLimit({ name: 'chat-send', windowMs: 60 * 1000, max: 40 });
   const startLimiter = rateLimit({ name: 'chat-start', windowMs: 60 * 60 * 1000, max: 20 });
 
-  const me = async (req) => (await pool.query('SELECT id, role, "accountStatus", "showPresence", "lastActiveAt" FROM "User" WHERE id = $1', [req.user.id])).rows[0];
+  const me = async (req) => (await pool.query('SELECT id, role, "accountStatus", "showPresence", "lastActiveAt", "disabledFeatures" FROM "User" WHERE id = $1', [req.user.id])).rows[0];
   const requireChatUser = async (req, res, next) => {
     const u = await me(req);
     if (!u || u.accountStatus !== 'ACTIVE') return res.status(403).json({ error: 'Compte indisponible' });
     if (u.role === 'ADMIN') return res.status(403).json({ error: 'La messagerie n’est pas disponible pour le compte administrateur. Utilise le service client.' });
+    if (u.disabledFeatures?.includes('MESSAGES')) return res.status(403).json({ error: 'La messagerie est désactivée sur ton compte. Contacte le service client.' });
     req.me = u;
     // Présence en ligne : on note l'activité (au plus une écriture toutes les 30 secondes).
     if (!u.lastActiveAt || Date.now() - new Date(u.lastActiveAt) > 30000) {

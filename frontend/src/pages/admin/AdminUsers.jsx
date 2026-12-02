@@ -55,6 +55,28 @@ const Locations = ({ id }) => {
 };
 
 // Fiche d'un compte : rôle, suspension, vérification de l'e-mail, suppression définitive.
+const Features = ({ id }) => {
+  const [d, setD] = useState(null);
+  useEffect(() => { setD(null); api.get(`/api/admin/users/${id}/features`).then(({ data }) => setD(data)).catch(() => {}); }, [id]);
+  if (!d) return null;
+  const toggle = async (k) => {
+    const disabled = d.disabled.includes(k) ? d.disabled.filter((x) => x !== k) : [...d.disabled, k];
+    const { data } = await api.put(`/api/admin/users/${id}/features`, { disabled }).catch(() => ({ data: null }));
+    if (data) setD((x) => ({ ...x, disabled: data.disabled }));
+  };
+  return (
+    <div className="mt-4 rounded-xl border border-white/10 p-3">
+      <p className="text-sm font-semibold text-white">Fonctions du compte</p>
+      <p className="text-xs text-gray-500">Décoche pour couper une fonction à ce compte (sans le suspendre).</p>
+      <div className="mt-2 space-y-1.5">
+        {Object.entries(d.features).map(([k, l]) => (
+          <label key={k} className="flex items-center gap-2 text-sm text-gray-200"><input type="checkbox" className="accent-amber-500" checked={!d.disabled.includes(k)} onChange={() => toggle(k)} /> {l}</label>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 const UserPanel = ({ u, onClose, onDone }) => {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -96,6 +118,7 @@ const UserPanel = ({ u, onClose, onDone }) => {
         {u.handle && <p className="mt-2 text-sm text-gray-400">Identifiant : <b className="text-white">@{u.handle}</b></p>}
         <Link to={publicLink(u)} className="mt-3 inline-block text-sm text-amber-400 hover:underline">Voir le profil (dans l’administration)</Link>
         <Locations id={u.id} />
+        {u.role !== 'ADMIN' && <Features id={u.id} />}
 
         {isAdmin ? <p className="mt-5 rounded-lg bg-white/5 p-3 text-sm text-gray-400">Les comptes administrateurs ne se modifient pas depuis le site.</p> : (
           <div className="mt-5 space-y-5">

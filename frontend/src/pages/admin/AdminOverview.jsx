@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { AlertCircle, ChevronRight, LayoutDashboard, Loader } from 'lucide-react';
 import api, { formatCount } from '../../lib/api';
 import Avatar from '../../components/Avatar';
+import AdminProgram from './AdminProgram';
 import { Badge, MiniBars, PageTitle, Stat, fmtDate } from './ui';
 
 const ROLE = { LISTENER: ['Auditeur', 'gray'], ARTIST: ['Artiste', 'amber'], LABEL: ['Label', 'violet'], ADMIN: ['Admin', 'blue'] };
@@ -107,6 +108,7 @@ const AdminOverview = () => {
           </ul>
         </section>
       </div>
+      <AdminProgram />
     </div>
   );
 };

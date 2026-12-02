@@ -23,6 +23,7 @@ import { registerChatRoutes, CHAT_SCHEMA_SQL } from './chat.js';
 import { registerPublishingRoutes, PUBLISHING_SCHEMA_SQL } from './publishing.js';
 import { registerSocialRoutes, SOCIAL_SCHEMA_SQL } from './social.js';
 import { registerBeatRoutes, BEATS_SCHEMA_SQL } from './beats.js';
+import { registerProgramRoutes, PROGRAM_SCHEMA_SQL } from './program.js';
 import { registerIdentityRoutes, IDENTITY_SCHEMA_SQL, installRealIp, assignHandle, recordSignup, backfillHandles } from './identity.js';
 import { verifyEmailTpl, welcomeTpl, resetPasswordTpl } from './emails.js';
 const { Pool } = pkg;
@@ -1147,6 +1148,7 @@ registerChatRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, fronten
 registerIdentityRoutes(app, { pool, authenticateToken, rateLimit, requireAdmin: adminApi.requireAdmin });
 registerPublishingRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL });
 registerSocialRoutes(app, { pool, authenticateToken, optionalAuth, rateLimit });
+registerProgramRoutes(app, { pool, authenticateToken, requireAdmin: adminApi.requireAdmin });
 registerBeatRoutes(app, { pool, authenticateToken, optionalAuth, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, requireAdmin: adminApi.requireAdmin });
 registerPaymentRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, supportEmail: process.env.SUPPORT_EMAIL || 'contact@sonimusic.online', disableJobs: process.env.DISABLE_JOBS === '1' });
 
@@ -1192,7 +1194,7 @@ app.listen(PORT, () => {
       .then(() => {
         console.log('🗄️ Base de données : ✅ connectée');
         return ensureSchema(pool)
-          .then(() => pool.query(FEATURES_SCHEMA_SQL + SUPPORT_SCHEMA_SQL + RELEASES_SCHEMA_SQL + LABEL_SCHEMA_SQL + ACCOUNTS_SCHEMA_SQL + SPACES_SCHEMA_SQL + ADMIN_SCHEMA_SQL + SECURITY_SCHEMA_SQL + KYC_SCHEMA_SQL + PAYMENTS_SCHEMA_SQL + NOTIFY_SCHEMA_SQL + CHAT_SCHEMA_SQL + IDENTITY_SCHEMA_SQL + PUBLISHING_SCHEMA_SQL + SOCIAL_SCHEMA_SQL + BEATS_SCHEMA_SQL))
+          .then(() => pool.query(FEATURES_SCHEMA_SQL + SUPPORT_SCHEMA_SQL + RELEASES_SCHEMA_SQL + LABEL_SCHEMA_SQL + ACCOUNTS_SCHEMA_SQL + SPACES_SCHEMA_SQL + ADMIN_SCHEMA_SQL + SECURITY_SCHEMA_SQL + KYC_SCHEMA_SQL + PAYMENTS_SCHEMA_SQL + NOTIFY_SCHEMA_SQL + CHAT_SCHEMA_SQL + IDENTITY_SCHEMA_SQL + PUBLISHING_SCHEMA_SQL + SOCIAL_SCHEMA_SQL + BEATS_SCHEMA_SQL + PROGRAM_SCHEMA_SQL))
           .then(() => backfillHandles(pool))
           .then(() => console.log('🗄️ Schéma : ✅ tables vérifiées'))
           .catch((err) => console.error('🗄️ Schéma : ❌ échec de l\'initialisation -', err.code || err.message));

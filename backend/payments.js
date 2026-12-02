@@ -4,6 +4,7 @@
 // reçu sur le téléphone marchand correspond exactement (référence + montant).
 import { notify as pushNotify, notifyAdmins } from './notify.js';
 import crypto from 'crypto';
+import { featureOff, FEATURE_OFF_MSG } from './program.js';
 import { presign, storageConfigured } from './s3.js';
 import { grantBeatLicense, beatOrderInfo } from './beats.js';
 import { layout, para, box, list, hello, fmtDate, escapeHtmlEmail as esc } from './emails.js';
@@ -551,6 +552,7 @@ export function registerPaymentRoutes(app, deps) {
     try {
       const u = await getUser(req.user.id);
       if (!['ARTIST', 'LABEL', 'BEATMAKER'].includes(u?.role) || u.accountStatus !== 'ACTIVE') return res.status(403).json({ error: 'Réservé aux artistes, labels et beatmakers' });
+      if (await featureOff(pool, u.id, 'PAYOUTS')) return res.status(403).json({ error: FEATURE_OFF_MSG });
       const open = await pool.query(`SELECT 1 FROM "Payout" WHERE "artistId" = $1 AND status = 'REQUESTED'`, [u.id]);
       if (open.rows.length) return res.status(400).json({ error: 'Tu as déjà une demande de versement en cours.' });
       const amount = Math.floor(Number(req.body?.amount));

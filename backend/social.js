@@ -2,6 +2,7 @@
 // abonnés / abonnements / j'aime, listes consultables, confidentialité de la liste d'abonnements.
 // La table "Follow" garde sa colonne historique "artistId" : elle désigne le compte suivi, quel que soit son rôle.
 import { notify, nameOf } from './notify.js';
+import { featureOff, FEATURE_OFF_MSG } from './program.js';
 
 export const SOCIAL_SCHEMA_SQL = `
 ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "hideFollowing" BOOLEAN NOT NULL DEFAULT false;
@@ -120,6 +121,7 @@ export function registerSocialRoutes(app, { pool, authenticateToken, optionalAut
     const id = toId(req.params.id);
     if (id === req.user.id) return res.status(400).json({ error: 'Tu ne peux pas te suivre toi-même.' });
     if (await isAdmin(req.user.id)) return res.status(403).json({ error: 'Le compte administration ne suit aucun compte.' });
+    if (await featureOff(pool, req.user.id, 'FOLLOW')) return res.status(403).json({ error: FEATURE_OFF_MSG });
     const t = id && await target(id);
     if (!t) return res.status(404).json({ error: 'Compte introuvable' });
     const ins = await pool.query(`INSERT INTO "Follow" ("followerId", "artistId") VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING 1`, [req.user.id, id]);
