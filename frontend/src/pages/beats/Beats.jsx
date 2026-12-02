@@ -4,6 +4,7 @@ import { Music, Search, X } from 'lucide-react';
 import api from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import BeatCard from '../../components/beats/BeatCard';
+import AdSlot from '../../components/ads/AdSlot';
 
 // Catalogue de beats : recherche, genre, BPM, tri.
 const SORTS = [['new', 'Récents'], ['popular', 'Populaires'], ['price', 'Prix croissant']];
@@ -88,6 +89,7 @@ export default function Beats() {
               : (
                 <>
                   <div className="grid gap-3 md:grid-cols-2">{data.map((b) => <BeatCard key={b.id} b={b} />)}</div>
+                  <AdSlot placement="BEATS" className="mt-6" />
                   {more && <button type="button" onClick={loadMore} className="mt-4 w-full rounded-xl bg-white/5 py-2.5 text-sm font-semibold text-white hover:bg-white/10">Voir plus</button>}
                 </>
               )}

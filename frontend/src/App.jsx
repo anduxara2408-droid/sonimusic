@@ -54,6 +54,8 @@ import LabelDashboard from './pages/label/LabelDashboard';
 import LabelPage from './pages/label/LabelPage';
 import AdminLabels from './pages/admin/AdminLabels';
 import AdminBeats from './pages/admin/AdminBeats';
+import AdminMonetize from './pages/admin/AdminMonetize';
+import News from './pages/News';
 import Support from './pages/Support';
 import SecurityAlert from './pages/SecurityAlert';
 import Settings from './pages/Settings';
@@ -128,6 +130,7 @@ function App() {
             <Route path="/verify" element={<Layout><VerifyEmail /></Layout>} />
             <Route path="/confirm-email-change" element={<Layout><ConfirmEmailChange /></Layout>} />
             <Route path="/about" element={<Layout><About /></Layout>} />
+            <Route path="/actualites" element={<Layout><News /></Layout>} />
             <Route path="/albums" element={<Layout><Albums /></Layout>} />
             <Route path="/feed" element={<Layout><Feed /></Layout>} />
             <Route path="/song/:id" element={<Layout><SongPage /></Layout>} />
@@ -183,6 +186,7 @@ function App() {
             <Route path="/admin/beats" element={<AdminRoute><AdminLayout><AdminBeats /></AdminLayout></AdminRoute>} />
             <Route path="/admin/labels" element={<AdminRoute><AdminLayout><AdminLabels /></AdminLayout></AdminRoute>} />
             <Route path="/admin/payments" element={<AdminRoute><AdminLayout><AdminPayments /></AdminLayout></AdminRoute>} />
+            <Route path="/admin/monetisation" element={<AdminRoute><AdminLayout><AdminMonetize /></AdminLayout></AdminRoute>} />
             <Route path="/admin/audit" element={<AdminRoute><AdminLayout><AdminAudit /></AdminLayout></AdminRoute>} />
             {/* Anciennes adresses de l'administration : redirigées vers les nouvelles pages */}
             <Route path="/admin/artists" element={<Navigate to="/admin/users?role=ARTIST" replace />} />

@@ -4,6 +4,7 @@ import { Search as SearchIcon, X } from 'lucide-react';
 import api from '../lib/api';
 import { SectionTitle, SongCard, SongRow } from '../components/SongItems';
 import AccountRow from '../components/social/AccountRow';
+import AdSlot from '../components/ads/AdSlot';
 
 const TABS = [['tout', 'Tout'], ['titres', 'Titres'], ['comptes', 'Comptes']];
 const ROLES = [['', 'Tous'], ['ARTIST', 'Artistes'], ['LABEL', 'Labels'], ['BEATMAKER', 'Beatmakers'], ['LISTENER', 'Auditeurs']];
@@ -131,6 +132,7 @@ const Search = () => {
           )}
         </>
       )}
+      <AdSlot placement="SEARCH" className="mt-10" />
     </div>
   );
 };

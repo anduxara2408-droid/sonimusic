@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import PlayerBar from './PlayerBar';
 import Footer from './Footer';
 import CookieConsent from './CookieConsent';
+import AnnouncementBar from './AnnouncementBar';
 import NotificationsDropdown from './NotificationsDropdown';
 import ChatIcon from './chat/ChatIcon';
 import Avatar from './Avatar';
@@ -138,6 +139,7 @@ const SiteLayout = ({ children }) => {
   return (
     <div className="min-h-screen w-full overflow-x-hidden bg-[#0b0b0b] text-white">
       {/* Barre du haut */}
+      <AnnouncementBar />
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0b0b0b]/90 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-screen-2xl items-center gap-3 px-4 md:h-16 md:px-6">
           <button onClick={() => setMenuOpen(true)} className="text-gray-300 md:hidden" aria-label="Menu"><Menu className="h-6 w-6" /></button>

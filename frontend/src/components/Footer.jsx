@@ -18,6 +18,7 @@ const columns = [
     title: 'SONIMUSIC',
     links: [
       { to: '/about', label: 'À propos' },
+      { to: '/actualites', label: 'Actualités' },
       { to: '/artistes-labels', label: 'Artistes & labels' },
       { to: '/xara-motion-label', label: 'Xara-Motion-Label (partenaire)' },
       { to: '/contact', label: 'Service client & réclamations' },
