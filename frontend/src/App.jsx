@@ -26,7 +26,7 @@ import About from './pages/About';
 import Albums from './pages/Albums';
 import SongPage from './pages/SongPage';
 import Feed from './pages/Feed';
-import { Confidentialite, Cookies, ArtistesLabels } from './pages/LegalPages';
+import { Confidentialite, Cookies, ArtistesLabels, Cgv } from './pages/LegalPages';
 import { PlayerProvider } from './context/PlayerContext';
 import { LikesProvider } from './context/LikesContext';
 import Library from './pages/Library';
@@ -136,6 +136,7 @@ function App() {
             <Route path="/song/:id" element={<Layout><SongPage /></Layout>} />
             <Route path="/confidentialite" element={<Layout><Confidentialite /></Layout>} />
             <Route path="/cookies" element={<Layout><Cookies /></Layout>} />
+            <Route path="/conditions-de-vente" element={<Layout><Cgv /></Layout>} />
             <Route path="/artistes-labels" element={<Layout><ArtistesLabels /></Layout>} />
             <Route path="/notifications" element={<PrivateRoute><Layout><Notifications /></Layout></PrivateRoute>} />
             <Route path="/radio" element={<Layout><Radio /></Layout>} />

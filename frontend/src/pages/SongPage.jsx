@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import ReportLink from '../components/ReportLink';
 import { Link, useParams } from 'react-router-dom';
 import { Headphones, Heart, MessageCircle, Pause, Play, Share2, Users } from 'lucide-react';
 import api, { artistNameOf, formatCount, formatDuration } from '../lib/api';
@@ -48,6 +49,7 @@ const SongPage = () => {
             <LikeButton songId={song.id} initialCount={stats?.likes ?? null} onChange={() => api.get(`/api/songs/${id}/stats`).then(({ data }) => setStats(data)).catch(() => {})} />
             <ShareButton song={song} />
           </div>
+          <div className="mt-3 flex justify-center sm:justify-start"><ReportLink title={song.title} songId={song.id} /></div>
         </div>
       </section>
 

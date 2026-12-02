@@ -28,6 +28,7 @@ const columns = [
     title: 'Informations légales',
     links: [
       { to: '/cgu', label: "Conditions d'utilisation" },
+      { to: '/conditions-de-vente', label: 'Conditions de vente et remboursement' },
       { to: '/mentions', label: 'Mentions légales' },
       { to: '/confidentialite', label: 'Confidentialité' },
       { to: '/cookies', label: 'Politique cookies' },

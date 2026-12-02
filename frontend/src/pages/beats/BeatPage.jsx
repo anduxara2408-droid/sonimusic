@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import ReportLink from '../../components/ReportLink';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { CheckCircle2, Disc3, Album, Edit } from 'lucide-react';
 import api, { mediaUrl } from '../../lib/api';
@@ -55,6 +56,7 @@ export default function BeatPage() {
           <Link to={`/user/${b.beatmakerId}`} className="mt-3 inline-flex items-center gap-2 text-sm text-gray-200 hover:text-white">
             <Avatar src={b.beatmakerPic} name={b.beatmakerName} size={32} /> Prod. <b>{b.beatmakerName}</b>
           </Link>
+          <div className="mt-2"><ReportLink title={b.title} kind="beat" /></div>
           <p className="mt-3 flex flex-wrap gap-2 text-xs">
             {b.bpm && <span className="rounded-full bg-white/10 px-3 py-1 font-semibold text-gray-100">{b.bpm} BPM</span>}
             {b.musicKey && <span className="rounded-full bg-white/10 px-3 py-1 font-semibold text-gray-100">{b.musicKey}</span>}
