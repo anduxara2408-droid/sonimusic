@@ -102,14 +102,27 @@ const normPhone = (p) => {
   return /^\+?\d{8,15}$/.test(s) ? s : null;
 };
 
-// Lecture d'un SMS de confirmation : montant et identifiant de transaction (format générique,
-// à affiner avec les exemples réels de chaque opérateur).
+// Lecture d'un SMS de confirmation : montant et identifiant de transaction.
+// Tolérant : chiffres arabes, « MRU 500 » ou « 500 MRU », « أوقية », références après Ref/ID/Transaction/Code.
+// Le format exact de chaque opérateur sera affiné avec de vrais SMS ; en cas de doute rien n'est validé tout seul.
+const toLatinDigits = (t) => String(t || '').replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+const CUR = '(?:MRU|MRO|UM|N-?UM|ouguiyas?|أوقية|اوقية|F\\s?CFA|FCFA|XOF)';
+const toNumber = (raw) => {
+  let n = String(raw).replace(/\s/g, '');
+  if (/[.,]\d{3}(?!\d)/.test(n) && !/[.,]\d{1,2}$/.test(n)) n = n.replace(/[.,]/g, '');
+  n = n.replace(',', '.');
+  const v = Number(n);
+  return Number.isFinite(v) ? v : null;
+};
 export const parseSms = (body) => {
-  const t = String(body || '');
-  const am = t.match(/(\d[\d\s.,]{0,12})\s*(?:MRU|UM|N-?UM|ouguiyas?|F\s?CFA|XOF|FCFA)/i);
-  const amount = am ? Number(am[1].replace(/[\s.,](?=\d{3}\b)/g, '').replace(/[\s]/g, '').replace(',', '.')) : null;
-  const tx = t.match(/(?:transaction|trx|txn|ID|r[ée]f(?:[ée]rence)?|code)\s*(?:n[°o]\.?|#|:)?\s*:?\s*([A-Z0-9][A-Z0-9-]{5,})/i);
-  return { amount: Number.isFinite(amount) ? Math.round(amount) : null, txRef: tx ? tx[1].toUpperCase() : null };
+  const t = toLatinDigits(body);
+  const m1 = t.match(new RegExp(`(\\d[\\d\\s.,]{0,12})\\s*${CUR}`, 'i'));
+  const m2 = t.match(new RegExp(`${CUR}\\s*[:=]?\\s*(\\d[\\d\\s.,]{0,12})`, 'i'));
+  const m3 = t.match(/(?:montant|amount|re[cç]u)\s*[:=]?\s*(\d[\d\s.,]{0,12})/i);
+  const raw = (m1 || m2 || m3)?.[1];
+  const amount = raw ? toNumber(raw.trim().replace(/[.,]$/, '')) : null;
+  const tx = t.match(/(?:transaction|trx|txn|trans|ID|رقم العملية|المرجع|r[ée]f(?:[ée]rence)?|code|n[°o])\s*(?:id|n[°o]\.?|#|:)?\s*[:#]?\s*([A-Z0-9][A-Z0-9-]{5,})/i);
+  return { amount: amount === null ? null : Math.round(amount), txRef: tx ? tx[1].toUpperCase() : null };
 };
 
 export function registerPaymentRoutes(app, deps) {
