@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { ArtistCard, Cover, SectionTitle, SongCard, SongRow } from '../components/SongItems';
 import Hero from '../components/home/Hero';
 import AdSlot from '../components/ads/AdSlot';
+import { CoverRail } from '../components/CoverTile';
 import { PARTNERS } from '../components/home/Partners';
 
 const slides = [
@@ -95,16 +96,9 @@ const Home = () => {
 
       {/* En vente */}
       {forSale.length > 0 && (
-        <section className="mt-10">
-          <SectionTitle
-            title="En vente"
-            subtitle="Écoute l'extrait gratuit, puis achète le titre complet pour soutenir l'artiste"
-            action={<Link to="/boutique" className="flex-shrink-0 text-sm font-semibold text-gray-400 hover:text-white">Boutique</Link>}
-          />
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-            {forSale.slice(0, 10).map((s) => <SongCard key={s.id} song={s} list={forSale} />)}
-          </div>
-        </section>
+        <CoverRail title="En vente" subtitle="Écoute l'extrait gratuit, puis achète le titre complet pour soutenir l'artiste" to="/boutique">
+          {forSale.slice(0, 12).map((s) => <SongCard key={s.id} song={s} list={forSale} />)}
+        </CoverRail>
       )}
 
       {/* Artistes du moment */}
@@ -141,18 +135,11 @@ const Home = () => {
       </section>
 
       {/* Nouveautés */}
-      <section className="mt-10">
-        <SectionTitle
-          title="Nouveautés"
-          subtitle="Les derniers titres publiés"
-          action={<Link to="/discover" className="flex-shrink-0 text-sm font-semibold text-gray-400 hover:text-white">Voir tous les titres</Link>}
-        />
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-          {fresh === null
-            ? Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="aspect-square" />)
-            : fresh.slice(0, 10).map((s) => <SongCard key={s.id} song={s} list={fresh} />)}
-        </div>
-      </section>
+      <CoverRail title="Nouveautés" subtitle="Les derniers titres publiés" to="/discover">
+        {fresh === null
+          ? Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="aspect-square" />)
+          : fresh.slice(0, 12).map((s) => <SongCard key={s.id} song={s} list={fresh} />)}
+      </CoverRail>
 
       {/* Artistes */}
       <section className="mt-10">

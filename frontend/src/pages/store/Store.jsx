@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { CreditCard, Search } from 'lucide-react';
 import api from '../../lib/api';
-import { Cover } from '../../components/SongItems';
+import CoverTile, { ageLabel } from '../../components/CoverTile';
 import { conversions, formatMRU, useRates } from '../../lib/money';
 
 const KINDS = [
@@ -66,16 +65,12 @@ const Store = () => {
       <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         {items === null && Array.from({ length: 8 }).map((_, i) => <div key={i} className="aspect-[3/4] animate-pulse rounded-2xl bg-white/5" />)}
         {items?.map((r) => (
-          <Link key={r.id} to={`/release/${r.id}`} className="group rounded-2xl border border-white/10 bg-white/[0.03] p-3 transition hover:border-amber-500/50">
-            <div className="relative">
-              <Cover src={r.coverUrl} alt={r.title} className="aspect-square w-full rounded-xl" />
-              <span className="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-bold uppercase text-white">{KIND[r.kind]}</span>
-            </div>
-            <p className="mt-3 truncate font-semibold text-white">{r.title}</p>
-            <p className="truncate text-xs text-gray-400">{r.primaryArtist || r.artistName} · {r.tracks} titre{r.tracks > 1 ? 's' : ''}</p>
-            <p className="mt-2 font-black text-amber-400">{formatMRU(r.price)}</p>
+          <CoverTile key={r.id} to={`/release/${r.id}`} cover={r.coverUrl} title={r.title}
+            subtitle={r.primaryArtist || r.artistName} subtitleTo={r.artistId ? `/artist/${r.artistId}` : undefined}
+            age={ageLabel(r.reviewedAt || r.createdAt)} type={KIND[r.kind]}>
+            <p className="mt-1 text-sm font-black text-amber-400">{formatMRU(r.price)} <span className="text-[11px] font-medium text-gray-500">· {r.tracks} titre{r.tracks > 1 ? 's' : ''}</span></p>
             <p className="truncate text-[11px] text-gray-500">≈ {conversions(r.price, rates).slice(0, 2).join(' · ')}</p>
-          </Link>
+          </CoverTile>
         ))}
       </div>
       {items?.length === 0 && (

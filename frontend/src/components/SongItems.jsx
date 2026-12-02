@@ -4,6 +4,10 @@ import { Play, Pause, Music2, Headphones } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
 import { mediaUrl, artistNameOf, formatCount, formatDuration } from '../lib/api';
 import { LikeButton, ShareButton } from './SongActions';
+import CoverTile, { PriceLine, ageLabel } from './CoverTile';
+import { Cover } from './Cover';
+
+export { Cover };
 
 // Pastille « À vendre » : renvoie vers la page d'achat du projet.
 export const SaleBadge = ({ song, className = '' }) => {
@@ -17,35 +21,29 @@ export const SaleBadge = ({ song, className = '' }) => {
   );
 };
 
-export const Cover = ({ src, alt, className = '' }) => (
-  <div className={`relative overflow-hidden bg-gradient-to-br from-amber-500/30 via-orange-600/20 to-fuchsia-700/30 ${className}`}>
-    {src ? (
-      <img src={mediaUrl(src)} alt={alt} loading="lazy" className="h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
-    ) : null}
-    {!src && <Music2 className="absolute inset-0 m-auto h-1/3 w-1/3 text-white/40" />}
-  </div>
-);
-
-// Carte carrée (accueil, carrousels).
+// Carte couverture (accueil, carrousels, listes) : pastille d'âge, type du projet, prix ou « Gratuit ».
+const KIND_LABEL = { SINGLE: 'Single', EP: 'EP', MIXTAPE: 'Mixtape', ALBUM: 'Album' };
 export const SongCard = ({ song, list }) => {
   const { current, isPlaying, playSong } = usePlayer();
   const active = current?.id === song.id;
+  const to = `/song/${song.id}`;
   return (
-    <div className="group w-full min-w-0">
-      <div className="relative">
-        <Cover src={song.coverArt || song.artist?.profilePic} alt={song.title} className="aspect-square w-full rounded-xl shadow-lg" />
-        <SaleBadge song={song} className="absolute left-2 top-2 shadow-lg" />
+    <CoverTile
+      to={to} cover={song.coverArt || song.artist?.profilePic} title={song.title} active={active}
+      subtitle={artistNameOf(song)} subtitleTo={song.artist?.id ? `/artist/${song.artist.id}` : undefined}
+      age={ageLabel(song.createdAt)} type={KIND_LABEL[song.releaseKind] || (song.isForSale ? 'Single' : undefined)}
+      overlay={(
         <button
           onClick={() => playSong(song, list)}
-          className={`absolute bottom-2 right-2 flex h-11 w-11 items-center justify-center rounded-full bg-amber-500 text-black shadow-xl transition-all ${active ? 'opacity-100' : 'opacity-100 sm:translate-y-2 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100'}`}
+          className="absolute bottom-2.5 right-2.5 flex h-11 w-11 items-center justify-center rounded-full bg-amber-500 text-black shadow-xl transition hover:scale-105"
           aria-label={active && isPlaying ? 'Pause' : 'Lecture'}
         >
           {active && isPlaying ? <Pause className="h-5 w-5" fill="currentColor" /> : <Play className="ml-0.5 h-5 w-5" fill="currentColor" />}
         </button>
-      </div>
-      <p className={`mt-2 truncate text-sm font-semibold ${active ? 'text-amber-400' : 'text-white'}`}>{song.title}</p>
-      <Link to={song.artist?.id ? `/artist/${song.artist.id}` : '#'} className="block truncate text-xs text-gray-400 hover:text-white">{artistNameOf(song)}</Link>
-    </div>
+      )}
+    >
+      {song.isForSale ? <PriceLine price={song.price} /> : <PriceLine free />}
+    </CoverTile>
   );
 };
 

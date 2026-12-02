@@ -130,7 +130,8 @@ const isValidProfilePicUrl = (value) => {
 // Le frontend lit song.artist.artistName / song.artist.name : on ajoute cet objet.
 const SONG_SELECT = `
   SELECT s.*, u.name as "artistName", u.id as "artistId",
-         u."artistName" as "artistDisplayName", u."profilePic" as "artistProfilePic"
+         u."artistName" as "artistDisplayName", u."profilePic" as "artistProfilePic",
+         (SELECT r.kind FROM "Release" r WHERE r.id = s."releaseId") AS "releaseKind"
   FROM "Song" s LEFT JOIN "User" u ON s."artistId" = u.id`;
 
 const withArtist = (row) => {
