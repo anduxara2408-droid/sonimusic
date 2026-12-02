@@ -6,6 +6,7 @@ import { usePlayer } from '../context/PlayerContext';
 import { useAuth } from '../context/AuthContext';
 import { ArtistCard, Cover, SectionTitle, SongCard, SongRow } from '../components/SongItems';
 import Hero from '../components/home/Hero';
+import AdSlot from '../components/ads/AdSlot';
 import { PARTNERS } from '../components/home/Partners';
 
 const slides = [
@@ -89,6 +90,8 @@ const Home = () => {
           </div>
         </div>
       )}
+
+      <AdSlot placement="HOME" className="mt-8" />
 
       {/* En vente */}
       {forSale.length > 0 && (

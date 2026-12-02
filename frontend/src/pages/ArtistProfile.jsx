@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import AdSlot from '../components/ads/AdSlot';
 import { Link, useParams } from 'react-router-dom';
 import { BadgeCheck, MapPin, Play } from 'lucide-react';
 import api, { formatCount } from '../lib/api';
@@ -90,6 +91,7 @@ const ArtistProfile = () => {
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">{songs.map((s) => <SongCard key={s.id} song={s} list={songs} />)}</div>
         </section>
       )}
+      <AdSlot placement="PROFILE" className="mt-10" />
     </div>
   );
 };

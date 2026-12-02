@@ -12,7 +12,9 @@ const Bar = ({ label, now, goal, ok }) => (
 // Progression vers les seuils du programme créateurs. Mesure seulement : aucun versement automatique.
 export default function ProgramCard() {
   const [p, setP] = useState(null);
+  const [shares, setShares] = useState([]);
   useEffect(() => { api.get('/api/studio/program').then(({ data }) => setP(data)).catch(() => {}); }, []);
+  useEffect(() => { api.get('/api/studio/shares').then(({ data }) => setShares(data || [])).catch(() => {}); }, []);
   if (!p) return null;
   return (
     <section className="mt-6 rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/10 to-fuchsia-700/10 p-5">
@@ -27,6 +29,16 @@ export default function ProgramCard() {
         <Bar label={`Écoutes (${p.days} jours)`} now={p.playsNow} goal={p.plays} ok={p.playsOk} />
       </div>
       {p.eligible && p.enabled && <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-emerald-300"><CheckCircle2 className="h-4 w-4" /> Seuils atteints : contacte le service client pour ton dossier.</p>}
+      {shares.length > 0 && (
+        <div className="mt-4 rounded-xl bg-black/20 p-3">
+          <p className="text-xs font-bold uppercase tracking-wide text-gray-400">Tes parts mensuelles</p>
+          <ul className="mt-2 space-y-1 text-sm text-gray-200">
+            {shares.map((s) => (
+              <li key={s.month} className="flex justify-between gap-3"><span>{s.month} · {formatCount(s.plays)} écoutes</span><span className={s.status === 'PAID' ? 'font-bold text-emerald-300' : 'text-amber-300'}>{s.amount} {s.currency} · {s.status === 'PAID' ? 'versée' : 'en attente'}</span></li>
+            ))}
+          </ul>
+        </div>
+      )}
       <p className="mt-3 text-xs text-gray-500">Atteindre les seuils ne garantit aucun montant : le soutien est décidé par l’équipe selon les revenus disponibles et versé manuellement.</p>
     </section>
   );
