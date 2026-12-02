@@ -80,6 +80,8 @@ const monthOk = (m) => /^\d{4}-(0[1-9]|1[0-2])$/.test(String(m || ''));
 const money = (v) => { const n = Number(String(v).replace(',', '.')); return Number.isFinite(n) && n >= 0 && n <= 1e9 ? Math.round(n * 100) / 100 : null; };
 export const thisMonth = () => new Date().toISOString().slice(0, 7);
 
+export const DEFAULT_ADSENSE = { enabled: false, client: 'ca-pub-5939162609389994', slot: '' };
+
 export function registerMonetizeRoutes(app, { pool, authenticateToken, requireAdmin, rateLimit }) {
   const A = [authenticateToken, requireAdmin];
   const audit = (req, action, targetType, targetId, details) => pool.query(
@@ -88,16 +90,22 @@ export function registerMonetizeRoutes(app, { pool, authenticateToken, requireAd
   ).catch(() => {});
   const viewLimiter = rateLimit({ name: 'ad-view', windowMs: 60_000, max: 120 });
   const clickLimiter = rateLimit({ name: 'ad-click', windowMs: 60_000, max: 30 });
+  const adsenseSettings = async () => {
+    const r = await pool.query(`SELECT value FROM "Setting" WHERE key = 'adsense'`).catch(() => ({ rows: [] }));
+    return { ...DEFAULT_ADSENSE, ...(r.rows[0]?.value || {}) };
+  };
   const LIVE = `active AND ("startsAt" IS NULL OR "startsAt" <= NOW()) AND ("endsAt" IS NULL OR "endsAt" > NOW())`;
 
   // ───────── Public : pubs ─────────
   app.get('/api/ads', wrap(async (req, res) => {
     const place = String(req.query.placement || '');
-    if (!PLACEMENTS[place]) return res.json({ ad: null });
+    if (!PLACEMENTS[place]) return res.json({ ad: null, adsense: null });
     const { rows } = await pool.query(
       `SELECT id, advertiser, title, text, "imageUrl", "linkUrl" FROM "SiteAd" WHERE ${LIVE} AND $1 = ANY(placements) ORDER BY RANDOM() LIMIT 1`, [place],
     );
-    res.json({ ad: rows[0] || null });
+    // Sans sponsor direct, le site peut afficher une pub AdSense (seulement si l'administration l'a activée).
+    const g = rows[0] ? null : await adsenseSettings();
+    res.json({ ad: rows[0] || null, adsense: g?.enabled && g.slot ? { client: g.client, slot: g.slot } : null });
   }));
   app.post('/api/ads/:id/view', viewLimiter, wrap(async (req, res) => {
     const id = toId(req.params.id);
@@ -118,6 +126,20 @@ export function registerMonetizeRoutes(app, { pool, authenticateToken, requireAd
         ORDER BY "createdAt" DESC LIMIT 50`,
     );
     res.json(rows);
+  }));
+
+  // ───────── Admin : réglage AdSense ─────────
+  app.get('/api/admin/adsense', ...A, wrap(async (req, res) => res.json(await adsenseSettings())));
+  app.put('/api/admin/adsense', ...A, wrap(async (req, res) => {
+    const b = req.body || {};
+    const client = str(b.client, 40);
+    const slot = str(b.slot, 30);
+    if (!/^ca-pub-\d{10,20}$/.test(client)) return res.status(400).json({ error: 'Identifiant éditeur invalide (ca-pub-…).' });
+    if (slot && !/^\d{6,20}$/.test(slot)) return res.status(400).json({ error: 'Numéro de bloc invalide (chiffres seulement).' });
+    const v = { enabled: Boolean(b.enabled) && Boolean(slot), client, slot };
+    await pool.query(`INSERT INTO "Setting" (key, value, "updatedAt") VALUES ('adsense', $1, NOW()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, "updatedAt" = NOW()`, [JSON.stringify(v)]);
+    audit(req, 'adsense.settings', 'Setting', 'adsense', { enabled: v.enabled });
+    res.json(v);
   }));
 
   // ───────── Admin : pubs ─────────

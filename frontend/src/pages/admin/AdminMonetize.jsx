@@ -12,6 +12,30 @@ const Msg = ({ m }) => (m ? <p className="mt-2 text-sm text-amber-300">{m}</p> :
 const thisMonth = () => new Date().toISOString().slice(0, 7);
 const lastMonth = () => { const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7); };
 
+// ───────── Google AdSense ─────────
+function Adsense() {
+  const [c, setC] = useState(null);
+  const [msg, setMsg] = useState('');
+  useEffect(() => { api.get('/api/admin/adsense').then(({ data }) => setC(data)).catch(() => {}); }, []);
+  if (!c) return null;
+  const save = async () => {
+    try { const { data } = await api.put('/api/admin/adsense', c); setC(data); setMsg(data.enabled ? 'AdSense activé.' : 'Enregistré (AdSense reste éteint tant qu’il n’y a pas de numéro de bloc).'); } catch (e) { setMsg(errMsg(e)); }
+  };
+  return (
+    <section className="mb-6 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+      <h2 className="font-bold text-white">Google AdSense</h2>
+      <p className="mt-1 text-xs text-gray-500">Affiché aux mêmes endroits que les sponsors, seulement quand aucun sponsor direct n’est en ligne et que le visiteur a accepté les cookies publicitaires. Crée un bloc « display » dans AdSense (Publicités, Par bloc de pub) puis colle son numéro ici.</p>
+      <div className="mt-3 flex flex-wrap items-end gap-3">
+        <Field label="Identifiant éditeur"><input className={`${inputCls} w-56`} value={c.client} onChange={(e) => setC((x) => ({ ...x, client: e.target.value.trim() }))} /></Field>
+        <Field label="Numéro du bloc de pub"><input className={`${inputCls} w-44`} inputMode="numeric" value={c.slot} onChange={(e) => setC((x) => ({ ...x, slot: e.target.value.replace(/\D/g, '') }))} /></Field>
+        <label className="flex items-center gap-2 pb-2 text-sm text-gray-300"><input type="checkbox" className="accent-amber-500" checked={c.enabled} onChange={(e) => setC((x) => ({ ...x, enabled: e.target.checked }))} /> Activer AdSense</label>
+        <button type="button" onClick={save} className="rounded-full bg-amber-500 px-4 py-2 text-sm font-bold text-black">Enregistrer</button>
+      </div>
+      <Msg m={msg} />
+    </section>
+  );
+}
+
 // ───────── Pubs et sponsors ─────────
 const EMPTY_AD = { advertiser: '', title: '', text: '', imageUrl: '', linkUrl: '', placements: ['HOME'], active: true, startsAt: '', endsAt: '' };
 function Ads() {
@@ -37,6 +61,7 @@ function Ads() {
 
   return (
     <div>
+      <Adsense />
       <div className="grid grid-cols-3 gap-3">
         <Stat label="Pubs en ligne" value={d.ads.filter((a) => a.live).length} />
         <Stat label="Vues" value={totalViews} />
