@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import ShareLink from '../components/ShareLink';
 import AdSlot from '../components/ads/AdSlot';
 import { Link, useParams } from 'react-router-dom';
 import { BadgeCheck, MapPin, Play } from 'lucide-react';
@@ -47,6 +48,7 @@ const ArtistProfile = () => {
               <BadgeCheck className="h-4 w-4" /> {artist.role === 'LABEL' ? 'Label' : 'Artiste'}
             </p>
             <h1 className="mt-1 break-words text-3xl font-black text-white sm:text-5xl">{name}</h1>
+            <div className="mt-2 flex justify-center sm:justify-start"><ShareLink kind="account" id={id} title={name} /></div>
             {artist.handle && <p className="mt-1 text-sm font-medium text-gray-400">@{artist.handle}</p>}
             {artist.country && <p className="mt-2 flex items-center justify-center gap-1 text-sm text-gray-300 sm:justify-start"><MapPin className="h-4 w-4" /> {artist.country}</p>}
             <p className="mt-1 text-sm text-gray-400">{formatCount(artist.stats?.monthlyListeners)} auditeurs ce mois-ci</p>

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import ShareLink from '../../components/ShareLink';
 import ReportLink from '../../components/ReportLink';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { CheckCircle2, Disc3, Album, Edit } from 'lucide-react';
@@ -53,6 +54,7 @@ export default function BeatPage() {
         <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-wider text-amber-300">Beat · {b.genre}</p>
           <h1 className="mt-1 break-words text-3xl font-black text-white">{b.title}</h1>
+          <div className="mt-2"><ShareLink kind="beat" id={b.id} title={b.title} /></div>
           <Link to={`/user/${b.beatmakerId}`} className="mt-3 inline-flex items-center gap-2 text-sm text-gray-200 hover:text-white">
             <Avatar src={b.beatmakerPic} name={b.beatmakerName} size={32} /> Prod. <b>{b.beatmakerName}</b>
           </Link>

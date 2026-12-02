@@ -39,6 +39,9 @@ export const mediaUrl = (path) => {
   return path.startsWith('/') ? path : `/${path}`;
 };
 
+// Adresse à partager : la page de partage donne l'aperçu (pochette, titre) puis ouvre la vraie page.
+export const shareUrl = (kind, id) => `${API_URL}/share/${kind}/${id}`;
+
 export const artistNameOf = (song) =>
   song?.artist?.artistName || song?.artist?.name || song?.artistName || 'Artiste';
 

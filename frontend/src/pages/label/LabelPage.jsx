@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import ShareLink from '../../components/ShareLink';
 import { Link, useParams } from 'react-router-dom';
 import { BadgeCheck, Building2, MapPin } from 'lucide-react';
 import api from '../../lib/api';
@@ -36,6 +37,7 @@ const LabelPage = () => {
             <h1 className="mt-1 flex items-center justify-center gap-2 break-words text-3xl font-black text-white sm:justify-start sm:text-5xl">
               {label.name}{label.verified && <BadgeCheck className="h-7 w-7 flex-shrink-0 text-sky-400" aria-label="Label vérifié" />}
             </h1>
+            <div className="mt-2 flex justify-center sm:justify-start"><ShareLink kind="account" id={id} title={label.name} /></div>
             <p className="mt-2 flex items-center justify-center gap-3 text-sm text-gray-300 sm:justify-start">
               {label.country && <span className="flex items-center gap-1"><MapPin className="h-4 w-4" /> {label.country}</span>}
               <span>{artists.length} artiste{artists.length > 1 ? 's' : ''}</span>

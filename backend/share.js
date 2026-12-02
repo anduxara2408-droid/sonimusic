@@ -1,0 +1,71 @@
+// Pages de partage : donnent aux aperçus WhatsApp, Facebook, Telegram… le titre, la pochette et la description,
+// puis renvoient le visiteur vers la vraie page du site. (Le site est une application sans rendu serveur :
+// les robots d'aperçu ne lisent pas le JavaScript, donc cette page leur fournit les informations.)
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const toId = (v) => { const n = Number(v); return Number.isInteger(n) && n > 0 ? n : null; };
+const cut = (s, n) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
+const KIND = { SINGLE: 'Single', EP: 'EP', MIXTAPE: 'Mixtape', ALBUM: 'Album' };
+
+export function registerShareRoutes(app, { pool, rateLimit, frontendUrl, publicApiUrl }) {
+  const limiter = rateLimit({ name: 'share-page', windowMs: 60_000, max: 120 });
+  const absolute = (p) => {
+    if (!p) return `${frontendUrl}/images/logo-sonimusic.png`;
+    if (/^https?:\/\//i.test(p)) return p;
+    return `${p.startsWith('/api/') ? publicApiUrl : frontendUrl}${p.startsWith('/') ? '' : '/'}${p}`;
+  };
+
+  const find = {
+    song: async (id) => {
+      const s = (await pool.query(
+        `SELECT s.title, s."coverArt", s.description, COALESCE(u."artistName", u.name) AS who, u."profilePic"
+           FROM "Song" s JOIN "User" u ON u.id = s."artistId" WHERE s.id = $1 AND s.status = 'ACCEPTED'`, [id],
+      )).rows[0];
+      return s && { path: `/song/${id}`, title: `${s.title} · ${s.who}`, desc: cut(s.description, 160) || `Écoute « ${s.title} » de ${s.who} sur SONIMUSIC.`, image: s.coverArt || s.profilePic };
+    },
+    release: async (id) => {
+      const r = (await pool.query(
+        `SELECT r.title, r.kind, r."coverUrl", r.description, COALESCE(r."primaryArtist", u."artistName", u.name) AS who
+           FROM "Release" r JOIN "User" u ON u.id = r."artistId" WHERE r.id = $1 AND r.status = 'PUBLISHED'`, [id],
+      )).rows[0];
+      return r && { path: `/release/${id}`, title: `${r.title} · ${r.who}`, desc: cut(r.description, 160) || `${KIND[r.kind] || 'Projet'} de ${r.who} sur SONIMUSIC.`, image: r.coverUrl };
+    },
+    beat: async (id) => {
+      const b = (await pool.query(
+        `SELECT b.title, b.genre, b.bpm, b."coverUploadId", COALESCE(u."artistName", u.name) AS who
+           FROM "Beat" b JOIN "User" u ON u.id = b."beatmakerId" WHERE b.id = $1 AND b.status IN ('PUBLISHED','SOLD')`, [id],
+      )).rows[0];
+      return b && { path: `/beat/${id}`, title: `${b.title} · Beat de ${b.who}`, desc: `Beat ${[b.genre, b.bpm && `${b.bpm} BPM`].filter(Boolean).join(' · ')} à écouter et acheter sur SONIMUSIC.`, image: b.coverUploadId ? `/api/media/${b.coverUploadId}` : null };
+    },
+    account: async (id) => {
+      const u = (await pool.query(
+        `SELECT role, COALESCE("artistName", name) AS who, "profilePic", bio FROM "User" WHERE id = $1 AND "accountStatus" = 'ACTIVE' AND role <> 'ADMIN'`, [id],
+      )).rows[0];
+      if (!u) return null;
+      const path = u.role === 'ARTIST' ? `/artist/${id}` : u.role === 'LABEL' ? `/label/${id}` : `/user/${id}`;
+      return { path, title: `${u.who} sur SONIMUSIC`, desc: cut(u.bio, 160) || `Découvre ${u.who} sur SONIMUSIC.`, image: u.profilePic };
+    },
+  };
+
+  app.get('/share/:kind/:id', limiter, async (req, res) => {
+    const fn = find[req.params.kind];
+    const id = toId(req.params.id);
+    let item = null;
+    try { item = fn && id ? await fn(id) : null; } catch (e) { console.error('Erreur page de partage:', e.message); }
+    if (!item) return res.redirect(302, frontendUrl);
+    const url = `${frontendUrl}${item.path}`;
+    const image = absolute(item.image);
+    res.set({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
+    res.send(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(item.title)}</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="${esc(item.desc)}">
+<meta property="og:site_name" content="SONIMUSIC"><meta property="og:type" content="website">
+<meta property="og:title" content="${esc(item.title)}"><meta property="og:description" content="${esc(item.desc)}">
+<meta property="og:image" content="${esc(image)}"><meta property="og:url" content="${esc(url)}"><meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(item.title)}"><meta name="twitter:description" content="${esc(item.desc)}"><meta name="twitter:image" content="${esc(image)}">
+<link rel="canonical" href="${esc(url)}">
+<meta http-equiv="refresh" content="0;url=${esc(url)}">
+</head><body style="background:#0c0b0a;color:#fff;font-family:sans-serif;text-align:center;padding:3rem 1rem">
+<p>Ouverture de SONIMUSIC…</p><p><a style="color:#f59e0b" href="${esc(url)}">Continuer</a></p>
+<script>location.replace(${JSON.stringify(url).replace(/</g, '\\u003c')});</script></body></html>`);
+  });
+}
