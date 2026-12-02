@@ -29,7 +29,7 @@ export const TICKET_CATEGORIES = {
   compte: 'Mon compte / connexion',
   paiement: 'Paiement ou achat',
   reclamation: 'Réclamation',
-  droits: "Droits d'auteur / revendication",
+  droits: "Droits d'auteur / contenu à signaler",
   artiste: 'Espace artiste ou label',
   technique: 'Problème technique',
   partenariat: 'Partenariat ou financement',

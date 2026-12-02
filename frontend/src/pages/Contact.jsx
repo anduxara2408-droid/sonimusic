@@ -12,7 +12,7 @@ const categories = [
   { id: 'compte', icon: UserRound, label: 'Mon compte' },
   { id: 'paiement', icon: CreditCard, label: 'Paiement / achat' },
   { id: 'reclamation', icon: MessageSquareWarning, label: 'Réclamation' },
-  { id: 'droits', icon: ShieldAlert, label: "Droits d'auteur" },
+  { id: 'droits', icon: ShieldAlert, label: "Droits d'auteur / signaler un contenu" },
   { id: 'artiste', icon: Mic2, label: 'Espace artiste / label' },
   { id: 'technique', icon: Wrench, label: 'Problème technique' },
   { id: 'partenariat', icon: Building2, label: 'Partenariat / financement' },
@@ -22,7 +22,7 @@ const categories = [
 const faq = [
   { q: "Je n'ai pas reçu l'e-mail de confirmation", a: 'Regarde dans les spams ou « Promotions ». Tu peux aussi te reconnecter : un nouveau lien est envoyé automatiquement.' },
   { q: 'Comment publier ma musique ?', a: "Crée un compte Artiste, puis ouvre ton Studio artiste et clique sur « Publier une sortie »." },
-  { q: "Quelqu'un a publié mon son sans autorisation", a: "Choisis « Droits d'auteur », indique le lien ou le numéro du titre et ta preuve. Nous traitons ces demandes en priorité." },
+  { q: "Quelqu'un a publié mon son sans autorisation", a: "Choisis « Droits d'auteur / signaler un contenu », indique le lien ou le numéro du titre et ta preuve. Nous traitons ces demandes en priorité." },
   { q: "J'ai payé mais je n'ai pas accès à mon achat", a: 'Choisis « Paiement / achat » et indique le numéro de commande et la référence de la transaction.' },
 ];
 

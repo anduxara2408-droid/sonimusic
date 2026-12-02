@@ -57,6 +57,47 @@ export const Cookies = () => (
   </Page>
 );
 
+export const Cgv = () => (
+  <Page title="Conditions de vente et remboursement" updated="2 décembre 2026">
+    <p>Cette page explique, simplement, comment fonctionnent les achats sur SONIMUSIC : titres, albums et beats. En payant, tu acceptes ces conditions.</p>
+    <H>1. Qui vend quoi</H>
+    <p>SONIMUSIC est une plateforme qui met en relation des artistes, labels et beatmakers avec leurs fans. Les contenus sont créés et mis en vente par leurs auteurs. SONIMUSIC encaisse le paiement, te donne accès à ton achat, puis reverse leur part aux auteurs.</p>
+    <H>2. Prix</H>
+    <p>Les prix sont affichés en ouguiya (MRU). Avant de payer, la page de paiement te montre le montant exact à envoyer selon le moyen choisi. Si ce moyen utilise une autre monnaie (par exemple Wave en F CFA), le montant converti est affiché avant que tu paies.</p>
+    <H>3. Commander et payer</H>
+    <ul className="list-disc space-y-1 pl-5">
+      <li>Tu choisis ton achat, puis un moyen de paiement mobile (Bankily, Masrvi ou un autre moyen affiché).</li>
+      <li>Tu envoies le montant <b>depuis ton application</b> au numéro indiqué sur la page de paiement. SONIMUSIC ne touche jamais à ton portefeuille et ne te demande jamais ton code secret.</li>
+      <li>Tu saisis ensuite la <b>référence de la transaction</b> reçue.</li>
+      <li>Ta commande est confirmée <b>seulement quand le paiement est vérifié</b> (automatiquement ou par l’équipe). Revenir sur le site après avoir payé ne suffit pas.</li>
+      <li>Une commande non payée expire toute seule.</li>
+    </ul>
+    <H>4. Accès à ton achat</H>
+    <p>Dès que le paiement est vérifié, tu reçois un e-mail et ton achat apparaît dans « Mes achats », où tu peux l’écouter et le télécharger. Les liens de téléchargement sont temporaires : reviens simplement sur « Mes achats » pour en obtenir un nouveau.</p>
+    <H>5. Licences</H>
+    <ul className="list-disc space-y-1 pl-5">
+      <li><b>Titres et albums :</b> usage personnel. Tu n’as pas le droit de les revendre ni de les republier.</li>
+      <li><b>Beats :</b> ce que tu peux faire dépend de la licence choisie (écoute, streaming, vente, vidéo…). Les conditions exactes sont affichées sur la page du beat et dans le document de licence que tu reçois après l’achat. Un beat vendu en <b>licence exclusive</b> est retiré de la vente.</li>
+    </ul>
+    <H>6. Remboursement</H>
+    <p>Un contenu numérique est livré tout de suite : en principe, un achat dont tu as reçu l’accès n’est donc pas remboursé. Nous remboursons ou corrigeons dans ces cas :</p>
+    <ul className="list-disc space-y-1 pl-5">
+      <li>paiement en double ou montant débité différent du prix affiché ;</li>
+      <li>fichier inaccessible, abîmé ou impossible à télécharger malgré nos corrections ;</li>
+      <li>contenu qui ne correspond pas à sa description ;</li>
+      <li>contenu retiré parce qu’il a été publié sans droit.</li>
+    </ul>
+    <p>Pour cela, écris-nous depuis le <Link to="/contact?type=paiement" className="text-amber-400">Service client</Link> dans les <b>14 jours</b> après l’achat, avec ton numéro de commande et la référence de transaction. Nous examinons la demande et te répondons par e-mail. Un remboursement est fait par le même moyen de paiement.</p>
+    <p>Ces règles s’ajoutent aux droits que la loi t’accorde, qu’elles ne remplacent pas.</p>
+    <H>7. Part des artistes</H>
+    <p>Sur chaque vente, <b>60 %</b> du prix revient à l’artiste, au label ou au beatmaker, et <b>40 %</b> à SONIMUSIC. Les versements aux créateurs ne sont <b>pas automatiques</b> : le créateur en fait la demande depuis son espace quand son solde atteint le minimum affiché, et l’équipe les envoie manuellement.</p>
+    <H>8. Signaler un problème ou un contenu</H>
+    <p>Un titre ou un beat publié sans l’accord de son auteur, ou qui ne respecte pas les règles, peut être signalé avec le lien « Signaler » présent sur sa page. Nous le retirons si le signalement est justifié.</p>
+    <H>9. Nous contacter</H>
+    <p>Service client : <Link to="/contact" className="text-amber-400">page Contact</Link> ou contact@sonimusic.online. Tu peux aussi nous écrire sur WhatsApp depuis cette page.</p>
+  </Page>
+);
+
 export const ArtistesLabels = () => (
   <Page title="Artistes & labels : publier et vendre sur SONIMUSIC">
     <p>SONIMUSIC aide les artistes et labels à se faire entendre et à vivre de leur musique. Voici comment ça marche, en toute transparence.</p>
