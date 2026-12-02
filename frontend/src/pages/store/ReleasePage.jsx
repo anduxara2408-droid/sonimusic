@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import ShareLink from '../../components/ShareLink';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Album, Clock, CreditCard, Disc3, Loader, Pause, Play, ShieldCheck } from 'lucide-react';
 import api, { formatDuration } from '../../lib/api';
@@ -76,6 +77,7 @@ const ReleasePage = () => {
             {r.explicit && <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-gray-300">Explicite</span>}
           </p>
           <h1 className="mt-2 break-words text-3xl font-black text-white sm:text-5xl">{r.title}</h1>
+          <div className="mt-3"><ShareLink kind="release" id={r.id} title={r.title} /></div>
           <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-gray-200">
             <Link to={`/artist/${r.artistId}`} className="inline-flex items-center gap-2 hover:text-white">
               <Avatar src={r.artistPic} name={r.artistName} size={28} />

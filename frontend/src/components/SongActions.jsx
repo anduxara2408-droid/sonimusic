@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Heart, Share2 } from 'lucide-react';
-import api from '../lib/api';
+import api, { shareUrl } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { useLikes } from '../context/LikesContext';
 
@@ -44,7 +44,7 @@ export const ShareButton = ({ song, size = 'md' }) => {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const icon = size === 'sm' ? 'w-4 h-4' : 'w-5 h-5';
-  const url = `${window.location.origin}/song/${song.id}`;
+  const url = shareUrl('song', song.id);
   const text = `Écoute « ${song.title} » sur SONIMUSIC`;
   const record = (channel) => api.post(`/api/songs/${song.id}/share`, { channel }).catch(() => {});
 

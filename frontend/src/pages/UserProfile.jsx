@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import ShareLink from '../components/ShareLink';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { BadgeCheck, ListMusic, MapPin, Settings } from 'lucide-react';
 import api, { mediaUrl } from '../lib/api';
@@ -44,6 +45,7 @@ const UserProfile = () => {
             <h1 className="mt-1 flex items-center justify-center gap-2 break-words text-3xl font-black text-white sm:justify-start sm:text-4xl">
               {name}{p.labelVerified && <BadgeCheck className="h-6 w-6 text-sky-400" />}
             </h1>
+            <div className="mt-2 flex justify-center sm:justify-start"><ShareLink kind="account" id={id} title={name} /></div>
             {p.handle && <p className="text-sm text-gray-400">@{p.handle}</p>}
             <p className="mt-1 flex flex-wrap items-center justify-center gap-x-3 text-sm text-gray-400 sm:justify-start">
               {place && <span className="flex items-center gap-1"><MapPin className="h-4 w-4" /> {place}</span>}
