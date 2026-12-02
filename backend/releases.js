@@ -4,6 +4,7 @@ import { parseFeaturing, parseLabel, parseDownloadAt, announceCredits, DRAFT_KEE
 import { notify as pushNotify, notifyAdmins, notifyFollowers } from './notify.js';
 import { layout } from './emails.js';
 import crypto from 'crypto';
+import { featureOff, FEATURE_OFF_MSG } from './program.js';
 import {
   storageConfigured, buckets, presign, publicUrl, headObject, readRange, deleteObject, putStream,
 } from './s3.js';
@@ -178,6 +179,7 @@ export function registerReleaseRoutes(app, deps) {
       if (!u.emailVerified) {
         return res.status(403).json({ error: 'Confirme ton adresse e-mail avant de publier.' });
       }
+      if (await featureOff(pool, u.id, 'PUBLISH')) return res.status(403).json({ error: FEATURE_OFF_MSG });
       req.creator = u;
       next();
     } catch (e) {

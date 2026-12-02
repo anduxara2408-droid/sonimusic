@@ -2,6 +2,7 @@
 // invitations envoyées aux artistes. Le paiement passe par le système de commandes existant
 // (payments.js) : un beat n'est livré que lorsque la commande est PAYÉE (validée par l'équipe ou par SMS).
 import crypto from 'crypto';
+import { featureOff, FEATURE_OFF_MSG } from './program.js';
 import { presign, storageConfigured } from './s3.js';
 import { notify, nameOf } from './notify.js';
 import { simpleTpl, para, box, escapeHtmlEmail as esc } from './emails.js';
@@ -181,6 +182,7 @@ export function registerBeatRoutes(app, { pool, authenticateToken, optionalAuth,
     const u = await me(req.user.id);
     if (u?.role !== 'BEATMAKER' && u?.role !== 'ADMIN') return res.status(403).json({ error: 'Réservé aux comptes Beatmaker.' });
     if (u.role === 'BEATMAKER' && !u.emailVerified) return res.status(403).json({ error: 'Confirme ton adresse e-mail avant de vendre des beats.' });
+    if (u.role === 'BEATMAKER' && await featureOff(pool, u.id, 'BEATS')) return res.status(403).json({ error: FEATURE_OFF_MSG });
     req.maker = u;
     next();
   });

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { CreditCard, Loader, TrendingUp } from 'lucide-react';
+import ProgramCard from '../../components/studio/ProgramCard';
 import api from '../../lib/api';
 import { formatMRU } from '../../lib/money';
 
@@ -40,6 +41,8 @@ const Earnings = () => {
     <div className="mx-auto w-full max-w-4xl px-4 py-6">
       <h1 className="flex items-center gap-2 text-2xl font-black text-white"><TrendingUp className="h-6 w-6 text-emerald-400" /> Ventes et revenus</h1>
       <p className="mt-1 text-sm text-gray-400">Tu reçois <b className="text-white">{d.percent} %</b> du prix de chaque vente confirmée. Les versements sont faits à la main par l’équipe SONIMUSIC, dès {formatMRU(d.min)} de solde.</p>
+
+      <ProgramCard />
 
       <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
         {[['Solde', formatMRU(d.balance), 'text-emerald-300'], ['Disponible', formatMRU(d.available), 'text-white'], ['Ventes', d.sales, 'text-white'], ['30 derniers jours', formatMRU(d.earned30), 'text-white']].map(([l, v, c]) => (
