@@ -23,7 +23,7 @@ const AdminOverview = () => {
   if (!d) return <Loader className="h-6 w-6 animate-spin text-amber-400" />;
   const t = d.totals;
   const todo = [
-    t.paymentsToVerify && { to: '/admin/payments', label: `${t.paymentsToVerify} paiement(s) à vérifier`, tone: 'emerald' },
+    t.paymentsToVerify && { to: '/admin/payments', label: `${t.paymentsToVerify} paiement(s) à vérifier${t.oldestPaymentHours >= 24 ? ` · le plus ancien attend depuis ${t.oldestPaymentHours} h !` : ''}`, tone: t.oldestPaymentHours >= 24 ? 'red' : 'emerald' },
     t.payoutsToDo && { to: '/admin/payments', label: `${t.payoutsToDo} versement(s) artiste à faire`, tone: 'emerald' },
     t.pendingReleases && { to: '/admin/releases', label: `${t.pendingReleases} sortie(s) à vérifier`, tone: 'amber' },
     t.openTickets && { to: '/admin/tickets', label: `${t.openTickets} demande(s) au service client`, tone: 'blue' },
@@ -39,7 +39,7 @@ const AdminOverview = () => {
         {todo.length === 0 ? <p className="mt-1 text-sm text-gray-400">Rien en attente. Tout est à jour.</p> : (
           <div className="mt-2 flex flex-wrap gap-2">
             {todo.map((x) => (
-              <Link key={x.label} to={x.to} className="inline-flex items-center gap-1 rounded-full bg-black/30 px-3 py-1.5 text-sm font-semibold text-amber-200 hover:bg-black/50">
+              <Link key={x.label} to={x.to} className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-semibold hover:bg-black/50 ${x.tone === 'red' ? 'bg-red-500/20 text-red-200' : 'bg-black/30 text-amber-200'}`}>
                 {x.label}<ChevronRight className="h-4 w-4" />
               </Link>
             ))}

@@ -328,6 +328,44 @@ export function registerMonetizeRoutes(app, { pool, authenticateToken, requireAd
     res.json({ ok: true });
   }));
 
+  // ───────── Admin : tableau de bord de l'argent ─────────
+  // Estimation à partir des commandes validées et des versements enregistrés : à comparer avec tes soldes Bankily/Masrvi.
+  app.get('/api/admin/finance', ...A, wrap(async (req, res) => {
+    const month = monthOk(req.query.month) ? req.query.month : thisMonth();
+    const start = `${month}-01T00:00:00Z`;
+    const one = async (sql, vals = []) => (await pool.query(sql, vals)).rows[0];
+    const range = `"paidAt" >= $1::timestamptz AND "paidAt" < ($1::timestamptz + interval '1 month')`;
+    const sales = await one(`SELECT COUNT(*)::int AS orders, COALESCE(SUM(amount),0)::int AS gross, COALESCE(SUM("artistShare"),0)::int AS "artistShare", COALESCE(SUM("platformShare"),0)::int AS "platformShare" FROM "Order" WHERE status = 'PAID' AND ${range}`, [start]);
+    const allTime = await one(`SELECT COUNT(*)::int AS orders, COALESCE(SUM(amount),0)::int AS gross, COALESCE(SUM("platformShare"),0)::int AS "platformShare" FROM "Order" WHERE status = 'PAID'`);
+    const daily = (await pool.query(
+      `SELECT to_char(d::date,'YYYY-MM-DD') AS day,
+              COALESCE((SELECT SUM(amount) FROM "Order" WHERE status = 'PAID' AND "paidAt"::date = d::date), 0)::int AS gross
+         FROM generate_series($1::date, LEAST(($1::date + interval '1 month' - interval '1 day'), CURRENT_DATE), interval '1 day') d ORDER BY d`, [start],
+    )).rows;
+    const byMethod = (await pool.query(`SELECT COALESCE(method,'—') AS method, COUNT(*)::int AS orders, SUM(amount)::int AS gross FROM "Order" WHERE status = 'PAID' AND ${range} GROUP BY 1 ORDER BY gross DESC`, [start])).rows;
+    const top = (await pool.query(
+      `SELECT o."releaseId", COALESCE(o.title,'—') AS title, COUNT(*)::int AS sales, SUM(o.amount)::int AS gross
+         FROM "Order" o WHERE o.status = 'PAID' AND o."paidAt" >= $1::timestamptz AND o."paidAt" < ($1::timestamptz + interval '1 month') GROUP BY 1, 2 ORDER BY gross DESC LIMIT 5`, [start],
+    )).rows;
+    // Ce que le site doit aux créateurs (soldes) et ce qui a déjà été versé.
+    const owed = await one(`SELECT COALESCE(SUM(balance) FILTER (WHERE balance > 0),0)::int AS owed, COUNT(*) FILTER (WHERE balance >= 500)::int AS "readyCreators"
+                              FROM (SELECT "artistId", SUM(amount) AS balance FROM "LedgerEntry" GROUP BY 1) x`);
+    const payouts = await one(`SELECT COALESCE(SUM(amount) FILTER (WHERE status = 'PAID'),0)::int AS "paidAll",
+                                      COALESCE(SUM(amount) FILTER (WHERE status = 'PAID' AND "decidedAt" >= $1::timestamptz AND "decidedAt" < ($1::timestamptz + interval '1 month')),0)::int AS "paidMonth",
+                                      COALESCE(SUM(amount) FILTER (WHERE status = 'REQUESTED'),0)::int AS "requestedSum",
+                                      COUNT(*) FILTER (WHERE status = 'REQUESTED')::int AS "requestedCount" FROM "Payout"`, [start]);
+    const pending = await one(`SELECT COUNT(*)::int AS n, COALESCE(EXTRACT(EPOCH FROM (NOW() - MIN("submittedAt")))/3600, 0)::float AS "oldestHours", COALESCE(SUM(amount),0)::int AS amount FROM "Order" WHERE status = 'SUBMITTED'`);
+    const pendingList = (await pool.query(`SELECT ref, title, amount, method, "submittedAt" FROM "Order" WHERE status = 'SUBMITTED' ORDER BY "submittedAt" LIMIT 5`)).rows;
+    const extra = await one(`SELECT COALESCE(SUM(amount) FILTER (WHERE month = $1),0)::float AS "month", COALESCE(SUM(amount),0)::float AS "all" FROM "SiteRevenue"`, [month]);
+    const shares = await one(`SELECT COALESCE(SUM(amount) FILTER (WHERE status = 'PENDING'),0)::float AS pending, COALESCE(SUM(amount) FILTER (WHERE status = 'PAID'),0)::float AS paid FROM "CreatorShare"`);
+    // Estimation de l'argent reçu sur les portefeuilles, de ce qui revient aux créateurs et de ce qui reste au site.
+    const received = allTime.gross + Math.round(extra.all);
+    const out = payouts.paidAll + Math.round(shares.paid);
+    const toKeep = owed.owed + Math.round(shares.pending);
+    res.json({ month, sales, allTime, daily, byMethod, top, owed, payouts, pending, pendingList, extra, shares,
+      estimate: { received, out, onHand: received - out, toKeep, siteOwn: received - out - toKeep } });
+  }));
+
   // ───────── Créateur : ses parts ─────────
   app.get('/api/studio/shares', authenticateToken, wrap(async (req, res) => {
     const { rows } = await pool.query(
