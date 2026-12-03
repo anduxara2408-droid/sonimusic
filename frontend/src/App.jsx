@@ -56,6 +56,8 @@ import AdminLabels from './pages/admin/AdminLabels';
 import AdminBeats from './pages/admin/AdminBeats';
 import AdminMonetize from './pages/admin/AdminMonetize';
 import AdminFinance from './pages/admin/AdminFinance';
+import AdminSocial from './pages/admin/AdminSocial';
+import { WelcomeGate, WelcomePage } from './components/Welcome';
 import News from './pages/News';
 import Support from './pages/Support';
 import SecurityAlert from './pages/SecurityAlert';
@@ -120,7 +122,9 @@ function App() {
        <LikesProvider>
        <PlayerProvider>
         <BrowserRouter>
+          <WelcomeGate />
           <Routes>
+            <Route path="/bienvenue" element={<WelcomePage />} />
             <Route path="/" element={<Layout><Home /></Layout>} />
             <Route path="/register" element={<Layout><Register /></Layout>} />
             <Route path="/login" element={<Layout><Login /></Layout>} />
@@ -188,6 +192,7 @@ function App() {
             <Route path="/admin/beats" element={<AdminRoute><AdminLayout><AdminBeats /></AdminLayout></AdminRoute>} />
             <Route path="/admin/labels" element={<AdminRoute><AdminLayout><AdminLabels /></AdminLayout></AdminRoute>} />
             <Route path="/admin/payments" element={<AdminRoute><AdminLayout><AdminPayments /></AdminLayout></AdminRoute>} />
+            <Route path="/admin/reseaux" element={<AdminRoute><AdminLayout><AdminSocial /></AdminLayout></AdminRoute>} />
             <Route path="/admin/argent" element={<AdminRoute><AdminLayout><AdminFinance /></AdminLayout></AdminRoute>} />
             <Route path="/admin/monetisation" element={<AdminRoute><AdminLayout><AdminMonetize /></AdminLayout></AdminRoute>} />
             <Route path="/admin/audit" element={<AdminRoute><AdminLayout><AdminAudit /></AdminLayout></AdminRoute>} />

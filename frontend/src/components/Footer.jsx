@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Monitor, Smartphone } from 'lucide-react';
 import { openCookieSettings } from './CookieConsent';
 import { isDesktopMode, setDesktopMode } from '../lib/desktopMode';
+import BrandSocials from './BrandSocials';
 
 const columns = [
   {
@@ -20,6 +21,7 @@ const columns = [
     links: [
       { to: '/about', label: 'À propos' },
       { to: '/actualites', label: 'Actualités' },
+      { to: '/bienvenue', label: 'Revoir la présentation' },
       { to: '/artistes-labels', label: 'Artistes & labels' },
       { to: '/xara-motion-label', label: 'Xara-Motion-Label (partenaire)' },
       { to: '/contact', label: 'Service client & réclamations' },
@@ -50,6 +52,7 @@ const Footer = () => {
         <div className="col-span-2 sm:col-span-1">
           <Link to="/" className="text-xl font-black tracking-tight text-white">SONI<span className="text-amber-400">MUSIC</span></Link>
           <p className="mt-3 text-sm text-gray-400">Les prochaines tendances de la musique africaine sont d'abord sur SONIMUSIC.</p>
+          <BrandSocials className="mt-4" />
         </div>
         {columns.map((col) => (
           <div key={col.title}>

@@ -25,6 +25,7 @@ import { registerSocialRoutes, SOCIAL_SCHEMA_SQL } from './social.js';
 import { registerBeatRoutes, BEATS_SCHEMA_SQL } from './beats.js';
 import { registerProgramRoutes, PROGRAM_SCHEMA_SQL } from './program.js';
 import { registerMonetizeRoutes, MONETIZE_SCHEMA_SQL } from './monetize.js';
+import { registerBrandRoutes } from './brand.js';
 import { registerShareRoutes } from './share.js';
 import { registerIdentityRoutes, IDENTITY_SCHEMA_SQL, installRealIp, assignHandle, recordSignup, backfillHandles } from './identity.js';
 import { verifyEmailTpl, welcomeTpl, resetPasswordTpl } from './emails.js';
@@ -1154,6 +1155,7 @@ registerSocialRoutes(app, { pool, authenticateToken, optionalAuth, rateLimit });
 registerProgramRoutes(app, { pool, authenticateToken, requireAdmin: adminApi.requireAdmin });
 registerShareRoutes(app, { pool, rateLimit, frontendUrl: FRONTEND_URL, publicApiUrl: (process.env.PUBLIC_API_URL || 'https://sonimusic-1.onrender.com').replace(/\/+$/, '') });
 registerMonetizeRoutes(app, { pool, authenticateToken, requireAdmin: adminApi.requireAdmin, rateLimit });
+registerBrandRoutes(app, { pool, authenticateToken, requireAdmin: adminApi.requireAdmin });
 registerBeatRoutes(app, { pool, authenticateToken, optionalAuth, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, requireAdmin: adminApi.requireAdmin });
 registerPaymentRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, supportEmail: process.env.SUPPORT_EMAIL || 'contact@sonimusic.online', disableJobs: process.env.DISABLE_JOBS === '1' });
 
