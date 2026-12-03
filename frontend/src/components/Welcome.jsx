@@ -3,11 +3,24 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import './welcome.css';
 
 // Page de bienvenue : l'image de présentation, intacte (aucun texte ajouté, aucun mouvement du texte), puis un bouton séparé.
-// Affichée une seule fois aux nouveaux visiteurs (par-dessus l'accueil), puis accessible à /bienvenue.
+// Affichée aux nouveaux visiteurs (par-dessus l'accueil), puis de nouveau après 30 jours sans visite ; accessible à /bienvenue.
 const KEY = 'sonimusic:welcome-seen';
-// Un visiteur déjà connecté connaît le site : on ne lui impose pas la présentation.
-const seen = () => { try { return localStorage.getItem(KEY) === '1' || Boolean(localStorage.getItem('token')); } catch { return true; } };
-const markSeen = () => { try { localStorage.setItem(KEY, '1'); } catch { /* stockage indisponible */ } };
+// Change cette valeur le jour où l'image change : la présentation réapparaît alors pour tout le monde.
+const VERSION = 'v1';
+const REVIEW_AFTER_DAYS = 30;
+// Déjà vue récemment (même version, moins de 30 jours) ? Un visiteur connecté connaît le site : on ne lui impose rien.
+const seen = () => {
+  try {
+    if (localStorage.getItem('token')) return true;
+    const raw = localStorage.getItem(KEY);
+    if (raw === '1') { localStorage.setItem(KEY, `${VERSION}:${Date.now()}`); return true; } // ancienne version du réglage
+    const [ver, at] = String(raw || '').split(':');
+    const recent = ver === VERSION && Date.now() - Number(at) < REVIEW_AFTER_DAYS * 86_400_000;
+    if (recent) localStorage.setItem(KEY, `${VERSION}:${Date.now()}`); // chaque visite repousse le délai : « 30 jours sans visite »
+    return recent;
+  } catch { return true; }
+};
+const markSeen = () => { try { localStorage.setItem(KEY, `${VERSION}:${Date.now()}`); } catch { /* stockage indisponible */ } };
 
 const SPARKS = Array.from({ length: 14 }, (_, i) => ({
   left: `${(i * 37 + 8) % 96}%`, size: 3 + (i % 3) * 2, dur: 9 + (i % 5) * 2.2, delay: (i * 1.3) % 9,
