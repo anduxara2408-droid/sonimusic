@@ -70,6 +70,7 @@ export function registerAdminRoutes(app, deps) {
         (SELECT COUNT(*) FROM "Ticket" WHERE status IN ('OPEN','IN_PROGRESS'))::int AS "openTickets",
         (SELECT COUNT(*) FROM "LabelVerification" WHERE status = 'PENDING')::int AS "labelsToVerify",
         (SELECT COUNT(*) FROM "Order" WHERE status = 'SUBMITTED')::int AS "paymentsToVerify",
+        (SELECT COALESCE(EXTRACT(EPOCH FROM (NOW() - MIN("submittedAt")))/3600, 0) FROM "Order" WHERE status = 'SUBMITTED')::int AS "oldestPaymentHours",
         (SELECT COUNT(*) FROM "Payout" WHERE status = 'REQUESTED')::int AS "payoutsToDo",
         (SELECT COUNT(*) FROM "Play" WHERE "createdAt" > NOW() - INTERVAL '7 days')::int AS plays7,
         (SELECT COUNT(DISTINCT "listenerKey") FROM "Play" WHERE "createdAt" > NOW() - INTERVAL '7 days')::int AS listeners7`)).rows[0];
