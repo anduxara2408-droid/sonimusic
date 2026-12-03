@@ -5,4 +5,4 @@ Disallow: /dashboard/
 Disallow: /login/
 Disallow: /register/
 Disallow: /submit/
-Sitemap: https://sonimusic.online/sitemap.xml
+Sitemap: https://api.sonimusic.online/sitemap.xml
