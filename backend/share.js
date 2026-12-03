@@ -68,4 +68,31 @@ export function registerShareRoutes(app, { pool, rateLimit, frontendUrl, publicA
 <p>Ouverture de SONIMUSIC…</p><p><a style="color:#f59e0b" href="${esc(url)}">Continuer</a></p>
 <script>location.replace(${JSON.stringify(url).replace(/</g, '\\u003c')});</script></body></html>`);
   });
+
+  // Plan du site pour Google : pages fixes + titres, projets, beats et profils publics (mis en cache 1 h).
+  let sitemapCache = { at: 0, xml: '' };
+  const STATIC = [['', 'daily', '1.0'], ['/discover', 'daily', '0.9'], ['/top', 'daily', '0.8'], ['/radio', 'daily', '0.8'], ['/beats', 'daily', '0.8'], ['/boutique', 'daily', '0.8'], ['/albums', 'weekly', '0.7'], ['/artists', 'weekly', '0.7'], ['/actualites', 'weekly', '0.6'], ['/about', 'monthly', '0.5'], ['/artistes-labels', 'monthly', '0.5'], ['/contact', 'monthly', '0.4'], ['/cgu', 'yearly', '0.3'], ['/conditions-de-vente', 'yearly', '0.3'], ['/confidentialite', 'yearly', '0.3']];
+  app.get('/sitemap.xml', rateLimit({ name: 'sitemap', windowMs: 60_000, max: 30 }), async (req, res) => {
+    try {
+      if (!sitemapCache.xml || Date.now() - sitemapCache.at > 3_600_000) {
+        const q = (sql) => pool.query(sql).then((r) => r.rows).catch(() => []);
+        const [songs, releases, beats, accounts] = await Promise.all([
+          q(`SELECT id FROM "Song" WHERE status = 'ACCEPTED' ORDER BY id DESC LIMIT 20000`),
+          q(`SELECT id FROM "Release" WHERE status = 'PUBLISHED' ORDER BY id DESC LIMIT 10000`),
+          q(`SELECT id FROM "Beat" WHERE status IN ('PUBLISHED','SOLD') ORDER BY id DESC LIMIT 10000`),
+          q(`SELECT id, role FROM "User" WHERE "accountStatus" = 'ACTIVE' AND role IN ('ARTIST','LABEL','BEATMAKER') ORDER BY id DESC LIMIT 10000`),
+        ]);
+        const urls = STATIC.map(([p, f, pr]) => [p, f, pr]);
+        songs.forEach((r) => urls.push([`/song/${r.id}`, 'weekly', '0.7']));
+        releases.forEach((r) => urls.push([`/release/${r.id}`, 'weekly', '0.7']));
+        beats.forEach((r) => urls.push([`/beat/${r.id}`, 'weekly', '0.6']));
+        accounts.forEach((r) => urls.push([r.role === 'LABEL' ? `/label/${r.id}` : r.role === 'ARTIST' ? `/artist/${r.id}` : `/user/${r.id}`, 'weekly', '0.6']));
+        sitemapCache = {
+          at: Date.now(),
+          xml: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([p, f, pr]) => `<url><loc>${esc(frontendUrl + p)}</loc><changefreq>${f}</changefreq><priority>${pr}</priority></url>`).join('\n')}\n</urlset>`,
+        };
+      }
+      res.set({ 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' }).send(sitemapCache.xml);
+    } catch (e) { console.error('Erreur sitemap:', e.message); res.status(500).end(); }
+  });
 }
