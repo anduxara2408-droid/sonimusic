@@ -1,0 +1,19 @@
+name: verif-temporaire
+on:
+  push:
+    branches: [tmp-verify-live]
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          B=https://api.sonimusic.online
+          echo "== ping"; curl -sS -m 90 -w "\n%{http_code} %{time_total}s\n" $B/api/ping
+          for i in 1 2; do echo "== songs (appel $i) en-têtes"; curl -sS -m 60 -o /tmp/body -D - -H 'Accept-Encoding: gzip' $B/api/songs | grep -iE "^HTTP|content-encoding|x-cache|cache-control|content-length|vary|etag"; echo "taille envoyée: $(wc -c </tmp/body) octets"; done
+          echo "== songs décompressé"; curl -sS --compressed -m 60 $B/api/songs | head -c 200; echo
+          echo "== songs sans gzip"; curl -sS -m 60 -o /tmp/plain -D - $B/api/songs | grep -iE "^HTTP|content-encoding|x-cache"; wc -c </tmp/plain
+          for p in /api/charts/new /api/charts/highlights "/api/charts/top-songs?period=week" /api/artists /api/albums /api/store/songs /api/store/releases /api/announcements /api/social /api/settings/currency /api/beats/meta /api/health /sitemap.xml; do printf "%s -> " "$p"; curl -sS -m 60 -o /dev/null -w "%{http_code} %{time_total}s %{size_download}o\n" -H 'Accept-Encoding: gzip' "$B$p"; done
+          echo "== 304 test"; E=$(curl -sS -D - -o /dev/null -H 'Accept-Encoding: gzip' $B/api/songs | grep -i '^etag' | tr -d '\r' | cut -d' ' -f2); echo "etag=$E"; curl -sS -o /dev/null -w "%{http_code}\n" -H 'Accept-Encoding: gzip' -H "If-None-Match: $E" $B/api/songs
+          echo "== media"; curl -sS -m 30 -o /dev/null -w "%{http_code} %{redirect_url}\n" $B/api/media/1
+          echo "== site"; curl -sS -m 30 -o /tmp/idx -w "%{http_code} %{size_download}o\n" -H 'Accept-Encoding: gzip' https://sonimusic.online/; grep -o 'assets/[^"]*\.js' /tmp/idx | head -3
