@@ -9,7 +9,7 @@ const KIND = { SINGLE: 'Single', EP: 'EP', MIXTAPE: 'Mixtape', ALBUM: 'Album' };
 export function registerShareRoutes(app, { pool, rateLimit, frontendUrl, publicApiUrl }) {
   const limiter = rateLimit({ name: 'share-page', windowMs: 60_000, max: 120 });
   const absolute = (p) => {
-    if (!p) return `${frontendUrl}/images/logo-sonimusic.png`;
+    if (!p) return `${frontendUrl}/images/logo-sonimusic.jpg`;
     if (/^https?:\/\//i.test(p)) return p;
     return `${p.startsWith('/api/') ? publicApiUrl : frontendUrl}${p.startsWith('/') ? '' : '/'}${p}`;
   };

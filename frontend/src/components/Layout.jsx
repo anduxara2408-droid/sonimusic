@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Home, Rss, Search, Library, Radio, Trophy, Users, Disc3, Heart, ListMusic, Upload,
@@ -30,6 +30,13 @@ const Section = ({ title, items, onNavigate }) => (
         </NavLink>
       ))}
     </div>
+  </div>
+);
+
+// Affiché une fraction de seconde pendant le chargement d'une page : le menu et le lecteur restent en place.
+export const PageLoading = () => (
+  <div className="flex min-h-[40vh] items-center justify-center" role="status" aria-label="Chargement">
+    <div className="h-8 w-8 animate-spin rounded-full border-2 border-amber-400 border-t-transparent" />
   </div>
 );
 
@@ -182,7 +189,7 @@ const SiteLayout = ({ children }) => {
         </aside>
 
         <main className={chatMode ? 'min-w-0 flex-1' : 'min-w-0 flex-1 pb-40 md:pb-28'}>
-          {children}
+          <Suspense fallback={<PageLoading />}>{children}</Suspense>
           {!chatMode && <Footer />}
         </main>
       </div>

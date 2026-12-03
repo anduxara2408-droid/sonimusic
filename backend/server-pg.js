@@ -26,6 +26,7 @@ import { registerBeatRoutes, BEATS_SCHEMA_SQL } from './beats.js';
 import { registerProgramRoutes, PROGRAM_SCHEMA_SQL } from './program.js';
 import { registerMonetizeRoutes, MONETIZE_SCHEMA_SQL } from './monetize.js';
 import { registerBrandRoutes } from './brand.js';
+import { gzipResponses, publicCache } from './cache.js';
 import { registerShareRoutes } from './share.js';
 import { registerIdentityRoutes, IDENTITY_SCHEMA_SQL, installRealIp, assignHandle, recordSignup, backfillHandles } from './identity.js';
 import { verifyEmailTpl, welcomeTpl, resetPasswordTpl } from './emails.js';
@@ -50,8 +51,14 @@ installRealIp(app);
 // la connexion actuelle (certificat non vérifiable côté hébergeur).
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: { rejectUnauthorized: process.env.DB_SSL_STRICT === 'true' }
+  ssl: { rejectUnauthorized: process.env.DB_SSL_STRICT === 'true' },
+  max: 10,                        // connexions simultanées (le plan gratuit de la base en accepte assez)
+  idleTimeoutMillis: 30_000,      // libère les connexions inutilisées
+  connectionTimeoutMillis: 15_000, // ne reste jamais bloqué : réveil de la base compris
+  statement_timeout: 20_000,      // une requête trop longue est coupée au lieu de bloquer les autres
+  keepAlive: true,
 });
+pool.on('error', (e) => console.error('Erreur connexion base (inactive) :', e.message));
 
 // Resend : client créé seulement si la clé API est définie.
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
@@ -307,10 +314,20 @@ app.use(cors({
   credentials: true
 }));
 app.use(express.json({ limit: '1mb' }));
+app.use(gzipResponses());
+// Pages publiques identiques pour tout le monde : calculées une fois, servies pendant quelques secondes.
+app.use(publicCache({
+  '/api/charts/': 60, '/api/songs': 30, '/api/artists': 60, '/api/albums': 60,
+  '/api/store/songs': 30, '/api/store/releases': 30, '/api/announcements': 60,
+  '/api/settings/currency': 300, '/api/beats/meta': 300,
+}));
 
 // ============================================================
 // ROUTE DE SANTÉ
 // ============================================================
+// Réveil du serveur : ne touche pas la base (qui peut ainsi se rendormir), sert aux pings de maintien en éveil.
+app.get('/api/ping', (req, res) => { res.set('Cache-Control', 'no-store').json({ ok: true }); });
+
 app.get('/api/health', async (req, res) => {
   try {
     await pool.query('SELECT NOW()');

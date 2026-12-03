@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import logo from '/images/logo-sonimusic.png';
+import logo from '/images/logo-sonimusic.jpg';
 
 function About() {
   return (

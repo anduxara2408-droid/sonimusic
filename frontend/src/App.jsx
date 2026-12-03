@@ -1,73 +1,80 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
 import Layout from './components/Layout';
 import AdminLayout from './components/admin/AdminLayout';
 import Home from './pages/Home';
-import Register from './pages/Register';
-import Login from './pages/Login';
-import ForgotPassword from './pages/ForgotPassword';
-import ResetPassword from './pages/ResetPassword';
-import Dashboard from './pages/Dashboard';
-import VerifyEmail from './pages/VerifyEmail';
-import ConfirmEmailChange from './pages/ConfirmEmailChange';
-import Publish from './pages/studio/Publish';
-import { AdminReleases, AdminReleaseDetail } from './pages/admin/AdminReleases';
-import MySongs from './pages/MySongs';
-import ArtistDashboard from './pages/ArtistDashboard';
-import AdminSongs from './pages/admin/AdminSongs';
-import AdminUsers from './pages/admin/AdminUsers';
-import AdminOverview from './pages/admin/AdminOverview';
-import AdminTickets from './pages/admin/AdminTickets';
-import AdminAudit from './pages/admin/AdminAudit';
-import Discover from './pages/Discover';
-import ArtistProfile from './pages/ArtistProfile';
-import About from './pages/About';
-import Albums from './pages/Albums';
-import SongPage from './pages/SongPage';
-import Feed from './pages/Feed';
-import { Confidentialite, Cookies, ArtistesLabels, Cgv } from './pages/LegalPages';
 import { PlayerProvider } from './context/PlayerContext';
 import { LikesProvider } from './context/LikesContext';
-import Library from './pages/Library';
-import LikedSongs from './pages/LikedSongs';
-import Notifications from './pages/Notifications';
-import Playlists from './pages/Playlists';
-import Radio from './pages/Radio';
-import Search from './pages/Search';
-import Top from './pages/Top';
-import Cgu from './pages/Cgu';
-import Mentions from './pages/Mentions';
-import Artists from './pages/Artists';
-import Contact from './pages/Contact';
-import XaraMotionLabel from './pages/XaraMotionLabel';
-import Beats from './pages/beats/Beats';
-import BeatPage from './pages/beats/BeatPage';
-import BeatmakerDashboard from './pages/beats/BeatmakerDashboard';
-import BeatEditor from './pages/beats/BeatEditor';
-import LicensePage from './pages/beats/LicensePage';
-import UserProfile from './pages/UserProfile';
 
-import ReleasePage from './pages/store/ReleasePage';
-import Store from './pages/store/Store';
-import LabelDashboard from './pages/label/LabelDashboard';
-import LabelPage from './pages/label/LabelPage';
-import AdminLabels from './pages/admin/AdminLabels';
-import AdminBeats from './pages/admin/AdminBeats';
-import AdminMonetize from './pages/admin/AdminMonetize';
-import AdminFinance from './pages/admin/AdminFinance';
-import AdminSocial from './pages/admin/AdminSocial';
 import { WelcomeGate } from './components/Welcome';
-import News from './pages/News';
-import Support from './pages/Support';
-import SecurityAlert from './pages/SecurityAlert';
-import Settings from './pages/Settings';
-import Checkout from './pages/store/Checkout';
-import Purchases from './pages/store/Purchases';
-import Earnings from './pages/studio/Earnings';
-import AdminPayments from './pages/admin/AdminPayments';
-import Messages from './pages/Messages';
-import PlaylistDetail from './pages/PlaylistDetail';
+
+// Chaque page est chargée seulement quand on la visite : le premier affichage du site est beaucoup plus léger.
+const Register = lazy(() => import('./pages/Register'));
+const Login = lazy(() => import('./pages/Login'));
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const VerifyEmail = lazy(() => import('./pages/VerifyEmail'));
+const ConfirmEmailChange = lazy(() => import('./pages/ConfirmEmailChange'));
+const Publish = lazy(() => import('./pages/studio/Publish'));
+const MySongs = lazy(() => import('./pages/MySongs'));
+const ArtistDashboard = lazy(() => import('./pages/ArtistDashboard'));
+const AdminSongs = lazy(() => import('./pages/admin/AdminSongs'));
+const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'));
+const AdminOverview = lazy(() => import('./pages/admin/AdminOverview'));
+const AdminTickets = lazy(() => import('./pages/admin/AdminTickets'));
+const AdminAudit = lazy(() => import('./pages/admin/AdminAudit'));
+const Discover = lazy(() => import('./pages/Discover'));
+const ArtistProfile = lazy(() => import('./pages/ArtistProfile'));
+const About = lazy(() => import('./pages/About'));
+const Albums = lazy(() => import('./pages/Albums'));
+const SongPage = lazy(() => import('./pages/SongPage'));
+const Feed = lazy(() => import('./pages/Feed'));
+const Library = lazy(() => import('./pages/Library'));
+const LikedSongs = lazy(() => import('./pages/LikedSongs'));
+const Notifications = lazy(() => import('./pages/Notifications'));
+const Playlists = lazy(() => import('./pages/Playlists'));
+const Radio = lazy(() => import('./pages/Radio'));
+const Search = lazy(() => import('./pages/Search'));
+const Top = lazy(() => import('./pages/Top'));
+const Cgu = lazy(() => import('./pages/Cgu'));
+const Mentions = lazy(() => import('./pages/Mentions'));
+const Artists = lazy(() => import('./pages/Artists'));
+const Contact = lazy(() => import('./pages/Contact'));
+const XaraMotionLabel = lazy(() => import('./pages/XaraMotionLabel'));
+const Beats = lazy(() => import('./pages/beats/Beats'));
+const BeatPage = lazy(() => import('./pages/beats/BeatPage'));
+const BeatmakerDashboard = lazy(() => import('./pages/beats/BeatmakerDashboard'));
+const BeatEditor = lazy(() => import('./pages/beats/BeatEditor'));
+const LicensePage = lazy(() => import('./pages/beats/LicensePage'));
+const UserProfile = lazy(() => import('./pages/UserProfile'));
+const ReleasePage = lazy(() => import('./pages/store/ReleasePage'));
+const Store = lazy(() => import('./pages/store/Store'));
+const LabelDashboard = lazy(() => import('./pages/label/LabelDashboard'));
+const LabelPage = lazy(() => import('./pages/label/LabelPage'));
+const AdminLabels = lazy(() => import('./pages/admin/AdminLabels'));
+const AdminBeats = lazy(() => import('./pages/admin/AdminBeats'));
+const AdminMonetize = lazy(() => import('./pages/admin/AdminMonetize'));
+const AdminFinance = lazy(() => import('./pages/admin/AdminFinance'));
+const AdminSocial = lazy(() => import('./pages/admin/AdminSocial'));
+const News = lazy(() => import('./pages/News'));
+const Support = lazy(() => import('./pages/Support'));
+const SecurityAlert = lazy(() => import('./pages/SecurityAlert'));
+const Settings = lazy(() => import('./pages/Settings'));
+const Checkout = lazy(() => import('./pages/store/Checkout'));
+const Purchases = lazy(() => import('./pages/store/Purchases'));
+const Earnings = lazy(() => import('./pages/studio/Earnings'));
+const AdminPayments = lazy(() => import('./pages/admin/AdminPayments'));
+const Messages = lazy(() => import('./pages/Messages'));
+const PlaylistDetail = lazy(() => import('./pages/PlaylistDetail'));
+const AdminReleases = lazy(() => import('./pages/admin/AdminReleases').then((m) => ({ default: m.AdminReleases })));
+const AdminReleaseDetail = lazy(() => import('./pages/admin/AdminReleases').then((m) => ({ default: m.AdminReleaseDetail })));
+const Confidentialite = lazy(() => import('./pages/LegalPages').then((m) => ({ default: m.Confidentialite })));
+const Cookies = lazy(() => import('./pages/LegalPages').then((m) => ({ default: m.Cookies })));
+const ArtistesLabels = lazy(() => import('./pages/LegalPages').then((m) => ({ default: m.ArtistesLabels })));
+const Cgv = lazy(() => import('./pages/LegalPages').then((m) => ({ default: m.Cgv })));
 
 const PrivateRoute = ({ children }) => {
   const { isAuthenticated, loading } = useAuth();
@@ -123,6 +130,7 @@ function App() {
        <PlayerProvider>
         <BrowserRouter>
           <WelcomeGate />
+          <Suspense fallback={<div className="min-h-screen bg-[#0d0d0e]" />}>
           <Routes>
             <Route path="/bienvenue" element={<Layout><Home /></Layout>} />
             <Route path="/" element={<Layout><Home /></Layout>} />
@@ -205,6 +213,7 @@ function App() {
             
             <Route path="*" element={<Navigate to="/" />} />
           </Routes>
+          </Suspense>
         </BrowserRouter>
        </PlayerProvider>
        </LikesProvider>
