@@ -50,10 +50,10 @@ function Artists() {
               className="bg-gray-900/50 rounded-xl p-4 hover:bg-gray-800/50 transition-all text-center border border-gray-800/50 hover:border-[#c9a25c]/30 hover:scale-105 duration-300"
             >
               <img 
-                src={artist.profilePic || '/images/logo-sonimusic.png'} 
+                src={artist.profilePic || '/images/logo-sonimusic.jpg'} 
                 alt={artist.name}
                 className="w-24 h-24 rounded-full object-cover mx-auto mb-3 border-2 border-[#c9a25c]"
-                onError={(e) => { e.target.src = '/images/logo-sonimusic.png'; }}
+                onError={(e) => { e.target.src = '/images/logo-sonimusic.jpg'; }}
               />
               <p className="text-white font-medium">{artist.artistName || artist.name}</p>
               <p className="text-gray-400 text-sm">{artist.genre || 'Artiste Soninké'}</p>

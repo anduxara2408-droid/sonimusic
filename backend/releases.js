@@ -378,15 +378,22 @@ export function registerReleaseRoutes(app, deps) {
   });
 
   // Pochettes (bucket public) : redirection vers l'adresse publique.
+  const coverRedirects = new Map();
   app.get('/api/media/:id', async (req, res) => {
     const id = toInt(req.params.id);
     if (!id) return res.status(404).end();
     try {
+      res.set('Cache-Control', 'public, max-age=86400');
+      // Mémoire : une page d'accueil affiche des dizaines de pochettes, inutile d'interroger la base pour chacune.
+      const known = coverRedirects.get(id);
+      if (known && known.exp > Date.now()) return res.redirect(302, known.url);
       const { rows } = await pool.query(`SELECT bucket, key, kind, status FROM "Upload" WHERE id = $1`, [id]);
       const up = rows[0];
       if (!up || up.kind !== 'cover' || up.status === 'DELETED') return res.status(404).end();
-      res.set('Cache-Control', 'public, max-age=86400');
-      res.redirect(302, publicUrl(up.key));
+      const url = publicUrl(up.key);
+      if (coverRedirects.size >= 2000) coverRedirects.delete(coverRedirects.keys().next().value);
+      coverRedirects.set(id, { url, exp: Date.now() + 3_600_000 });
+      res.redirect(302, url);
     } catch {
       res.status(500).end();
     }

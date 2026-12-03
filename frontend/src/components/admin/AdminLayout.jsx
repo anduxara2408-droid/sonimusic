@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, ShieldCheck, Users, Music, Headset, Building2, List, LogOut, CreditCard, Settings, TrendingUp, Share2
@@ -77,7 +77,7 @@ const AdminLayout = ({ children }) => {
           <NotificationsDropdown />
           <Link to="/settings" aria-label="Paramètres" className="rounded-full p-1.5 text-gray-300 hover:bg-white/10 hover:text-white"><Settings className="h-5 w-5" /></Link>
         </div>
-        <main className="mx-auto max-w-7xl p-4 sm:p-8">{children}</main>
+        <main className="mx-auto max-w-7xl p-4 sm:p-8"><Suspense fallback={<div className="flex min-h-[40vh] items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-2 border-amber-400 border-t-transparent" /></div>}>{children}</Suspense></main>
       </div>
     </div>
   );
