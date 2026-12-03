@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
-  LayoutDashboard, ShieldCheck, Users, Music, Headset, Building2, List, LogOut, CreditCard, Settings, TrendingUp,
+  LayoutDashboard, ShieldCheck, Users, Music, Headset, Building2, List, LogOut, CreditCard, Settings, TrendingUp, Share2
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import Avatar from '../Avatar';
@@ -19,6 +19,7 @@ export const ADMIN_NAV = [
   { to: '/admin/labels', icon: Building2, label: 'Labels et devises' },
   { to: '/admin/beats', icon: Music, label: 'Beats' },
   { to: '/admin/monetisation', icon: TrendingUp, label: 'Pubs, annonces et revenus' },
+  { to: '/admin/reseaux', icon: Share2, label: 'Réseaux sociaux' },
   { to: '/admin/audit', icon: List, label: 'Archives et journal' },
 ];
 
