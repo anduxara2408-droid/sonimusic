@@ -57,7 +57,7 @@ import AdminBeats from './pages/admin/AdminBeats';
 import AdminMonetize from './pages/admin/AdminMonetize';
 import AdminFinance from './pages/admin/AdminFinance';
 import AdminSocial from './pages/admin/AdminSocial';
-import { WelcomeGate, WelcomePage } from './components/Welcome';
+import { WelcomeGate } from './components/Welcome';
 import News from './pages/News';
 import Support from './pages/Support';
 import SecurityAlert from './pages/SecurityAlert';
@@ -124,7 +124,7 @@ function App() {
         <BrowserRouter>
           <WelcomeGate />
           <Routes>
-            <Route path="/bienvenue" element={<WelcomePage />} />
+            <Route path="/bienvenue" element={<Layout><Home /></Layout>} />
             <Route path="/" element={<Layout><Home /></Layout>} />
             <Route path="/register" element={<Layout><Register /></Layout>} />
             <Route path="/login" element={<Layout><Login /></Layout>} />
