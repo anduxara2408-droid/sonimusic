@@ -1,0 +1,49 @@
+/* Page de bienvenue : animations. Le texte de l'image ne bouge jamais (aucun zoom, aucun déplacement de l'image). */
+@property --wr { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+
+.wl-root { --wr: 0%; }
+.wl-glow { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.wl-glow::before, .wl-glow::after {
+  content: ''; position: absolute; border-radius: 50%; filter: blur(70px); opacity: 0;
+  animation: wl-glow-in 1.6s ease-out .1s forwards, wl-breathe 7s ease-in-out 1.7s infinite;
+}
+.wl-glow::before { width: 70vmax; height: 70vmax; right: -25vmax; top: -15vmax; background: radial-gradient(circle, rgba(245,158,11,.38), transparent 62%); }
+.wl-glow::after { width: 55vmax; height: 55vmax; left: -20vmax; bottom: -22vmax; background: radial-gradient(circle, rgba(217,119,6,.28), transparent 62%); animation-delay: .4s, 2.1s; }
+
+.wl-spark { position: absolute; bottom: -12px; width: 5px; height: 5px; border-radius: 50%; background: #fbbf24; box-shadow: 0 0 10px 2px rgba(251,191,36,.7); opacity: 0; animation: wl-rise linear infinite; }
+
+.wl-image { animation: wl-image-in 1.25s cubic-bezier(.22,.8,.3,1) .15s both; }
+.wl-cta { animation: wl-cta-in .8s cubic-bezier(.22,.8,.3,1) 1.05s both; }
+.wl-btn { position: relative; overflow: hidden; isolation: isolate; animation: wl-pulse 2.6s ease-out 2s infinite; }
+.wl-btn::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; transform: translateX(-130%) skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.65), transparent);
+  animation: wl-shine 3.8s ease-in-out 2.4s infinite;
+}
+.wl-arrow { display: inline-block; animation: wl-nudge 1.6s ease-in-out 2s infinite; }
+
+/* Sortie : l'écran s'ouvre en cercle depuis le bouton et laisse apparaître le site. */
+.wl-leaving { animation: wl-iris 1.05s cubic-bezier(.4,.05,.45,1) forwards; -webkit-mask-image: radial-gradient(circle at 50% 92%, transparent var(--wr), #000 calc(var(--wr) + 14%)); mask-image: radial-gradient(circle at 50% 92%, transparent var(--wr), #000 calc(var(--wr) + 14%)); pointer-events: none; }
+.wl-leaving .wl-image { animation: wl-image-out .9s cubic-bezier(.4,0,.7,0) forwards; }
+.wl-leaving .wl-cta { animation: wl-cta-out .45s ease-in forwards; }
+
+@keyframes wl-glow-in { to { opacity: 1; } }
+@keyframes wl-breathe { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .55; transform: scale(1.08); } }
+@keyframes wl-image-in { from { opacity: 0; filter: blur(16px) brightness(1.4); } to { opacity: 1; filter: blur(0) brightness(1); } }
+@keyframes wl-cta-in { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes wl-pulse { 0% { box-shadow: 0 0 0 0 rgba(251,191,36,.55); } 70%, 100% { box-shadow: 0 0 0 20px rgba(251,191,36,0); } }
+@keyframes wl-shine { 0%, 55% { transform: translateX(-130%) skewX(-20deg); } 100% { transform: translateX(130%) skewX(-20deg); } }
+@keyframes wl-nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
+@keyframes wl-rise { 0% { transform: translateY(0) scale(.6); opacity: 0; } 12% { opacity: .9; } 100% { transform: translateY(-105vh) scale(1.2); opacity: 0; } }
+@keyframes wl-iris { 0% { --wr: 0%; opacity: 1; } 85% { opacity: 1; } 100% { --wr: 102%; opacity: 0; } }
+@keyframes wl-image-out { to { transform: scale(1.12); opacity: 0; filter: blur(8px); } }
+@keyframes wl-cta-out { to { opacity: 0; transform: translateY(14px) scale(.96); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .wl-glow::before, .wl-glow::after, .wl-spark, .wl-btn, .wl-btn::after, .wl-arrow { animation: none; }
+  .wl-glow::before, .wl-glow::after { opacity: 1; }
+  .wl-image, .wl-cta { animation: wl-cta-in .01s both; }
+  .wl-leaving { animation: wl-fade .3s forwards; -webkit-mask-image: none; mask-image: none; }
+  .wl-leaving .wl-image, .wl-leaving .wl-cta { animation: none; }
+  @keyframes wl-fade { to { opacity: 0; } }
+}
