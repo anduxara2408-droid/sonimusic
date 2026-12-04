@@ -1,10 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { BadgeCheck } from 'lucide-react';
 import Avatar from '../Avatar';
 import FollowButton from './FollowButton';
 import MessageButton from '../chat/MessageButton';
 import { formatCount } from '../../lib/api';
+import VerifiedBadge from '../VerifiedBadge';
 import { profilePath, ROLE_BADGE, ROLE_LABEL } from '../../lib/profile';
 
 // Une ligne « compte » : photo, nom, rôle, abonnés, boutons Suivre et Message.
@@ -15,7 +15,7 @@ const AccountRow = ({ a, onClick, extra = null, showMessage = false }) => (
       <span className="min-w-0">
         <span className="flex items-center gap-1 truncate font-semibold text-white">
           <span className="truncate">{a.name}</span>
-          {a.labelVerified && <BadgeCheck className="h-4 w-4 flex-shrink-0 text-sky-400" aria-label="Vérifié" />}
+          {(a.verified || a.labelVerified) && <VerifiedBadge className="h-4 w-4" />}
         </span>
         <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-400">
           {a.handle && <span className="truncate">@{a.handle}</span>}
