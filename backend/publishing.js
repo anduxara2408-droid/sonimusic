@@ -2,6 +2,7 @@
 // date de téléchargement, discographie publique.
 import { notify, nameOf } from './notify.js';
 import { simpleTpl, para, escapeHtmlEmail as esc } from './emails.js';
+import { everyAligned } from './jobs.js';
 
 export const PUBLISHING_SCHEMA_SQL = `
 ALTER TABLE "Release" ADD COLUMN IF NOT EXISTS "featuringIds" INTEGER[] NOT NULL DEFAULT '{}';
@@ -343,6 +344,6 @@ export function registerPublishingRoutes(app, { pool, authenticateToken, rateLim
     }
   };
   setTimeout(tick, 90 * 1000).unref?.();
-  setInterval(tick, 60 * 60 * 1000).unref?.();
+  everyAligned(tick);
   return { tick };
 }

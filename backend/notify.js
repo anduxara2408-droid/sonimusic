@@ -1,6 +1,7 @@
 // Notifications dans le site (cloche en haut de page), en plus des e-mails.
 // Une seule fonction pour tout le serveur : notify(pool, userId, {...}).
 
+import { everyAligned } from './jobs.js';
 export const NOTIFY_SCHEMA_SQL = `
 ALTER TABLE "Notification" ADD COLUMN IF NOT EXISTS link TEXT;
 ALTER TABLE "Notification" ADD COLUMN IF NOT EXISTS "actorId" INTEGER;
@@ -87,7 +88,7 @@ export function registerNotificationRoutes(app, { pool, authenticateToken }) {
 
   // Ménage : on garde 6 mois de notifications.
   const tick = () => pool.query(`DELETE FROM "Notification" WHERE "createdAt" < NOW() - INTERVAL '180 days'`).catch(() => {});
-  setInterval(tick, 24 * 3600 * 1000).unref?.();
+  everyAligned(() => { if (new Date().getUTCHours() === 3) tick(); });
 }
 
 export const nameOf = async (pool, id) => (await pool.query(

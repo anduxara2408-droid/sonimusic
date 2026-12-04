@@ -11,6 +11,7 @@ import {
 import {
   parseAudioHeader, auditAudio, parseImageHeader, auditCover, isValidGtin, isValidIsrc, normalizeIsrc,
 } from './media.js';
+import { everyAligned } from './jobs.js';
 
 export const RELEASES_SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS "Upload" (
@@ -805,5 +806,5 @@ export function registerReleaseRoutes(app, deps) {
     }
   };
   setTimeout(cleanup, 60 * 1000);
-  setInterval(cleanup, 60 * 60 * 1000).unref();
+  everyAligned(cleanup);
 }
