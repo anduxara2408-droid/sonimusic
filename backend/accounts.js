@@ -7,6 +7,7 @@ import {
   finalWarningTpl, newsTpl, passwordChangedTpl, reminderTpl, restoredTpl,
 } from './emails.js';
 import { buckets, deleteObject, storageConfigured } from './s3.js';
+import { everyAligned } from './jobs.js';
 
 export const ACCOUNTS_SCHEMA_SQL = `
 ALTER TABLE "User" ADD COLUMN IF NOT EXISTS whatsapp TEXT;
@@ -423,9 +424,9 @@ export function registerAccountRoutes(app, deps) {
   if (!deps.disableJobs) {
     const run = (fn, name) => fn().catch((e) => console.error(`Tâche ${name}:`, e.message));
     setTimeout(() => run(lifecycleTick, 'comptes'), 60 * 1000).unref?.();
-    setInterval(() => run(lifecycleTick, 'comptes'), 60 * 60 * 1000).unref?.();
+    everyAligned(() => run(lifecycleTick, 'comptes'));
     // Nouveautés : vérification toutes les 6 heures, envoi le vendredi (jour de sortie) uniquement.
-    setInterval(() => { if (new Date().getUTCDay() === 5) run(newsTick, 'nouveautés'); }, 6 * 60 * 60 * 1000).unref?.();
+    everyAligned(() => { if (new Date().getUTCDay() === 5 && new Date().getUTCHours() % 6 === 0) run(newsTick, 'nouveautés'); });
   }
 
   return { lifecycleTick, newsTick, purge, publicUser };

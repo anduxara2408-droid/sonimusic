@@ -8,6 +8,7 @@ import { featureOff, FEATURE_OFF_MSG } from './program.js';
 import { presign, storageConfigured } from './s3.js';
 import { grantBeatLicense, beatOrderInfo } from './beats.js';
 import { layout, para, box, list, hello, fmtDate, escapeHtmlEmail as esc } from './emails.js';
+import { everyAligned } from './jobs.js';
 
 export const PAYMENTS_SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS "Order" (
@@ -654,7 +655,7 @@ export function registerPaymentRoutes(app, deps) {
     await pool.query(`UPDATE "Order" SET status = 'EXPIRED' WHERE status = 'PENDING' AND "expiresAt" < NOW()`);
     await pool.query(`DELETE FROM "SmsInbox" WHERE "receivedAt" < NOW() - INTERVAL '180 days'`);
   };
-  if (!deps.disableJobs) setInterval(() => paymentsTick().catch((e) => console.error('Tâche paiements:', e.message)), 10 * 60 * 1000).unref?.();
+  if (!deps.disableJobs) everyAligned(() => paymentsTick().catch((e) => console.error('Tâche paiements:', e.message)));
 
   return { markPaid, paymentsTick, parseSms };
 }

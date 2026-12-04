@@ -5,6 +5,7 @@ import { notify as pushNotify, notifyAdmins } from './notify.js';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import { layout, para, list, hello, fmtDate, escapeHtmlEmail as esc } from './emails.js';
+import { everyAligned } from './jobs.js';
 
 export const SECURITY_SCHEMA_SQL = `
 ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "suspendedUntil" TIMESTAMPTZ;
@@ -341,7 +342,7 @@ export function registerSecurityRoutes(app, deps) {
   };
   if (!deps.disableJobs) {
     setTimeout(() => securityTick().catch((e) => console.error('Tâche sécurité:', e.message)), 30 * 1000).unref?.();
-    setInterval(() => securityTick().catch((e) => console.error('Tâche sécurité:', e.message)), 5 * 60 * 1000).unref?.();
+    everyAligned(() => securityTick().catch((e) => console.error('Tâche sécurité:', e.message)));
   }
 
   // ---------- Routes ----------
