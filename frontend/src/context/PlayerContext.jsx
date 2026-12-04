@@ -25,6 +25,7 @@ export const PlayerProvider = ({ children }) => {
   const historyRef = useRef([]);   // morceaux déjà écoutés, pour « Précédent »
   const errorsRef = useRef(0);     // erreurs de lecture d'affilée : on s'arrête après 3 pour ne pas boucler
   const posRef = useRef(-1);
+  const [sleepEnd, setSleepEnd] = useState(null); // heure d'arrêt (minuterie de sommeil)
 
   const current = index >= 0 ? queue[index] : null;
   const { isAuthenticated } = useAuth();
@@ -231,6 +232,14 @@ export const PlayerProvider = ({ children }) => {
     if ('mediaSession' in navigator) navigator.mediaSession.playbackState = current ? (isPlaying ? 'playing' : 'paused') : 'none';
   }, [isPlaying, current]);
 
+  // Minuterie de sommeil : la musique se met en pause toute seule à l'heure choisie.
+  const setSleepTimer = useCallback((minutes) => setSleepEnd(minutes ? Date.now() + minutes * 60000 : null), []);
+  useEffect(() => {
+    if (!sleepEnd) return undefined;
+    const t = setTimeout(() => { audioRef.current?.pause(); setSleepEnd(null); }, Math.max(0, sleepEnd - Date.now()));
+    return () => clearTimeout(t);
+  }, [sleepEnd]);
+
   const controlsRef = useRef({});
   controlsRef.current = { next, prev, seek };
   useEffect(() => {
@@ -249,7 +258,7 @@ export const PlayerProvider = ({ children }) => {
   }, []);
 
   return (
-    <PlayerContext.Provider value={{ current, queue, isPlaying, progress, duration, volume, shuffle, repeat, playSong, toggle, next, prev, seek, setVolume, pause, toggleShuffle, cycleRepeat }}>
+    <PlayerContext.Provider value={{ current, queue, isPlaying, progress, duration, volume, shuffle, repeat, playSong, toggle, next, prev, seek, setVolume, pause, toggleShuffle, cycleRepeat, sleepEnd, setSleepTimer }}>
       {children}
     </PlayerContext.Provider>
   );
