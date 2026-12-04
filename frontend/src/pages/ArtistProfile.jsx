@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import ShareLink from '../components/ShareLink';
 import AdSlot from '../components/ads/AdSlot';
 import { Link, useParams } from 'react-router-dom';
-import { BadgeCheck, MapPin, Play } from 'lucide-react';
+import { MapPin, Play } from 'lucide-react';
+import VerifiedBadge, { FounderPill } from '../components/VerifiedBadge';
 import api, { formatCount } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { usePlayer } from '../context/PlayerContext';
@@ -44,10 +45,13 @@ const ArtistProfile = () => {
         <div className="flex flex-col items-center gap-6 text-center sm:flex-row sm:items-end sm:text-left">
           <Cover src={artist.profilePic} alt={name} className="h-36 w-36 flex-shrink-0 rounded-full shadow-2xl ring-4 ring-black/40 sm:h-44 sm:w-44" />
           <div className="min-w-0 flex-1">
-            <p className="flex items-center justify-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-400 sm:justify-start">
-              <BadgeCheck className="h-4 w-4" /> {artist.role === 'LABEL' ? 'Label' : 'Artiste'}
+            <p className="flex flex-wrap items-center justify-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-400 sm:justify-start">
+              {artist.role === 'LABEL' ? 'Label' : 'Artiste'}
+              {artist.founder && <FounderPill />}
             </p>
-            <h1 className="mt-1 break-words text-3xl font-black text-white sm:text-5xl">{name}</h1>
+            <h1 className="mt-1 flex items-center justify-center gap-2 break-words text-3xl font-black text-white sm:justify-start sm:text-5xl">
+              <span className="min-w-0 break-words">{name}</span>{(artist.verified || artist.labelVerified) && <VerifiedBadge className="h-6 w-6 sm:h-9 sm:w-9" />}
+            </h1>
             <div className="mt-2 flex justify-center sm:justify-start"><ShareLink kind="account" id={id} title={name} /></div>
             {artist.handle && <p className="mt-1 text-sm font-medium text-gray-400">@{artist.handle}</p>}
             {artist.country && <p className="mt-2 flex items-center justify-center gap-1 text-sm text-gray-300 sm:justify-start"><MapPin className="h-4 w-4" /> {artist.country}</p>}
