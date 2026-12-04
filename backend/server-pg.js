@@ -733,7 +733,7 @@ app.get('/api/users/:id', optionalAuth, async (req, res) => {
     const id = toPositiveInt(req.params.id);
     if (!id) return res.status(404).json({ error: 'Utilisateur non trouvé' });
     const result = await pool.query(
-      `SELECT id, email, name, role, "artistName", handle, bio, country, city, "profilePic", "createdAt", socials, website, "labelVerified",
+      `SELECT id, email, name, role, "artistName", handle, bio, country, city, "profilePic", "createdAt", socials, website, "labelVerified", founder,
               CASE WHEN "whatsappPublic" THEN whatsapp END AS whatsapp
          FROM "User" WHERE id = $1 AND "accountStatus" = 'ACTIVE'`,
       [id]

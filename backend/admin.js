@@ -101,7 +101,7 @@ export function registerAdminRoutes(app, deps) {
     const total = (await pool.query(`SELECT COUNT(*)::int AS n FROM "User" WHERE ${w}`, vals)).rows[0].n;
     vals.push((page - 1) * 30);
     const { rows } = await pool.query(
-      `SELECT u.id, u.email, u.name, u."artistName", u.handle, u."signupLocation", u."lastLocation", u.role, u."accountStatus", u."emailVerified", u."labelVerified", u.country, u."profilePic",
+      `SELECT u.id, u.email, u.name, u."artistName", u.handle, u."signupLocation", u."lastLocation", u.role, u."accountStatus", u."emailVerified", u."labelVerified", u.founder, u.country, u."profilePic",
               u."createdAt", u."lastLoginAt", u."deleteAt", u."suspendedUntil", u."closeReason",
               (SELECT COUNT(*)::int FROM "Song" s WHERE s."artistId" = u.id AND s.status = 'ACCEPTED') AS songs,
               (SELECT COUNT(*)::int FROM "Strike" k WHERE k."userId" = u.id AND k."expiresAt" > NOW()) AS strikes
@@ -148,6 +148,11 @@ export function registerAdminRoutes(app, deps) {
         await pool.query(`UPDATE "Song" SET status = 'ACCEPTED' WHERE "artistId" = $1 AND status = 'ACCOUNT_HIDDEN'`, [id]);
       }
       audit(req, `user.${action}`, 'User', id, { reason, until });
+    }
+    if (action === 'founder' || action === 'unfounder') {
+      if (!['ARTIST', 'LABEL', 'BEATMAKER'].includes(target.role)) return res.status(400).json({ error: 'Le badge fondateur est réservé aux artistes, labels et beatmakers.' });
+      await pool.query('UPDATE "User" SET founder = $1 WHERE id = $2', [action === 'founder', id]);
+      audit(req, `user.${action}`, 'User', id);
     }
     if (action === 'verify-email') {
       await pool.query('UPDATE "User" SET "emailVerified" = true WHERE id = $1', [id]);

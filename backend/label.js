@@ -5,6 +5,7 @@ import { layout } from './emails.js';
 
 export const LABEL_SCHEMA_SQL = `
 ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "labelVerified" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "founder" BOOLEAN NOT NULL DEFAULT false;
 CREATE TABLE IF NOT EXISTS "LabelArtist" (
   id            SERIAL PRIMARY KEY,
   "labelId"     INTEGER NOT NULL REFERENCES "User"(id) ON DELETE CASCADE,
