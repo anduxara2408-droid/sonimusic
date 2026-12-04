@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react';
+import ErrorBoundary from './components/ErrorBoundary';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
@@ -130,6 +131,7 @@ function App() {
        <PlayerProvider>
         <BrowserRouter>
           <WelcomeGate />
+          <ErrorBoundary>
           <Suspense fallback={<div className="min-h-screen bg-[#0d0d0e]" />}>
           <Routes>
             <Route path="/bienvenue" element={<Layout><Home /></Layout>} />
@@ -214,6 +216,7 @@ function App() {
             <Route path="*" element={<Navigate to="/" />} />
           </Routes>
           </Suspense>
+          </ErrorBoundary>
         </BrowserRouter>
        </PlayerProvider>
        </LikesProvider>
