@@ -222,7 +222,7 @@ export const PlayerProvider = ({ children }) => {
         title: current.title || 'SONIMUSIC',
         artist: artistNameOf(current) || 'SONIMUSIC',
         album: 'SONIMUSIC',
-        artwork: art ? [{ src: absoluteUrl(mediaUrl(art)), sizes: '512x512' }] : [],
+        artwork: [{ src: art ? absoluteUrl(mediaUrl(art)) : absoluteUrl('/images/logo-sonimusic.jpg'), sizes: '512x512' }],
       });
     } catch { /* non pris en charge */ }
   }, [current?.id]); // eslint-disable-line react-hooks/exhaustive-deps
