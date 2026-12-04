@@ -1,11 +1,15 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import api, { mediaUrl } from '../lib/api';
+import api, { mediaUrl, artistNameOf } from '../lib/api';
 import { useAuth } from './AuthContext';
 
 const PlayerContext = createContext(null);
 
 // Une écoute est comptée après 30 secondes réellement écoutées (règle des grandes plateformes).
 const PLAY_THRESHOLD_SECONDS = 30;
+
+const loadPref = (key, fallback) => { try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; } };
+const savePref = (key, value) => { try { localStorage.setItem(key, value); } catch { /* stockage indisponible */ } };
+const absoluteUrl = (u) => { try { return new URL(u, window.location.href).href; } catch { return u; } };
 
 export const PlayerProvider = ({ children }) => {
   const audioRef = useRef(null);
@@ -15,11 +19,19 @@ export const PlayerProvider = ({ children }) => {
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
   const [volume, setVolumeState] = useState(0.8);
+  const [shuffle, setShuffle] = useState(() => loadPref('sonimusic:shuffle', '0') === '1');
+  const [repeat, setRepeat] = useState(() => (['off', 'all', 'one'].includes(loadPref('sonimusic:repeat', 'off')) ? loadPref('sonimusic:repeat', 'off') : 'off'));
   const listenedRef = useRef({ songId: null, seconds: 0, lastTime: 0, counted: false });
+  const historyRef = useRef([]);   // morceaux déjà écoutés, pour « Précédent »
+  const errorsRef = useRef(0);     // erreurs de lecture d'affilée : on s'arrête après 3 pour ne pas boucler
+  const posRef = useRef(-1);
 
   const current = index >= 0 ? queue[index] : null;
   const { isAuthenticated } = useAuth();
   const wasAuth = useRef(isAuthenticated);
+  // Toujours la dernière valeur, pour les écouteurs audio qui ne sont posés qu'une fois.
+  const stateRef = useRef({});
+  stateRef.current = { queue, index, shuffle, repeat };
 
   if (!audioRef.current && typeof Audio !== 'undefined') {
     audioRef.current = new Audio();
@@ -29,6 +41,34 @@ export const PlayerProvider = ({ children }) => {
   const countPlay = useCallback((songId) => {
     api.post(`/api/songs/${songId}/play`).catch(() => {});
   }, []);
+
+  const restart = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.currentTime = 0;
+    listenedRef.current = { ...listenedRef.current, seconds: 0, lastTime: 0, counted: false };
+    audio.play().catch(() => {});
+  }, []);
+
+  // Prochain morceau : au hasard si « aléatoire », sinon le suivant ; au bout de la liste, retour au début seulement si « répéter tout ».
+  const pickNext = useCallback(() => {
+    const { queue: q, index: i, shuffle: sh, repeat: rp } = stateRef.current;
+    if (!q.length) return null;
+    if (sh && q.length > 1) {
+      let n;
+      do { n = Math.floor(Math.random() * q.length); } while (n === i);
+      return n;
+    }
+    if (i + 1 < q.length) return i + 1;
+    return rp === 'all' ? 0 : null;
+  }, []);
+
+  const goTo = useCallback((n) => {
+    const cur = stateRef.current.index;
+    if (n === cur) { restart(); return; }
+    if (cur >= 0) historyRef.current = [...historyRef.current.slice(-49), cur];
+    setIndex(n);
+  }, [restart]);
 
   // Changement de morceau
   useEffect(() => {
@@ -55,30 +95,48 @@ export const PlayerProvider = ({ children }) => {
         l.counted = true;
         countPlay(l.songId);
       }
+      // Écran verrouillé du téléphone : position de la barre de progression, une fois par seconde.
+      const sec = Math.floor(audio.currentTime);
+      if (sec !== posRef.current && Number.isFinite(audio.duration) && audio.duration > 0 && 'mediaSession' in navigator) {
+        posRef.current = sec;
+        try { navigator.mediaSession.setPositionState({ duration: audio.duration, position: Math.min(audio.currentTime, audio.duration), playbackRate: audio.playbackRate || 1 }); } catch { /* non pris en charge */ }
+      }
     };
     const onMeta = () => setDuration(audio.duration || 0);
     const onEnded = () => {
-      setIndex((i) => {
-        if (i + 1 < queue.length) return i + 1;
-        setIsPlaying(false);
-        return i;
-      });
+      if (stateRef.current.repeat === 'one') { restart(); return; }
+      const n = pickNext();
+      if (n === null) setIsPlaying(false);
+      else goTo(n);
     };
+    // Fichier introuvable ou connexion coupée : on passe au suivant (3 essais d'affilée au maximum).
+    const onError = () => {
+      if (!audio.getAttribute('src')) return;
+      errorsRef.current += 1;
+      const n = errorsRef.current < 3 ? pickNext() : null;
+      if (n === null || n === stateRef.current.index) setIsPlaying(false);
+      else goTo(n);
+    };
+    const onPlaying = () => { errorsRef.current = 0; };
     const onPause = () => setIsPlaying(false);
     const onPlay = () => setIsPlaying(true);
     audio.addEventListener('timeupdate', onTime);
     audio.addEventListener('loadedmetadata', onMeta);
     audio.addEventListener('ended', onEnded);
+    audio.addEventListener('error', onError);
+    audio.addEventListener('playing', onPlaying);
     audio.addEventListener('pause', onPause);
     audio.addEventListener('play', onPlay);
     return () => {
       audio.removeEventListener('timeupdate', onTime);
       audio.removeEventListener('loadedmetadata', onMeta);
       audio.removeEventListener('ended', onEnded);
+      audio.removeEventListener('error', onError);
+      audio.removeEventListener('playing', onPlaying);
       audio.removeEventListener('pause', onPause);
       audio.removeEventListener('play', onPlay);
     };
-  }, [queue.length, countPlay]);
+  }, [countPlay, pickNext, goTo, restart]);
 
   const playSong = useCallback((song, list) => {
     const newQueue = Array.isArray(list) && list.length ? list : [song];
@@ -89,6 +147,8 @@ export const PlayerProvider = ({ children }) => {
       else audio.pause();
       return;
     }
+    historyRef.current = [];
+    errorsRef.current = 0;
     setQueue(newQueue);
     setIndex(i);
   }, [current]);
@@ -100,11 +160,22 @@ export const PlayerProvider = ({ children }) => {
     else audio.pause();
   }, [current]);
 
-  const next = useCallback(() => setIndex((i) => (i + 1 < queue.length ? i + 1 : i)), [queue.length]);
+  const next = useCallback(() => {
+    const n = pickNext();
+    if (n !== null) goTo(n);
+  }, [pickNext, goTo]);
+
   const prev = useCallback(() => {
     const audio = audioRef.current;
     if (audio && audio.currentTime > 3) {
       audio.currentTime = 0;
+      return;
+    }
+    const h = historyRef.current;
+    if (h.length) {
+      const back = h[h.length - 1];
+      historyRef.current = h.slice(0, -1);
+      setIndex(back);
       return;
     }
     setIndex((i) => (i > 0 ? i - 1 : i));
@@ -124,12 +195,16 @@ export const PlayerProvider = ({ children }) => {
     setVolumeState(value);
   }, []);
 
+  const toggleShuffle = useCallback(() => setShuffle((v) => { savePref('sonimusic:shuffle', v ? '0' : '1'); return !v; }), []);
+  const cycleRepeat = useCallback(() => setRepeat((r) => { const n = r === 'off' ? 'all' : r === 'all' ? 'one' : 'off'; savePref('sonimusic:repeat', n); return n; }), []);
+
   // Déconnexion : le son s'arrête et la file d'écoute est vidée.
   useEffect(() => {
     if (wasAuth.current && !isAuthenticated) {
       const audio = audioRef.current;
       if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load(); }
       setQueue([]); setIndex(-1); setIsPlaying(false); setProgress(0); setDuration(0);
+      historyRef.current = [];
     }
     wasAuth.current = isAuthenticated;
   }, [isAuthenticated]);
@@ -137,8 +212,44 @@ export const PlayerProvider = ({ children }) => {
   // La radio met le lecteur en pause pour éviter deux sons à la fois.
   const pause = useCallback(() => audioRef.current?.pause(), []);
 
+  // Écran verrouillé et notifications du téléphone (Android, iPhone, ordinateur) : titre, pochette, boutons.
+  useEffect(() => {
+    if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
+    if (!current) { navigator.mediaSession.metadata = null; return; }
+    const art = current.coverArt || current.artist?.profilePic;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: current.title || 'SONIMUSIC',
+        artist: artistNameOf(current) || 'SONIMUSIC',
+        album: 'SONIMUSIC',
+        artwork: art ? [{ src: absoluteUrl(mediaUrl(art)), sizes: '512x512' }] : [],
+      });
+    } catch { /* non pris en charge */ }
+  }, [current?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if ('mediaSession' in navigator) navigator.mediaSession.playbackState = current ? (isPlaying ? 'playing' : 'paused') : 'none';
+  }, [isPlaying, current]);
+
+  const controlsRef = useRef({});
+  controlsRef.current = { next, prev, seek };
+  useEffect(() => {
+    if (!('mediaSession' in navigator)) return undefined;
+    const ms = navigator.mediaSession;
+    const audio = audioRef.current;
+    const set = (name, fn) => { try { ms.setActionHandler(name, fn); } catch { /* action non prise en charge */ } };
+    set('play', () => audio?.play().catch(() => {}));
+    set('pause', () => audio?.pause());
+    set('previoustrack', () => controlsRef.current.prev());
+    set('nexttrack', () => controlsRef.current.next());
+    set('seekbackward', (d) => controlsRef.current.seek(Math.max(0, (audio?.currentTime || 0) - (d?.seekOffset || 10))));
+    set('seekforward', (d) => controlsRef.current.seek(Math.min(audio?.duration || 0, (audio?.currentTime || 0) + (d?.seekOffset || 10))));
+    set('seekto', (d) => { if (Number.isFinite(d?.seekTime)) controlsRef.current.seek(d.seekTime); });
+    return () => ['play', 'pause', 'previoustrack', 'nexttrack', 'seekbackward', 'seekforward', 'seekto'].forEach((n) => set(n, null));
+  }, []);
+
   return (
-    <PlayerContext.Provider value={{ current, queue, isPlaying, progress, duration, volume, playSong, toggle, next, prev, seek, setVolume, pause }}>
+    <PlayerContext.Provider value={{ current, queue, isPlaying, progress, duration, volume, shuffle, repeat, playSong, toggle, next, prev, seek, setVolume, pause, toggleShuffle, cycleRepeat }}>
       {children}
     </PlayerContext.Provider>
   );
