@@ -26,7 +26,7 @@ const PlayerBar = () => {
         aria-label="Progression"
       />
       <div className="mx-auto flex max-w-screen-2xl items-center gap-3 px-3 py-2 md:px-6">
-        <Link to={`/song/${current.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+        <Link to={`/song/${current.id}`} className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
           <Cover src={current.coverArt || current.artist?.profilePic} alt={current.title} className="h-11 w-11 flex-shrink-0 rounded-md" />
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-white">{current.title}</p>
@@ -34,14 +34,14 @@ const PlayerBar = () => {
           </div>
         </Link>
 
-        <div className="flex items-center gap-2 sm:gap-4">
-          <button onClick={toggleShuffle} className={`hidden sm:block ${shuffle ? 'text-green-400' : 'text-gray-400 hover:text-white'}`} aria-label="Lecture aléatoire" aria-pressed={shuffle} title="Aléatoire"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" /></svg></button>
-          <button onClick={prev} className="hidden text-gray-300 hover:text-white sm:block" aria-label="Précédent"><SkipBack className="h-5 w-5" fill="currentColor" /></button>
+        <div className="flex flex-shrink-0 items-center gap-2.5 sm:gap-4">
+          <button onClick={toggleShuffle} className={`${shuffle ? 'text-green-400' : 'text-gray-400 hover:text-white'}`} aria-label="Lecture aléatoire" aria-pressed={shuffle} title="Aléatoire"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" /></svg></button>
+          <button onClick={prev} className="text-gray-300 hover:text-white" aria-label="Précédent"><SkipBack className="h-5 w-5" fill="currentColor" /></button>
           <button onClick={toggle} className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-black hover:scale-105" aria-label={isPlaying ? 'Pause' : 'Lecture'}>
             {isPlaying ? <Pause className="h-5 w-5" fill="currentColor" /> : <Play className="ml-0.5 h-5 w-5" fill="currentColor" />}
           </button>
           <button onClick={next} className="text-gray-300 hover:text-white" aria-label="Suivant"><SkipForward className="h-5 w-5" fill="currentColor" /></button>
-          <button onClick={cycleRepeat} className={`relative hidden sm:block ${repeat !== 'off' ? 'text-green-400' : 'text-gray-400 hover:text-white'}`} aria-label={repeat === 'one' ? 'Répéter ce morceau' : repeat === 'all' ? 'Répéter tout' : 'Répétition désactivée'} title="Répéter"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3" /></svg>{repeat === 'one' && <span className="absolute -right-1 -top-1 text-[9px] font-bold leading-none">1</span>}</button>
+          <button onClick={cycleRepeat} className={`relative ${repeat !== 'off' ? 'text-green-400' : 'text-gray-400 hover:text-white'}`} aria-label={repeat === 'one' ? 'Répéter ce morceau' : repeat === 'all' ? 'Répéter tout' : 'Répétition désactivée'} title="Répéter"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3" /></svg>{repeat === 'one' && <span className="absolute -right-1 -top-1 text-[9px] font-bold leading-none">1</span>}</button>
         </div>
 
         <div className="hidden flex-1 items-center justify-end gap-4 md:flex">
