@@ -9,6 +9,9 @@
 import crypto from 'crypto';
 import { notify, notifyAdmins, nameOf } from './notify.js';
 import { simpleTpl, para, escapeHtmlEmail as esc } from './emails.js';
+import { certSql, isCertified } from './badge.js';
+import { everyAligned } from './jobs.js';
+import { presign, storageConfigured, buckets, headObject, deleteObject } from './s3.js';
 
 export const CHAT_SCHEMA_SQL = `
 ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "showPresence" BOOLEAN NOT NULL DEFAULT true;
@@ -59,6 +62,17 @@ CREATE TABLE IF NOT EXISTS "ChatEnvelope" (
   wrapped     TEXT NOT NULL,
   PRIMARY KEY ("messageId", "keyId")
 );
+CREATE TABLE IF NOT EXISTS "ChatAttachment" (
+  id               BIGSERIAL PRIMARY KEY,
+  "conversationId" INTEGER NOT NULL REFERENCES "ChatConversation"(id) ON DELETE CASCADE,
+  "uploaderId"     INTEGER NOT NULL,
+  kind             TEXT NOT NULL,
+  key              TEXT NOT NULL,
+  size             BIGINT NOT NULL DEFAULT 0,
+  "messageId"      BIGINT,
+  "createdAt"      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS "ChatAttachment_conv_idx" ON "ChatAttachment" ("conversationId");
 CREATE TABLE IF NOT EXISTS "ChatBlock" (
   "userId"    INTEGER NOT NULL REFERENCES "User"(id) ON DELETE CASCADE,
   "blockedId" INTEGER NOT NULL REFERENCES "User"(id) ON DELETE CASCADE,
@@ -68,6 +82,9 @@ CREATE TABLE IF NOT EXISTS "ChatBlock" (
 `;
 
 const MAX_KEYS = 10;
+const VOICE_MAX = 4 * 1024 * 1024; // message vocal : 4 Mo
+const FILE_MAX = 20 * 1024 * 1024; // fichier : 20 Mo
+const ATTACH_DAYS = 30; // conservation des pièces jointes
 const REQUEST_LIMIT = 3; // messages avant que le destinataire accepte
 const B64 = /^[A-Za-z0-9+/_=-]+$/;
 const isB64 = (s, max) => typeof s === 'string' && s.length > 0 && s.length <= max && B64.test(s);
@@ -128,9 +145,9 @@ export function registerChatRoutes(app, deps) {
     return c;
   };
   const person = async (id) => (await pool.query(
-    `SELECT id, name, "artistName", email, "profilePic", role, "accountStatus", "labelVerified", "showPresence", "lastActiveAt" FROM "User" WHERE id = $1`, [id],
+    `SELECT id, name, "artistName", email, "profilePic", role, "accountStatus", "labelVerified", "showPresence", "lastActiveAt", ${certSql('"User"')} AS certified FROM "User" WHERE id = $1`, [id],
   )).rows[0];
-  const publicPerson = (p) => p && ({ id: p.id, name: p.artistName || p.name, profilePic: p.profilePic, role: p.role, active: p.accountStatus === 'ACTIVE', verified: Boolean(p.labelVerified) });
+  const publicPerson = (p) => p && ({ id: p.id, name: p.artistName || p.name, profilePic: p.profilePic, role: p.role, active: p.accountStatus === 'ACTIVE', verified: Boolean(p.labelVerified || p.certified), certified: Boolean(p.certified) });
 
   // ---------- Clés des appareils ----------
   R.post('/api/chat/keys', requireChatUser, async (req, res) => {
@@ -226,7 +243,7 @@ export function registerChatRoutes(app, deps) {
     const op = await person(oid);
     res.set('Cache-Control', 'no-store');
     res.json({
-      id: c.id, status: statusFor(c, req.me.id), createdBy: c.createdBy, other: publicPerson(op),
+      id: c.id, status: statusFor(c, req.me.id), createdBy: c.createdBy, other: publicPerson(op), meCertified: await isCertified(pool, req.me.id),
       presence: blocks.length ? null : presenceOf(req.me, op),
       otherLastReadId: await otherRead(c, oid),
       isRequest: c.status === 'REQUEST' && c.createdBy !== req.me.id,
@@ -313,6 +330,22 @@ export function registerChatRoutes(app, deps) {
     const o = await person(oid);
     if (!o || o.accountStatus !== 'ACTIVE') return res.status(403).json({ error: 'Ce compte n’est plus disponible.' });
     const { senderKeyId, iv, body, envelopes } = req.body || {};
+    const attachmentId = req.body?.attachmentId ? Number(req.body.attachmentId) : null;
+    let att = null;
+    if (attachmentId) {
+      if (c.status !== 'ACTIVE') return res.status(403).json({ error: 'Les vocaux et fichiers sont possibles une fois la conversation acceptée.' });
+      if (!o.certified || !(await isCertified(pool, req.me.id))) return res.status(403).json({ error: 'Les vocaux et les fichiers sont réservés aux échanges entre comptes certifiés.', code: 'CERT' });
+      att = (await pool.query('SELECT * FROM "ChatAttachment" WHERE id = $1 AND "conversationId" = $2 AND "uploaderId" = $3 AND "messageId" IS NULL', [attachmentId, c.id, req.me.id])).rows[0];
+      if (!att) return res.status(400).json({ error: 'Pièce jointe introuvable. Recommence l’envoi.' });
+      const head = await headObject(buckets().private, att.key).catch(() => null);
+      const max = att.kind === 'voice' ? VOICE_MAX : FILE_MAX;
+      if (!head || head.size <= 0 || head.size > max + 64) {
+        await deleteObject(buckets().private, att.key).catch(() => {});
+        await pool.query('DELETE FROM "ChatAttachment" WHERE id = $1', [att.id]);
+        return res.status(400).json({ error: !head ? 'L’envoi du fichier n’est pas terminé. Réessaie.' : 'Fichier trop volumineux.' });
+      }
+      await pool.query('UPDATE "ChatAttachment" SET size = $1 WHERE id = $2', [head.size, att.id]);
+    }
     if (!isB64(iv, 32) || !isB64(body, 16000)) return res.status(400).json({ error: 'Message invalide ou trop long' });
     if (!Array.isArray(envelopes) || envelopes.length === 0 || envelopes.length > 2 * MAX_KEYS) return res.status(400).json({ error: 'Message invalide' });
     const keys = await activeKeys([req.me.id, oid]);
@@ -347,6 +380,7 @@ export function registerChatRoutes(app, deps) {
         `INSERT INTO "ChatMessage" ("conversationId", "senderId", "senderKeyId", iv, body) VALUES ($1,$2,$3,$4,$5) RETURNING id, "createdAt"`,
         [c.id, req.me.id, mine.id, iv, body],
       )).rows[0];
+      if (att) await client.query('UPDATE "ChatAttachment" SET "messageId" = $1 WHERE id = $2', [msg.id, att.id]);
       for (const [keyId, eiv, wrapped] of env) {
         await client.query('INSERT INTO "ChatEnvelope" ("messageId", "keyId", iv, wrapped) VALUES ($1,$2,$3,$4)', [msg.id, keyId, eiv, wrapped]);
       }
@@ -433,6 +467,50 @@ export function registerChatRoutes(app, deps) {
     }
     res.json({ success: true, blocked: req.body?.block !== false });
   });
+
+  // ---------- Vocaux et fichiers (comptes certifiés des deux côtés, chiffrés avant l'envoi) ----------
+  // Le navigateur chiffre le fichier (AES-256-GCM) puis l'envoie directement au stockage : le serveur ne voit que des données illisibles.
+  // La clé de déchiffrement voyage dans le message chiffré de bout en bout.
+  R.post('/api/chat/conversations/:id/attachments', requireChatUser, rateLimit({ name: 'chat-att', windowMs: 60 * 60 * 1000, max: 40 }), async (req, res) => {
+    const c = await loadConv(req, res);
+    if (!c) return;
+    if (!storageConfigured()) return res.status(503).json({ error: 'L’envoi de fichiers n’est pas disponible pour le moment.' });
+    if (c.status !== 'ACTIVE') return res.status(403).json({ error: 'Les vocaux et fichiers sont possibles une fois la conversation acceptée.' });
+    const oid = other(c, req.me.id);
+    if ((await blocked(req.me.id, oid)).length) return res.status(403).json({ error: 'Impossible d’envoyer à ce compte.' });
+    const o = await person(oid);
+    if (!o || o.accountStatus !== 'ACTIVE') return res.status(403).json({ error: 'Ce compte n’est plus disponible.' });
+    if (!(await isCertified(pool, req.me.id))) return res.status(403).json({ error: 'Les vocaux et les fichiers sont réservés aux comptes certifiés.', code: 'CERT' });
+    if (!o.certified) return res.status(403).json({ error: `${o.artistName || o.name} n’a pas de compte certifié : les vocaux et fichiers ne sont possibles qu’entre comptes certifiés.`, code: 'PEER_CERT' });
+    const kind = req.body?.kind === 'voice' ? 'voice' : 'file';
+    const size = Number(req.body?.size) || 0;
+    const max = kind === 'voice' ? VOICE_MAX : FILE_MAX;
+    if (size <= 0 || size > max) return res.status(400).json({ error: kind === 'voice' ? 'Vocal trop long (4 Mo maximum).' : 'Fichier trop volumineux (20 Mo maximum).' });
+    const pending = Number((await pool.query(`SELECT COUNT(*) FROM "ChatAttachment" WHERE "uploaderId" = $1 AND "messageId" IS NULL AND "createdAt" > NOW() - INTERVAL '1 day'`, [req.me.id])).rows[0].count);
+    if (pending >= 10) return res.status(429).json({ error: 'Trop d’envois en attente. Réessaie dans un moment.' });
+    const key = `chat/${c.id}/${crypto.randomBytes(16).toString('hex')}`;
+    const row = (await pool.query('INSERT INTO "ChatAttachment" ("conversationId", "uploaderId", kind, key, size) VALUES ($1,$2,$3,$4,$5) RETURNING id', [c.id, req.me.id, kind, key, size])).rows[0];
+    res.status(201).json({ id: Number(row.id), putUrl: presign({ method: 'PUT', bucket: buckets().private, key, expires: 900 }), max });
+  });
+
+  R.get('/api/chat/attachments/:id/url', requireChatUser, async (req, res) => {
+    const a = (await pool.query('SELECT a.*, c."userLow", c."userHigh" FROM "ChatAttachment" a JOIN "ChatConversation" c ON c.id = a."conversationId" WHERE a.id = $1 AND a."messageId" IS NOT NULL', [Number(req.params.id) || 0])).rows[0];
+    if (!a || (a.userLow !== req.me.id && a.userHigh !== req.me.id)) return res.status(404).json({ error: 'Pièce jointe introuvable' });
+    res.set('Cache-Control', 'no-store');
+    res.json({ url: presign({ method: 'GET', bucket: buckets().private, key: a.key, expires: 300 }) });
+  });
+
+  // Nettoyage horaire : envois jamais terminés (24 h) et pièces jointes de plus de 30 jours.
+  const cleanup = async () => {
+    if (!storageConfigured()) return;
+    const old = (await pool.query(
+      `SELECT id, key FROM "ChatAttachment" WHERE ("messageId" IS NULL AND "createdAt" < NOW() - INTERVAL '1 day') OR "createdAt" < NOW() - INTERVAL '${ATTACH_DAYS} days' LIMIT 100`,
+    )).rows;
+    for (const a of old) {
+      if (await deleteObject(buckets().private, a.key).catch(() => false)) await pool.query('DELETE FROM "ChatAttachment" WHERE id = $1', [a.id]);
+    }
+  };
+  if (!deps.disableJobs) everyAligned(() => cleanup().catch((e) => console.error('Nettoyage pièces jointes:', e.message)));
 
   // Signalement : la personne choisit d'envoyer le texte déchiffré des messages concernés à l'équipe.
   R.post('/api/chat/report', requireChatUser, rateLimit({ name: 'chat-report', windowMs: 60 * 60 * 1000, max: 10 }), async (req, res) => {

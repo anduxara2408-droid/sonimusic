@@ -1167,7 +1167,7 @@ const adminApi = registerAdminRoutes(app, { pool, authenticateToken, sendEmail, 
 registerSpaceRoutes(app, { pool, authenticateToken, SONG_SELECT, withArtist });
 registerKycRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, supportEmail: process.env.SUPPORT_EMAIL || 'contact@sonimusic.online' });
 registerNotificationRoutes(app, { pool, authenticateToken });
-registerChatRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL });
+registerChatRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, disableJobs: process.env.DISABLE_JOBS === '1' });
 registerIdentityRoutes(app, { pool, authenticateToken, rateLimit, requireAdmin: adminApi.requireAdmin });
 registerPublishingRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL });
 registerSocialRoutes(app, { pool, authenticateToken, optionalAuth, rateLimit });

@@ -4,7 +4,9 @@ import { Check, ChevronRight, Loader, MessageCircle, MessageSquareWarning, Shiel
 import api from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import Avatar from '../components/Avatar';
-import { decryptMessage, e2eSupported, encryptMessage, ensureDeviceKey, safetyCode } from '../lib/e2e';
+import { ATT_PREFIX, decryptMessage, e2eSupported, encryptFile, encryptMessage, ensureDeviceKey, parseAttachment, safetyCode } from '../lib/e2e';
+import Attachment from '../components/chat/Attachment';
+import { MicIcon, PaperclipIcon, StopIcon } from '../components/chat/Icons';
 import { timeAgo } from '../components/notifications/NotifItem';
 import { usePlayer } from '../context/PlayerContext';
 
@@ -72,6 +74,10 @@ const Chat = ({ id, onChanged }) => {
   const [code, setCode] = useState('');
   const [report, setReport] = useState(null);
   const [live, setLive] = useState({ presence: null, otherLastReadId: null });
+  const [rec, setRec] = useState(null); // enregistrement vocal en cours : { secs }
+  const [uploading, setUploading] = useState(false);
+  const recorder = useRef(null);
+  const fileInput = useRef(null);
   const lastId = useRef(0);
   const bottom = useRef(null);
   const convRef = useRef(null);
@@ -138,6 +144,31 @@ const Chat = ({ id, onChanged }) => {
 
   useEffect(() => { bottom.current?.scrollIntoView({ block: 'end' }); }, [msgs.length]);
 
+  // Chiffre puis envoie un message (texte ou marqueur de pièce jointe). Réessaie une fois si les clés ont changé.
+  const deliver = async (t, extra = {}) => {
+    let c = conv;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const payload = await encryptMessage(me, Number(id), t, c.keys);
+        const { data } = await api.post(`/api/chat/conversations/${id}/messages`, { ...payload, ...extra });
+        const mine = { id: data.id, senderId: user.id, createdAt: data.createdAt, text: t };
+        lastId.current = Math.max(lastId.current, data.id);
+        setMsgs((cur) => [...cur, mine]);
+        onChanged();
+        loadConv().catch(() => {});
+        return;
+      } catch (err) {
+        const codeErr = err.response?.data?.code;
+        if (attempt === 0 && ['KEYS_CHANGED', 'KEYS', 'KEY'].includes(codeErr)) {
+          if (codeErr === 'KEY') setMe(await ensureDeviceKey(user.id));
+          c = await loadConv();
+          continue;
+        }
+        throw err;
+      }
+    }
+  };
+
   const send = async (e) => {
     e?.preventDefault();
     const t = text.trim();
@@ -145,32 +176,71 @@ const Chat = ({ id, onChanged }) => {
     if (t.length > 4000) { setError('Message trop long (4 000 caractères maximum)'); return; }
     setSending(true); setError('');
     try {
-      let c = conv;
-      for (let attempt = 0; attempt < 2; attempt += 1) {
-        try {
-          const payload = await encryptMessage(me, Number(id), t, c.keys);
-          const { data } = await api.post(`/api/chat/conversations/${id}/messages`, payload);
-          const mine = { id: data.id, senderId: user.id, createdAt: data.createdAt, text: t };
-          lastId.current = Math.max(lastId.current, data.id);
-          setMsgs((cur) => [...cur, mine]);
-          setText('');
-          onChanged();
-          loadConv().catch(() => {});
-          break;
-        } catch (err) {
-          const codeErr = err.response?.data?.code;
-          if (attempt === 0 && ['KEYS_CHANGED', 'KEYS', 'KEY'].includes(codeErr)) {
-            if (codeErr === 'KEY') setMe(await ensureDeviceKey(user.id));
-            c = await loadConv();
-            continue;
-          }
-          throw err;
-        }
-      }
+      await deliver(t);
+      setText('');
     } catch (err) {
       setError(err.response?.data?.error || 'Envoi impossible');
     } finally {
       setSending(false);
+    }
+  };
+
+  // Vocal ou fichier : chiffré dans le navigateur, envoyé au stockage, puis annoncé dans la conversation.
+  const sendAttachment = async ({ buffer, kind, name, mime, dur }) => {
+    setUploading(true); setError('');
+    try {
+      const enc = await encryptFile(buffer);
+      const { data: up } = await api.post(`/api/chat/conversations/${id}/attachments`, { kind, size: enc.cipher.byteLength });
+      const put = await fetch(up.putUrl, { method: 'PUT', body: new Blob([enc.cipher]) });
+      if (!put.ok) throw new Error('upload');
+      const att = { id: up.id, k: enc.key, iv: enc.iv, t: kind, n: name, m: mime, s: buffer.byteLength, d: dur };
+      await deliver(ATT_PREFIX + JSON.stringify(att), { attachmentId: up.id });
+    } catch (err) {
+      setError(err.response?.data?.error || 'Envoi impossible. Vérifie ta connexion et réessaie.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const pickFile = async (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    if (f.size > 20 * 1024 * 1024) { setError('Fichier trop volumineux (20 Mo maximum).'); return; }
+    await sendAttachment({ buffer: await f.arrayBuffer(), kind: 'file', name: f.name.slice(0, 120), mime: f.type || 'application/octet-stream' });
+  };
+
+  const startRec = async () => {
+    setError('');
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm'].find((m) => window.MediaRecorder?.isTypeSupported?.(m)) || '';
+      const mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      const chunks = [];
+      const started = Date.now();
+      let cancelled = false;
+      mr.ondataavailable = (ev) => { if (ev.data.size) chunks.push(ev.data); };
+      mr.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        clearInterval(recorder.current?.timer);
+        setRec(null);
+        if (cancelled) return;
+        const dur = (Date.now() - started) / 1000;
+        if (dur < 1) return;
+        const blob = new Blob(chunks, { type: mr.mimeType || 'audio/webm' });
+        if (blob.size > 4 * 1024 * 1024 - 64) { setError('Vocal trop long.'); return; }
+        await sendAttachment({ buffer: await blob.arrayBuffer(), kind: 'voice', name: 'vocal', mime: blob.type, dur });
+      };
+      mr.start();
+      const timer = setInterval(() => {
+        const secs = Math.floor((Date.now() - started) / 1000);
+        setRec({ secs });
+        if (secs >= 180) mr.stop();
+      }, 500);
+      recorder.current = { mr, timer, cancel: () => { cancelled = true; mr.stop(); } };
+      setRec({ secs: 0 });
+    } catch {
+      setError('Micro inaccessible. Autorise le micro dans les réglages du navigateur.');
     }
   };
 
@@ -183,7 +253,7 @@ const Chat = ({ id, onChanged }) => {
   const showCode = async () => { setMenu(false); setCode(await safetyCode(conv.keys)); };
   const sendReport = async () => {
     try {
-      const messages = msgs.filter((m) => m.text).slice(-20).map((m) => ({ at: m.createdAt, mine: m.senderId === user.id, text: m.text }));
+      const messages = msgs.filter((m) => m.text).slice(-20).map((m) => ({ at: m.createdAt, mine: m.senderId === user.id, text: parseAttachment(m.text) ? '[pièce jointe : fichier ou vocal]' : m.text }));
       const { data } = await api.post('/api/chat/report', { conversationId: Number(id), reason: report.reason, messages: report.share ? messages : [], block: report.block });
       setReport({ done: data.ref });
       loadConv().catch(() => {});
@@ -193,6 +263,7 @@ const Chat = ({ id, onChanged }) => {
   if (error && !conv) return <div className="p-8 text-center text-sm text-red-300">{error}</div>;
   if (!conv || !me) return <div className="flex h-full items-center justify-center"><Loader className="h-6 w-6 animate-spin text-amber-400" /></div>;
   const o = conv.other;
+  const canMedia = conv.status === 'ACTIVE' && conv.meCertified && o?.certified;
   const cantWrite = conv.blockedByMe || conv.blockedMe || conv.status === 'DECLINED' || !o?.active || conv.isRequest || conv.requestLeft === 0;
 
   let lastDay = '';
@@ -238,6 +309,7 @@ const Chat = ({ id, onChanged }) => {
                 <div className={`max-w-[78%] rounded-2xl px-3.5 py-2 text-sm ${mine ? 'rounded-br-md bg-amber-500 text-black' : 'rounded-bl-md bg-white/10 text-white'}`}>
                   {m.deleted ? <span className="italic opacity-60">Message supprimé</span>
                     : m.text == null ? <span className="italic opacity-70">Message illisible sur cet appareil (envoyé avant sa première connexion à la messagerie).</span>
+                    : parseAttachment(m.text) ? <Attachment att={parseAttachment(m.text)} mine={mine} />
                     : <span className="whitespace-pre-wrap break-words">{m.text}</span>}
                   <span className={`ml-2 align-bottom text-[10px] ${mine ? 'text-black/60' : 'text-gray-400'}`}>{hhmm(m.createdAt)}</span>
                 </div>
@@ -267,12 +339,34 @@ const Chat = ({ id, onChanged }) => {
         </p>
       ) : !conv.isRequest && (
         <form onSubmit={send} className="flex items-end gap-2 border-t border-white/10 p-3">
+          {canMedia && !rec && (
+            <>
+              <input ref={fileInput} type="file" className="hidden" onChange={pickFile} />
+              <button type="button" disabled={uploading} onClick={() => fileInput.current?.click()} className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-gray-400 hover:bg-white/10 hover:text-white disabled:opacity-40" aria-label="Envoyer un fichier" title="Envoyer un fichier"><PaperclipIcon /></button>
+            </>
+          )}
+          {rec ? (
+            <div className="flex h-11 flex-1 items-center gap-3 rounded-2xl border border-red-500/40 bg-red-500/10 px-4 text-sm text-white">
+              <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-red-500" /> Enregistrement… {Math.floor(rec.secs / 60)}:{String(rec.secs % 60).padStart(2, '0')}
+              <button type="button" onClick={() => recorder.current?.cancel()} className="ml-auto text-xs text-gray-300 hover:text-white">Annuler</button>
+            </div>
+          ) : (
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={1} maxLength={4000}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(min-width: 768px)').matches) { e.preventDefault(); send(); } }}
             placeholder={conv.requestLeft != null ? `Demande de message (${conv.requestLeft} restant${conv.requestLeft > 1 ? 's' : ''})` : 'Écris un message…'}
             className="max-h-32 min-h-[44px] flex-1 resize-none rounded-2xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-amber-500" />
-          <button disabled={sending || !text.trim()} className="h-11 rounded-full bg-amber-500 px-5 text-sm font-bold text-black disabled:opacity-40">{sending ? '…' : 'Envoyer'}</button>
+          )}
+          {rec ? (
+            <button type="button" onClick={() => recorder.current?.mr.stop()} className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-red-500 text-white" aria-label="Envoyer le vocal"><StopIcon /></button>
+          ) : canMedia && !text.trim() ? (
+            <button type="button" disabled={uploading} onClick={startRec} className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-amber-500 text-black disabled:opacity-40" aria-label="Enregistrer un vocal" title="Message vocal">{uploading ? <Loader className="h-5 w-5 animate-spin" /> : <MicIcon />}</button>
+          ) : (
+            <button disabled={sending || !text.trim()} className="h-11 rounded-full bg-amber-500 px-5 text-sm font-bold text-black disabled:opacity-40">{sending ? '…' : 'Envoyer'}</button>
+          )}
         </form>
+      )}
+      {!conv.isRequest && !cantWrite && !canMedia && conv.status === 'ACTIVE' && (
+        <p className="px-4 pb-2 text-center text-[11px] text-gray-500">Vocaux, fichiers et appels : réservés aux échanges entre deux comptes <Link to="/certification" className="text-sky-400 hover:underline">certifiés</Link>.</p>
       )}
 
       {code && (
