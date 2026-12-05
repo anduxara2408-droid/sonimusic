@@ -106,3 +106,21 @@ export const safetyCode = async (keys) => {
   for (let i = 0; i < 12; i += 2) groups.push(String(((h[i] << 8) | h[i + 1]) % 100000).padStart(5, '0'));
   return groups.join(' ');
 };
+
+// ---------- Pièces jointes : vocaux et fichiers (chiffrés avant l'envoi) ----------
+// Marqueur placé dans le texte chiffré du message : il contient la clé du fichier, jamais visible du serveur.
+export const ATT_PREFIX = '\u0001ATT:';
+export const parseAttachment = (text) => {
+  if (typeof text !== 'string' || !text.startsWith(ATT_PREFIX)) return null;
+  try { return JSON.parse(text.slice(ATT_PREFIX.length)); } catch { return null; }
+};
+export const encryptFile = async (buffer) => {
+  const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, buffer);
+  return { cipher, key: b64(await crypto.subtle.exportKey('raw', key)), iv: b64(iv) };
+};
+export const decryptFile = async (cipher, keyB64, ivB64) => {
+  const key = await crypto.subtle.importKey('raw', unb64(keyB64), 'AES-GCM', false, ['decrypt']);
+  return crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(ivB64) }, key, cipher);
+};
