@@ -18,6 +18,7 @@ import { registerAdminRoutes, ADMIN_SCHEMA_SQL } from './admin.js';
 import { registerSecurityRoutes, SECURITY_SCHEMA_SQL } from './security.js';
 import { registerKycRoutes, KYC_SCHEMA_SQL } from './kyc.js';
 import { registerPaymentRoutes, PAYMENTS_SCHEMA_SQL } from './payments.js';
+import { registerCallRoutes } from './calls.js';
 import { registerPasskeyRoutes, PASSKEY_SCHEMA_SQL } from './passkeys.js';
 import { registerBadgeRoutes, BADGE_SCHEMA_SQL, certSql } from './badge.js';
 import { registerNotificationRoutes, NOTIFY_SCHEMA_SQL, notify, nameOf } from './notify.js';
@@ -1176,6 +1177,7 @@ registerShareRoutes(app, { pool, rateLimit, frontendUrl: FRONTEND_URL, publicApi
 registerMonetizeRoutes(app, { pool, authenticateToken, requireAdmin: adminApi.requireAdmin, rateLimit });
 registerBrandRoutes(app, { pool, authenticateToken, requireAdmin: adminApi.requireAdmin });
 registerBeatRoutes(app, { pool, authenticateToken, optionalAuth, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, requireAdmin: adminApi.requireAdmin });
+registerCallRoutes(app, { pool, authenticateToken, rateLimit });
 registerPasskeyRoutes(app, { pool, authenticateToken, rateLimit, signToken, securityApi, accountDeps, frontendUrl: FRONTEND_URL });
 registerBadgeRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, disableJobs: process.env.DISABLE_JOBS === '1' });
 registerPaymentRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, supportEmail: process.env.SUPPORT_EMAIL || 'contact@sonimusic.online', disableJobs: process.env.DISABLE_JOBS === '1' });

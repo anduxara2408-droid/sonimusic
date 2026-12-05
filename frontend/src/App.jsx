@@ -7,6 +7,7 @@ import Layout from './components/Layout';
 import AdminLayout from './components/admin/AdminLayout';
 import Home from './pages/Home';
 import { PlayerProvider } from './context/PlayerContext';
+import { CallProvider } from './context/CallContext';
 import { LikesProvider } from './context/LikesContext';
 
 import { WelcomeGate } from './components/Welcome';
@@ -130,6 +131,7 @@ function App() {
       <NotificationProvider>
        <LikesProvider>
        <PlayerProvider>
+       <CallProvider>
         <BrowserRouter>
           <WelcomeGate />
           <ErrorBoundary>
@@ -220,6 +222,7 @@ function App() {
           </Suspense>
           </ErrorBoundary>
         </BrowserRouter>
+       </CallProvider>
        </PlayerProvider>
        </LikesProvider>
       </NotificationProvider>
