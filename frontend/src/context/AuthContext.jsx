@@ -171,6 +171,7 @@ export const AuthProvider = ({ children }) => {
       logout,
       refreshUser,
       setSessionToken,
+      openSession,
       setUser
     }}>
       {children}

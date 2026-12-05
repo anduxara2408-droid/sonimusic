@@ -238,7 +238,7 @@ export function registerSecurityRoutes(app, deps) {
 
   // Mot de passe correct : suspension expirée, 2FA, appareil nouveau.
   // Renvoie { block } ou { challenge } ou { ok, deviceId }.
-  const afterPassword = async (u, req) => {
+  const afterPassword = async (u, req, { strong = false } = {}) => {
     await pool.query('UPDATE "User" SET "failedLogins" = 0, "lockedUntil" = NULL WHERE id = $1', [u.id]);
     if (u.accountStatus === 'SUSPENDED') {
       if (u.suspendedUntil && new Date(u.suspendedUntil) <= new Date()) {
@@ -252,7 +252,7 @@ export function registerSecurityRoutes(app, deps) {
     const info = clientInfo(req);
     const dev = (await pool.query('SELECT * FROM "UserDevice" WHERE "userId" = $1 AND "deviceKey" = $2', [u.id, info.deviceKey])).rows[0];
     const trusted = dev && !dev.revokedAt && dev.trustedUntil && new Date(dev.trustedUntil) > new Date();
-    if (u.twoFactorMethod && !trusted) {
+    if (u.twoFactorMethod && !trusted && !strong) { // « strong » : connexion par clé (déjà une double preuve)
       const token = crypto.randomBytes(24).toString('hex');
       let codeHash = null;
       if (u.twoFactorMethod === 'email') {

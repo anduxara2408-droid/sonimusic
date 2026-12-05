@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Clock, Loader, LogOut, Mail, MapPin, Monitor, ShieldAlert, ShieldCheck, Smartphone, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import api from '../../lib/api';
+import { passkeysSupported, registerPasskey } from '../../lib/passkeys';
 import { useAuth } from '../../context/AuthContext';
 import PasswordInput from '../PasswordInput';
 
@@ -210,6 +212,60 @@ const Activity = ({ info }) => (
   </div>
 );
 
+// Clés de sécurité, empreinte et visage : réservé aux comptes certifiés.
+const Passkeys = () => {
+  const [d, setD] = useState(null);
+  const [msg, setMsg] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(() => { api.get('/api/passkeys').then(({ data }) => setD(data)).catch(() => setD(false)); }, []);
+  useEffect(() => { load(); }, [load]);
+  if (!d) return null;
+  const add = async () => {
+    setBusy(true); setMsg(null);
+    const label = window.prompt('Nom de cette clé (par exemple : mon téléphone)', 'Mon téléphone');
+    if (label === null) { setBusy(false); return; }
+    const r = await registerPasskey(label);
+    setMsg(r.success ? { ok: true, text: 'Clé enregistrée. Tu peux maintenant te connecter avec elle.' } : { ok: false, text: r.error });
+    setBusy(false); load();
+  };
+  const remove = async (id) => {
+    if (!window.confirm('Supprimer cette clé ?')) return;
+    await api.delete(`/api/passkeys/${id}`).catch(() => {});
+    load();
+  };
+  return (
+    <div className={`${card} space-y-4`}>
+      <div className="flex items-start gap-3">
+        <ShieldCheck className="mt-0.5 h-6 w-6 flex-shrink-0 text-sky-400" />
+        <div>
+          <h3 className="text-lg font-bold text-white">Clé de sécurité, empreinte ou visage</h3>
+          <p className="mt-1 text-sm text-gray-400">Connecte-toi en touchant ton capteur d’empreinte ou en regardant ton téléphone, sans mot de passe. Ton empreinte et ton visage restent sur ton appareil : SONIMUSIC ne les reçoit jamais.</p>
+        </div>
+      </div>
+      {!d.certified ? (
+        <p className="rounded-xl bg-sky-500/10 p-3 text-sm text-sky-100">Cette protection est réservée aux comptes certifiés. <Link to="/certification" className="font-semibold text-sky-300 underline">Découvrir la certification</Link> (7 jours gratuits).</p>
+      ) : (
+        <>
+          {d.keys.length > 0 && (
+            <ul className="divide-y divide-white/5 rounded-xl border border-white/10">
+              {d.keys.map((k) => (
+                <li key={k.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                  <div className="min-w-0"><p className="truncate text-sm font-semibold text-white">{k.label || 'Ma clé'}</p><p className="text-xs text-gray-500">Ajoutée le {when(k.createdAt)}{k.lastUsedAt ? ` · utilisée le ${when(k.lastUsedAt)}` : ''}</p></div>
+                  <button onClick={() => remove(k.id)} className="text-xs font-semibold text-red-400 hover:underline">Supprimer</button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {msg && <p className={`rounded-xl p-3 text-sm ${msg.ok ? 'bg-emerald-500/10 text-emerald-200' : 'bg-red-500/10 text-red-300'}`}>{msg.text}</p>}
+          {passkeysSupported()
+            ? <button disabled={busy || d.keys.length >= d.max} onClick={add} className="rounded-full bg-sky-500 px-5 py-2.5 text-sm font-bold text-black hover:bg-sky-400 disabled:opacity-50">{busy ? 'Patiente…' : 'Ajouter une clé'}</button>
+            : <p className="text-sm text-amber-300">Ce navigateur ne gère pas les clés de sécurité. Essaie avec Chrome ou Safari à jour.</p>}
+        </>
+      )}
+    </div>
+  );
+};
+
 const SecurityPanel = () => {
   const [info, setInfo] = useState(null);
   const load = useCallback(() => { api.get('/api/security').then(({ data }) => setInfo(data)).catch(() => setInfo(false)); }, []);
@@ -219,6 +275,7 @@ const SecurityPanel = () => {
   if (!info) return null;
   return (
     <>
+      <Passkeys />
       <TwoFactor info={info} reload={load} />
       <Devices info={info} reload={load} />
       <Activity info={info} />
