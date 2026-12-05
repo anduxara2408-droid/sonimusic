@@ -6,7 +6,8 @@ import { useAuth } from '../context/AuthContext';
 import Avatar from '../components/Avatar';
 import { ATT_PREFIX, decryptMessage, e2eSupported, encryptFile, encryptMessage, ensureDeviceKey, parseAttachment, safetyCode } from '../lib/e2e';
 import Attachment from '../components/chat/Attachment';
-import { MicIcon, PaperclipIcon, StopIcon } from '../components/chat/Icons';
+import { MicIcon, PaperclipIcon, PhoneIcon, StopIcon } from '../components/chat/Icons';
+import { useCall } from '../context/CallContext';
 import { timeAgo } from '../components/notifications/NotifItem';
 import { usePlayer } from '../context/PlayerContext';
 
@@ -74,6 +75,7 @@ const Chat = ({ id, onChanged }) => {
   const [code, setCode] = useState('');
   const [report, setReport] = useState(null);
   const [live, setLive] = useState({ presence: null, otherLastReadId: null });
+  const { start: startCall, call: activeCall } = useCall();
   const [rec, setRec] = useState(null); // enregistrement vocal en cours : { secs }
   const [uploading, setUploading] = useState(false);
   const recorder = useRef(null);
@@ -279,6 +281,9 @@ const Chat = ({ id, onChanged }) => {
             {presenceText(live.presence) ? <span className={`block text-[11px] ${live.presence?.online ? 'text-emerald-300' : 'text-gray-400'}`}>{presenceText(live.presence)}</span> : <E2EBadge />}
           </span>
         </Link>
+        {canMedia && (
+          <button onClick={() => startCall({ id: o.id, name: o.name, profilePic: o.profilePic })} disabled={Boolean(activeCall)} className="rounded-full p-2 text-gray-300 hover:bg-white/10 hover:text-white disabled:opacity-40" aria-label="Appeler" title="Appel audio"><PhoneIcon /></button>
+        )}
         <div className="relative">
           <button onClick={() => setMenu((m) => !m)} className="rounded-full px-2 py-1 text-xl leading-none text-gray-400 hover:bg-white/10 hover:text-white" aria-label="Options">⋯</button>
           {menu && (
