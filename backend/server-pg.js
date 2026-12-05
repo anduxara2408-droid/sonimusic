@@ -18,6 +18,7 @@ import { registerAdminRoutes, ADMIN_SCHEMA_SQL } from './admin.js';
 import { registerSecurityRoutes, SECURITY_SCHEMA_SQL } from './security.js';
 import { registerKycRoutes, KYC_SCHEMA_SQL } from './kyc.js';
 import { registerPaymentRoutes, PAYMENTS_SCHEMA_SQL } from './payments.js';
+import { registerBadgeRoutes, BADGE_SCHEMA_SQL, certSql } from './badge.js';
 import { registerNotificationRoutes, NOTIFY_SCHEMA_SQL, notify, nameOf } from './notify.js';
 import { registerChatRoutes, CHAT_SCHEMA_SQL } from './chat.js';
 import { registerPublishingRoutes, PUBLISHING_SCHEMA_SQL } from './publishing.js';
@@ -733,7 +734,7 @@ app.get('/api/users/:id', optionalAuth, async (req, res) => {
     const id = toPositiveInt(req.params.id);
     if (!id) return res.status(404).json({ error: 'Utilisateur non trouvé' });
     const result = await pool.query(
-      `SELECT id, email, name, role, "artistName", handle, bio, country, city, "profilePic", "createdAt", socials, website, "labelVerified", verified, founder,
+      `SELECT id, email, name, role, "artistName", handle, bio, country, city, "profilePic", "createdAt", socials, website, "labelVerified", ${certSql('"User"')} AS verified, verified AS "teamVerified", founder, "founderNote", "founderSince",
               CASE WHEN "whatsappPublic" THEN whatsapp END AS whatsapp
          FROM "User" WHERE id = $1 AND "accountStatus" = 'ACTIVE'`,
       [id]
@@ -1174,6 +1175,7 @@ registerShareRoutes(app, { pool, rateLimit, frontendUrl: FRONTEND_URL, publicApi
 registerMonetizeRoutes(app, { pool, authenticateToken, requireAdmin: adminApi.requireAdmin, rateLimit });
 registerBrandRoutes(app, { pool, authenticateToken, requireAdmin: adminApi.requireAdmin });
 registerBeatRoutes(app, { pool, authenticateToken, optionalAuth, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, requireAdmin: adminApi.requireAdmin });
+registerBadgeRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, disableJobs: process.env.DISABLE_JOBS === '1' });
 registerPaymentRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, supportEmail: process.env.SUPPORT_EMAIL || 'contact@sonimusic.online', disableJobs: process.env.DISABLE_JOBS === '1' });
 
 // ============================================================
@@ -1218,7 +1220,7 @@ app.listen(PORT, () => {
       .then(() => {
         console.log('🗄️ Base de données : ✅ connectée');
         return ensureSchema(pool)
-          .then(() => pool.query(FEATURES_SCHEMA_SQL + SUPPORT_SCHEMA_SQL + RELEASES_SCHEMA_SQL + LABEL_SCHEMA_SQL + ACCOUNTS_SCHEMA_SQL + SPACES_SCHEMA_SQL + ADMIN_SCHEMA_SQL + SECURITY_SCHEMA_SQL + KYC_SCHEMA_SQL + PAYMENTS_SCHEMA_SQL + NOTIFY_SCHEMA_SQL + CHAT_SCHEMA_SQL + IDENTITY_SCHEMA_SQL + PUBLISHING_SCHEMA_SQL + SOCIAL_SCHEMA_SQL + BEATS_SCHEMA_SQL + PROGRAM_SCHEMA_SQL + MONETIZE_SCHEMA_SQL))
+          .then(() => pool.query(FEATURES_SCHEMA_SQL + SUPPORT_SCHEMA_SQL + RELEASES_SCHEMA_SQL + LABEL_SCHEMA_SQL + ACCOUNTS_SCHEMA_SQL + SPACES_SCHEMA_SQL + ADMIN_SCHEMA_SQL + SECURITY_SCHEMA_SQL + KYC_SCHEMA_SQL + PAYMENTS_SCHEMA_SQL + BADGE_SCHEMA_SQL + NOTIFY_SCHEMA_SQL + CHAT_SCHEMA_SQL + IDENTITY_SCHEMA_SQL + PUBLISHING_SCHEMA_SQL + SOCIAL_SCHEMA_SQL + BEATS_SCHEMA_SQL + PROGRAM_SCHEMA_SQL + MONETIZE_SCHEMA_SQL))
           .then(() => backfillHandles(pool))
           .then(() => console.log('🗄️ Schéma : ✅ tables vérifiées'))
           .catch((err) => console.error('🗄️ Schéma : ❌ échec de l\'initialisation -', err.code || err.message));

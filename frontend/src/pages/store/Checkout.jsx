@@ -89,8 +89,17 @@ const Checkout = () => {
         <div className="mt-6 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5 text-center">
           <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-400" />
           <p className="mt-2 text-lg font-bold text-white">Paiement confirmé</p>
-          <p className="text-sm text-gray-300">Ton reçu a été envoyé par e-mail. Le projet est disponible en écoute complète et en téléchargement.</p>
-          <Link to="/achats" className="mt-4 inline-block rounded-full bg-emerald-500 px-6 py-3 text-sm font-bold text-black">Ouvrir Mes achats</Link>
+          {o.kind === 'BADGE' ? (
+            <>
+              <p className="text-sm text-gray-300">Ton reçu a été envoyé par e-mail. Ton badge et les fonctions certifiées s’ouvrent dans environ 30 minutes.</p>
+              <Link to="/certification" className="mt-4 inline-block rounded-full bg-sky-500 px-6 py-3 text-sm font-bold text-black">Voir ma certification</Link>
+            </>
+          ) : (
+            <>
+              <p className="text-sm text-gray-300">Ton reçu a été envoyé par e-mail. Le projet est disponible en écoute complète et en téléchargement.</p>
+              <Link to="/achats" className="mt-4 inline-block rounded-full bg-emerald-500 px-6 py-3 text-sm font-bold text-black">Ouvrir Mes achats</Link>
+            </>
+          )}
         </div>
       )}
       {o.status === 'SUBMITTED' && (

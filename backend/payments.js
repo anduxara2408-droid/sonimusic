@@ -9,6 +9,7 @@ import { presign, storageConfigured } from './s3.js';
 import { grantBeatLicense, beatOrderInfo } from './beats.js';
 import { layout, para, box, list, hello, fmtDate, escapeHtmlEmail as esc } from './emails.js';
 import { everyAligned } from './jobs.js';
+import { grantBadgeFromOrder, ACTIVATION_DELAY_MIN } from './badge.js';
 
 export const PAYMENTS_SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS "Order" (
@@ -168,7 +169,7 @@ export function registerPaymentRoutes(app, deps) {
 
   const publicOrder = (o, ms, r) => ({
     ref: o.ref, status: o.status, title: o.title, amount: o.amount, method: o.method, payCurrency: o.payCurrency, payAmount: o.payAmount,
-    payerPhone: o.payerPhone, txRef: o.txRef, releaseId: o.releaseId, beatId: o.beatId, createdAt: o.createdAt, expiresAt: o.expiresAt,
+    payerPhone: o.payerPhone, txRef: o.txRef, releaseId: o.releaseId, beatId: o.beatId, kind: o.kind || null, createdAt: o.createdAt, expiresAt: o.expiresAt,
     submittedAt: o.submittedAt, paidAt: o.paidAt, rejectReason: o.rejectReason,
     methods: ms ? ms.filter((m) => m.enabled).map((m) => ({ id: m.id, name: m.name, number: m.number, holder: m.holder, currency: m.currency, country: m.country, payAmount: payAmountFor(m, o.amount, r) })) : undefined,
   });
@@ -360,11 +361,14 @@ export function registerPaymentRoutes(app, deps) {
       o = (await client.query(`SELECT * FROM "Order" WHERE id = $1 FOR UPDATE`, [orderId])).rows[0];
       if (!o || o.status !== 'SUBMITTED') { await client.query('ROLLBACK'); return null; }
       const pct = await artistPercent();
-      const artistShare = Math.floor((o.amount * pct) / 100);
+      const isBadge = o.kind === 'BADGE';
+      const artistShare = isBadge ? 0 : Math.floor((o.amount * pct) / 100);
       await client.query(
         `UPDATE "Order" SET status = 'PAID', "paidAt" = NOW(), "decidedBy" = $1, "smsId" = $2, "artistShare" = $3, "platformShare" = $4 WHERE id = $5`,
         [by, smsId, artistShare, o.amount - artistShare, o.id],
       );
+      let badge = null;
+      if (isBadge) badge = await grantBadgeFromOrder(client, o);
       if (o.beatLicenseId) await grantBeatLicense(client, { ...o, status: 'PAID' });
       if (o.buyerId && o.releaseId) {
         await client.query(`INSERT INTO "Entitlement" ("userId", "releaseId", "orderId") VALUES ($1,$2,$3) ON CONFLICT ("userId", "releaseId") DO NOTHING`, [o.buyerId, o.releaseId, o.id]);
@@ -376,7 +380,7 @@ export function registerPaymentRoutes(app, deps) {
         );
       }
       await client.query('COMMIT');
-      o = { ...o, artistShare, status: 'PAID' };
+      o = { ...o, artistShare, status: 'PAID', badge };
     } catch (e) {
       await client.query('ROLLBACK').catch(() => {});
       throw e;
@@ -384,7 +388,21 @@ export function registerPaymentRoutes(app, deps) {
       client.release();
     }
     const buyer = o.buyerId && (await getUser(o.buyerId));
-    if (buyer) {
+    if (buyer && o.kind === 'BADGE') {
+      const b = o.badge;
+      notify(buyer.id, 'Certification payée', b.extended ? 'Un mois de plus a été ajouté à ta certification.' : `Ton badge et toutes les fonctions s’activent dans ${ACTIVATION_DELAY_MIN} minutes.`, '/certification');
+      mail(buyer.email, `Paiement confirmé : certification SONIMUSIC (${o.ref})`, {
+        badge: 'Certification', title: 'Paiement confirmé, merci !', accent: 'blue',
+        bodyHtml: hello(buyer.artistName || buyer.name)
+          + para('Ton paiement est bien reçu. Voici ce qui se passe maintenant :')
+          + box(b.extended
+            ? `Un mois a été ajouté à la suite de ta certification actuelle. Elle est maintenant valable jusqu’au <b>${fmtDate(b.endsAt)}</b>. Rien ne s’interrompt.`
+            : `Dans les <b>${ACTIVATION_DELAY_MIN} prochaines minutes</b> (vers ${fmtDate(b.activateAt)}), ton badge bleu apparaît sur ton profil et toutes les fonctions certifiées s’ouvrent : clé de sécurité, connexion par empreinte ou visage, messages vocaux, fichiers et appels entre comptes certifiés.<br>Ta certification est valable jusqu’au <b>${fmtDate(b.endsAt)}</b>.`, 'blue')
+          + list([`Référence : <b>${o.ref}</b>`, `Montant : ${o.amount.toLocaleString('fr-FR')} MRU`, `Payé : ${Number(o.payAmount || o.amount).toLocaleString('fr-FR')} ${o.payCurrency || 'MRU'} par ${METHOD_CATALOG[o.method]?.name || o.method}`, `Transaction : ${esc(o.txRef || '')}`])
+          + para('Nous t’enverrons un rappel avant la fin pour que tu puisses renouveler à temps. Besoin d’aide ? Réponds simplement à ce message.'),
+        cta: { label: 'Voir ma certification', url: `${frontendUrl}/certification` },
+      });
+    } else if (buyer) {
       notify(buyer.id, 'Achat confirmé', `« ${o.title} » est disponible dans Mes achats.`, '/achats');
       mail(buyer.email, `Reçu SONIMUSIC : ${o.title} (${o.ref})`, {
         badge: 'Reçu', title: 'Merci pour ton achat', accent: 'green',

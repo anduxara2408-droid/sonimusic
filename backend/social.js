@@ -3,6 +3,7 @@
 // La table "Follow" garde sa colonne historique "artistId" : elle désigne le compte suivi, quel que soit son rôle.
 import { notify, nameOf } from './notify.js';
 import { featureOff, FEATURE_OFF_MSG } from './program.js';
+import { certSql } from './badge.js';
 
 export const SOCIAL_SCHEMA_SQL = `
 ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "hideFollowing" BOOLEAN NOT NULL DEFAULT false;
@@ -20,7 +21,7 @@ export const profilePath = (role, id) => (role === 'ARTIST' ? `/artist/${id}` : 
 const esc = (q) => `%${q.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
 
 // Colonnes d'une ligne de liste, avec la relation au visiteur ($1 = visiteur ou 0).
-const PERSON = `u.id, COALESCE(u."artistName", u.name) AS name, u.handle, u.role, u."profilePic", u."labelVerified", u.verified, u.founder, u.country, u.city,
+const PERSON = `u.id, COALESCE(u."artistName", u.name) AS name, u.handle, u.role, u."profilePic", u."labelVerified", ${certSql('u')} AS verified, u.founder, u.country, u.city,
   (SELECT COUNT(*)::int FROM "Follow" x WHERE x."artistId" = u.id) AS followers,
   EXISTS (SELECT 1 FROM "Follow" x WHERE x."followerId" = $1 AND x."artistId" = u.id) AS "isFollowing",
   EXISTS (SELECT 1 FROM "Follow" x WHERE x."followerId" = u.id AND x."artistId" = $1) AS "followsYou"`;

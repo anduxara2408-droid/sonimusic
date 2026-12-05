@@ -141,7 +141,14 @@ const UserPanel = ({ u, onClose, onDone }) => {
             )}
 
             {['ARTIST', 'LABEL', 'BEATMAKER'].includes(u.role) && (
-              <button disabled={busy} onClick={() => run(() => api.patch(`/api/admin/users/${u.id}`, { action: u.founder ? 'unfounder' : 'founder' }), u.founder ? 'Badge fondateur retiré.' : 'Badge fondateur attribué.')}
+              <button disabled={busy} onClick={() => {
+                  let note = '';
+                  if (!u.founder) {
+                    note = window.prompt('Pourquoi ce badge ? Cette phrase sera lue par tout le monde (facultatif).', 'A rejoint SONIMUSIC dès le début et a cru au projet.');
+                    if (note === null) return;
+                  }
+                  run(() => api.patch(`/api/admin/users/${u.id}`, { action: u.founder ? 'unfounder' : 'founder', note }), u.founder ? 'Badge fondateur retiré.' : 'Badge fondateur attribué.');
+                }}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-amber-400/10 px-3 py-2 text-sm text-amber-300 hover:bg-amber-400/20"><Crown className="h-4 w-4" /> {u.founder ? 'Retirer le badge fondateur' : 'Donner le badge fondateur'}</button>
             )}
 
@@ -257,7 +264,7 @@ const AdminUsers = () => {
                         </div>
                       </div>
                     </td>
-                    <td className="p-3"><Badge tone={ROLE[u.role]?.[1]}>{ROLE[u.role]?.[0] || u.role}</Badge>{u.role === 'LABEL' && u.labelVerified && <BadgeCheck className="ml-1 inline h-4 w-4 text-sky-400" />}{u.verified && <BadgeCheck className="ml-1 inline h-4 w-4 text-sky-400" aria-label="Certifié" />}{u.founder && <Crown className="ml-1 inline h-4 w-4 text-amber-300" aria-label="Fondateur" />}</td>
+                    <td className="p-3"><Badge tone={ROLE[u.role]?.[1]}>{ROLE[u.role]?.[0] || u.role}</Badge>{u.role === 'LABEL' && u.labelVerified && <BadgeCheck className="ml-1 inline h-4 w-4 text-sky-400" />}{u.certified && <BadgeCheck className="ml-1 inline h-4 w-4 text-sky-400" aria-label="Certifié" />}{u.founder && <Crown className="ml-1 inline h-4 w-4 text-amber-300" aria-label="Fondateur" />}</td>
                     <td className="p-3"><Badge tone={STATUS[u.accountStatus]?.[1]}>{STATUS[u.accountStatus]?.[0] || u.accountStatus}</Badge>{u.accountStatus === 'SUSPENDED' && u.suspendedUntil && <p className="mt-1 text-[11px] text-gray-500">jusqu’au {fmtDate(u.suspendedUntil)}</p>}</td>
                     <td className="p-3">{u.songs}</td>
                     <td className="p-3 text-xs">{fmtDate(u.createdAt)}</td>
