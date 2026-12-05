@@ -4,12 +4,13 @@ import { ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import api from '../lib/api';
 import PasswordInput from '../components/PasswordInput';
+import { loginWithPasskey, passkeysSupported } from '../lib/passkeys';
 import { Alert, AuthShell, Field, inputClass, SubmitButton } from '../components/AuthShell';
 
 const homeOf = (role) => ({ ARTIST: '/artist-dashboard', LABEL: '/label-dashboard', ADMIN: '/admin' }[role] || '/dashboard');
 
 const Login = () => {
-  const { login, verifyTwoFactor } = useAuth();
+  const { login, verifyTwoFactor, openSession } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [params] = useSearchParams();
@@ -44,6 +45,14 @@ const Login = () => {
     if (result.success) done(result);
     else if (result.expired) { setChallenge(null); setPassword(''); setError(result.error); }
     else setError(result.error);
+  };
+
+  const withPasskey = async () => {
+    setError(''); setInfo(''); setLoading(true);
+    const r = await loginWithPasskey(email.trim());
+    setLoading(false);
+    if (r.success) done(openSession(r.data));
+    else setError(r.error);
   };
 
   const resend = async () => {
@@ -101,6 +110,14 @@ const Login = () => {
         </div>
         <SubmitButton loading={loading}>Se connecter</SubmitButton>
       </form>
+      {passkeysSupported() && (
+        <div className="mt-4 border-t border-white/10 pt-4 text-center">
+          <button type="button" onClick={withPasskey} disabled={loading} className="w-full rounded-full border border-sky-500/40 px-5 py-2.5 text-sm font-semibold text-sky-300 hover:bg-sky-500/10 disabled:opacity-60">
+            Se connecter avec empreinte, visage ou clé
+          </button>
+          <p className="mt-2 text-xs text-gray-500">Réservé aux comptes certifiés qui ont enregistré une clé dans leurs paramètres.</p>
+        </div>
+      )}
     </AuthShell>
   );
 };
