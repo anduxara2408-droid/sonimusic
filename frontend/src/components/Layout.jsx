@@ -2,7 +2,7 @@ import React, { Suspense, useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Home, Rss, Search, Library, Radio, Trophy, Users, Disc3, Heart, ListMusic, Upload,
-  LayoutDashboard, Shield, LogOut, LogIn, UserPlus, Menu, X, Headset, User, Building2, CreditCard, Settings, Sparkles, Album, TrendingUp, MessageCircle, Music,
+  LayoutDashboard, Shield, LogOut, LogIn, UserPlus, Menu, X, Headset, User, Building2, CreditCard, Settings, Sparkles, Album, TrendingUp, MessageCircle, Music, BadgeCheck,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import PlayerBar from './PlayerBar';
@@ -89,18 +89,21 @@ const SiteLayout = ({ children }) => {
     { to: '/artist-dashboard', icon: LayoutDashboard, label: 'Studio artiste' },
     { to: '/studio/publish', icon: Upload, label: 'Publier une sortie' },
     { to: '/revenus', icon: TrendingUp, label: 'Ventes et revenus' },
+    { to: '/certification', icon: BadgeCheck, label: 'Certification' },
     { to: '/settings', icon: Settings, label: 'Profil et paramètres' },
   ];
   const label = [
     { to: '/label-dashboard', icon: Building2, label: 'Espace label' },
     { to: '/studio/publish', icon: Upload, label: 'Publier une sortie' },
     { to: '/revenus', icon: TrendingUp, label: 'Ventes et revenus' },
+    { to: '/certification', icon: BadgeCheck, label: 'Certification' },
     { to: '/settings', icon: Settings, label: 'Profil et paramètres' },
   ];
   const beatmaker = [
     { to: '/beatmaker', icon: LayoutDashboard, label: 'Espace beatmaker' },
     { to: '/beatmaker/new', icon: Upload, label: 'Ajouter un beat' },
     { to: '/revenus', icon: TrendingUp, label: 'Ventes et revenus' },
+    { to: '/certification', icon: BadgeCheck, label: 'Certification' },
     { to: '/settings', icon: Settings, label: 'Profil et paramètres' },
   ];
   const admin = [

@@ -3,7 +3,7 @@ import ShareLink from '../components/ShareLink';
 import AdSlot from '../components/ads/AdSlot';
 import { Link, useParams } from 'react-router-dom';
 import { MapPin, Play } from 'lucide-react';
-import VerifiedBadge, { FounderPill } from '../components/VerifiedBadge';
+import { CertifiedInfo, FounderInfo } from '../components/BadgeInfo';
 import api, { formatCount } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { usePlayer } from '../context/PlayerContext';
@@ -47,10 +47,10 @@ const ArtistProfile = () => {
           <div className="min-w-0 flex-1">
             <p className="flex flex-wrap items-center justify-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-400 sm:justify-start">
               {artist.role === 'LABEL' ? 'Label' : 'Artiste'}
-              {artist.founder && <FounderPill />}
+              {artist.founder && <FounderInfo name={name} note={artist.founderNote} since={artist.founderSince} />}
             </p>
             <h1 className="mt-1 flex items-center justify-center gap-2 break-words text-3xl font-black text-white sm:justify-start sm:text-5xl">
-              <span className="min-w-0 break-words">{name}</span>{(artist.verified || artist.labelVerified) && <VerifiedBadge className="h-6 w-6 sm:h-9 sm:w-9" />}
+              <span className="min-w-0 break-words">{name}</span>{(artist.verified || artist.labelVerified) && <CertifiedInfo name={name} teamVerified={artist.teamVerified || artist.labelVerified} className="h-6 w-6 sm:h-9 sm:w-9" />}
             </h1>
             <div className="mt-2 flex justify-center sm:justify-start"><ShareLink kind="account" id={id} title={name} /></div>
             {artist.handle && <p className="mt-1 text-sm font-medium text-gray-400">@{artist.handle}</p>}

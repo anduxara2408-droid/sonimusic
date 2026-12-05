@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import ShareLink from '../components/ShareLink';
-import VerifiedBadge, { FounderPill } from '../components/VerifiedBadge';
+import { CertifiedInfo, FounderInfo } from '../components/BadgeInfo';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { ListMusic, MapPin, Settings } from 'lucide-react';
 import api, { mediaUrl } from '../lib/api';
@@ -43,9 +43,9 @@ const UserProfile = () => {
           <Avatar src={p.profilePic} name={name} size={120} className="ring-4 ring-black/40" />
           <div className="min-w-0 flex-1">
             <span className={`inline-block rounded px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${ROLE_BADGE[p.role] || ROLE_BADGE.LISTENER}`}>{ROLE_LABEL[p.role] || 'Membre'}</span>
-            {p.founder && <FounderPill className="ml-2" />}
+            {p.founder && <span className="ml-2 inline-block"><FounderInfo name={name} note={p.founderNote} since={p.founderSince} /></span>}
             <h1 className="mt-1 flex items-center justify-center gap-2 break-words text-3xl font-black text-white sm:justify-start sm:text-4xl">
-              {name}{(p.verified || p.labelVerified) && <VerifiedBadge className="h-7 w-7" />}
+              {name}{(p.verified || p.labelVerified) && <CertifiedInfo name={name} teamVerified={p.teamVerified || p.labelVerified} className="h-7 w-7" />}
             </h1>
             <div className="mt-2 flex justify-center sm:justify-start"><ShareLink kind="account" id={id} title={name} /></div>
             {p.handle && <p className="text-sm text-gray-400">@{p.handle}</p>}

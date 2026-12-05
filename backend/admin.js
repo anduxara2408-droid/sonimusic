@@ -101,7 +101,7 @@ export function registerAdminRoutes(app, deps) {
     const total = (await pool.query(`SELECT COUNT(*)::int AS n FROM "User" WHERE ${w}`, vals)).rows[0].n;
     vals.push((page - 1) * 30);
     const { rows } = await pool.query(
-      `SELECT u.id, u.email, u.name, u."artistName", u.handle, u."signupLocation", u."lastLocation", u.role, u."accountStatus", u."emailVerified", u."labelVerified", u.founder, u.verified, u.country, u."profilePic",
+      `SELECT u.id, u.email, u.name, u."artistName", u.handle, u."signupLocation", u."lastLocation", u.role, u."accountStatus", u."emailVerified", u."labelVerified", u.founder, u.verified, (u.verified OR EXISTS (SELECT 1 FROM "BadgeSub" bs WHERE bs."userId" = u.id AND bs."activateAt" <= NOW() AND bs."endsAt" > NOW())) AS certified, (SELECT bs."endsAt" FROM "BadgeSub" bs WHERE bs."userId" = u.id) AS "badgeEndsAt", u."founderNote", u.country, u."profilePic",
               u."createdAt", u."lastLoginAt", u."deleteAt", u."suspendedUntil", u."closeReason",
               (SELECT COUNT(*)::int FROM "Song" s WHERE s."artistId" = u.id AND s.status = 'ACCEPTED') AS songs,
               (SELECT COUNT(*)::int FROM "Strike" k WHERE k."userId" = u.id AND k."expiresAt" > NOW()) AS strikes
@@ -156,7 +156,8 @@ export function registerAdminRoutes(app, deps) {
     }
     if (action === 'founder' || action === 'unfounder') {
       if (!['ARTIST', 'LABEL', 'BEATMAKER'].includes(target.role)) return res.status(400).json({ error: 'Le badge fondateur est réservé aux artistes, labels et beatmakers.' });
-      await pool.query('UPDATE "User" SET founder = $1 WHERE id = $2', [action === 'founder', id]);
+      const note = String(req.body?.note || '').trim().slice(0, 400) || null;
+      await pool.query('UPDATE "User" SET founder = $1, "founderNote" = $2, "founderSince" = CASE WHEN $1 THEN COALESCE("founderSince", NOW()) ELSE NULL END WHERE id = $3', [action === 'founder', action === 'founder' ? note : null, id]);
       audit(req, `user.${action}`, 'User', id);
     }
     if (action === 'verify-email') {

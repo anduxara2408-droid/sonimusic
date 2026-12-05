@@ -65,6 +65,7 @@ const Support = lazy(() => import('./pages/Support'));
 const SecurityAlert = lazy(() => import('./pages/SecurityAlert'));
 const Settings = lazy(() => import('./pages/Settings'));
 const Checkout = lazy(() => import('./pages/store/Checkout'));
+const Certification = lazy(() => import('./pages/Certification'));
 const Purchases = lazy(() => import('./pages/store/Purchases'));
 const Earnings = lazy(() => import('./pages/studio/Earnings'));
 const AdminPayments = lazy(() => import('./pages/admin/AdminPayments'));
@@ -177,6 +178,7 @@ function App() {
             <Route path="/label-dashboard" element={<RoleRoute roles={['LABEL']}><Layout><LabelDashboard /></Layout></RoleRoute>} />
             
             <Route path="/dashboard" element={<RoleRoute roles={['LISTENER']}><Layout><Dashboard /></Layout></RoleRoute>} />
+            <Route path="/certification" element={<PrivateRoute><Layout><Certification /></Layout></PrivateRoute>} />
             <Route path="/paiement/:ref" element={<PrivateRoute><Layout><Checkout /></Layout></PrivateRoute>} />
             <Route path="/messages" element={<PrivateRoute><Layout><Messages /></Layout></PrivateRoute>} />
             <Route path="/messages/:id" element={<PrivateRoute><Layout><Messages /></Layout></PrivateRoute>} />

@@ -1,4 +1,5 @@
 import { profilePath } from './social.js';
+import { certSql } from './badge.js';
 import { notify, nameOf } from './notify.js';
 // Fonctionnalités communautaires et statistiques : écoutes, j'aime, abonnements,
 // partages, recherche, classements et artiste du jour / de la semaine / du mois.
@@ -190,7 +191,7 @@ export function registerFeatureRoutes(app, deps) {
       const artistId = toId(req.params.id);
       if (!artistId) return res.status(404).json({ error: 'Artiste non trouvé' });
       const a = await pool.query(
-        `SELECT id, name, "artistName", handle, bio, country, city, "profilePic", role, "createdAt", socials, website, "pinnedSongIds", verified, "labelVerified", founder,
+        `SELECT id, name, "artistName", handle, bio, country, city, "profilePic", role, "createdAt", socials, website, "pinnedSongIds", ${certSql('"User"')} AS verified, verified AS "teamVerified", "labelVerified", founder, "founderNote", "founderSince",
                 CASE WHEN "whatsappPublic" THEN whatsapp END AS whatsapp
          FROM "User" WHERE id = $1 AND role IN ('ARTIST', 'LABEL') AND "accountStatus" = 'ACTIVE'`,
         [artistId]
