@@ -124,11 +124,12 @@ export default function Hero({ slides, heroImages }) {
       ))}
 
       {/* Points + barre de progression */}
-      <div className="absolute inset-x-0 bottom-3 z-20 flex items-center justify-center gap-1.5 md:justify-start md:pl-10">
+      <div className="absolute inset-x-0 bottom-0 z-20 flex items-center justify-center md:justify-start md:pl-10">
         {items.map((it, k) => (
-          <button key={it.key} type="button" onClick={() => setI(k)} aria-label={it.type === 'partner' ? it.p.name : `Diapositive ${k + 1}`}
-            className={`relative h-1.5 overflow-hidden rounded-full transition-all ${k === i ? 'w-10 bg-white/30' : `w-3 ${it.type === 'partner' ? 'bg-amber-300/60' : 'bg-white/40'}`}`}>
-            {k === i && <span key={`${i}-${paused}`} className="partner-progress absolute inset-0 bg-white" style={{ animationDuration: `${DURATION}ms` }} />}
+          <button key={it.key} type="button" onClick={() => setI(k)} aria-label={it.type === 'partner' ? it.p.name : `Diapositive ${k + 1}`} className="flex items-center px-1.5 py-3.5">
+            <span className={`relative block h-1.5 overflow-hidden rounded-full transition-all ${k === i ? 'w-10 bg-white/30' : `w-3 ${it.type === 'partner' ? 'bg-amber-300/60' : 'bg-white/40'}`}`}>
+              {k === i && <span key={`${i}-${paused}`} className="partner-progress absolute inset-0 bg-white" style={{ animationDuration: `${DURATION}ms` }} />}
+            </span>
           </button>
         ))}
         {items[i]?.type === 'partner' && <span className="ml-2 hidden items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-amber-300 sm:inline-flex"><Sparkles className="h-3 w-3" /> Ils nous font confiance</span>}
