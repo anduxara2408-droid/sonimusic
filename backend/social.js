@@ -8,6 +8,8 @@ import { certSql } from './badge.js';
 export const SOCIAL_SCHEMA_SQL = `
 ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "hideFollowing" BOOLEAN NOT NULL DEFAULT false;
 CREATE INDEX IF NOT EXISTS "Follow_follower_idx" ON "Follow" ("followerId", "createdAt");
+-- Le compte administration ne suit personne et n'est suivi par personne : on nettoie les anciens abonnements.
+DELETE FROM "Follow" WHERE "followerId" IN (SELECT id FROM "User" WHERE role = 'ADMIN') OR "artistId" IN (SELECT id FROM "User" WHERE role = 'ADMIN');
 `;
 
 const ROLES = ['ARTIST', 'LABEL', 'BEATMAKER', 'LISTENER'];

@@ -15,6 +15,7 @@ import { presign, storageConfigured, buckets, headObject, deleteObject } from '.
 
 export const CHAT_SCHEMA_SQL = `
 ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "showPresence" BOOLEAN NOT NULL DEFAULT true;
+ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "showReadReceipts" BOOLEAN NOT NULL DEFAULT true;
 ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "lastActiveAt" TIMESTAMPTZ;
 CREATE TABLE IF NOT EXISTS "ChatKey" (
   id            SERIAL PRIMARY KEY,
@@ -44,6 +45,7 @@ CREATE TABLE IF NOT EXISTS "ChatState" (
   "clearedId"      BIGINT NOT NULL DEFAULT 0,
   PRIMARY KEY ("conversationId", "userId")
 );
+ALTER TABLE "ChatState" ADD COLUMN IF NOT EXISTS "lastDeliveredId" BIGINT NOT NULL DEFAULT 0;
 CREATE TABLE IF NOT EXISTS "ChatMessage" (
   id               BIGSERIAL PRIMARY KEY,
   "conversationId" INTEGER NOT NULL REFERENCES "ChatConversation"(id) ON DELETE CASCADE,
@@ -108,7 +110,7 @@ export function registerChatRoutes(app, deps) {
   const sendLimiter = rateLimit({ name: 'chat-send', windowMs: 60 * 1000, max: 40 });
   const startLimiter = rateLimit({ name: 'chat-start', windowMs: 60 * 60 * 1000, max: 20 });
 
-  const me = async (req) => (await pool.query('SELECT id, role, "accountStatus", "showPresence", "lastActiveAt", "disabledFeatures" FROM "User" WHERE id = $1', [req.user.id])).rows[0];
+  const me = async (req) => (await pool.query('SELECT id, role, "accountStatus", "showPresence", "showReadReceipts", "lastActiveAt", "disabledFeatures" FROM "User" WHERE id = $1', [req.user.id])).rows[0];
   const requireChatUser = async (req, res, next) => {
     const u = await me(req);
     if (!u || u.accountStatus !== 'ACTIVE') return res.status(403).json({ error: 'Compte indisponible' });
@@ -230,6 +232,13 @@ export function registerChatRoutes(app, deps) {
           AND m.id > GREATEST(COALESCE(s."lastReadId", 0), COALESCE(s."clearedId", 0))
           AND NOT EXISTS (SELECT 1 FROM "ChatBlock" b WHERE b."userId" = $1 AND b."blockedId" = m."senderId")`, [req.me.id],
     )).rows[0].n;
+    // Tant que l'application est ouverte, les messages reçus sont « délivrés » (✓✓). Aucune écriture si rien n'a changé.
+    pool.query(
+      `INSERT INTO "ChatState" ("conversationId", "userId", "lastDeliveredId")
+         SELECT c.id, $1::int, MAX(m.id) FROM "ChatConversation" c JOIN "ChatMessage" m ON m."conversationId" = c.id
+          WHERE $1 IN (c."userLow", c."userHigh") AND c.status <> 'DECLINED' AND m."senderId" <> $1 GROUP BY c.id
+       ON CONFLICT ("conversationId", "userId") DO UPDATE SET "lastDeliveredId" = EXCLUDED."lastDeliveredId" WHERE "ChatState"."lastDeliveredId" < EXCLUDED."lastDeliveredId"`, [req.me.id],
+    ).catch(() => {});
     res.set('Cache-Control', 'no-store');
     res.json({ count: n });
   });
@@ -245,7 +254,7 @@ export function registerChatRoutes(app, deps) {
     res.json({
       id: c.id, status: statusFor(c, req.me.id), createdBy: c.createdBy, other: publicPerson(op), meCertified: await isCertified(pool, req.me.id),
       presence: blocks.length ? null : presenceOf(req.me, op),
-      otherLastReadId: await otherRead(c, oid),
+      ...(await (async () => { const o = await otherRead(c, oid, req.me); return { otherLastReadId: o.read, otherDeliveredId: o.delivered }; })()),
       isRequest: c.status === 'REQUEST' && c.createdBy !== req.me.id,
       requestLeft: statusFor(c, req.me.id) === 'REQUEST' && c.createdBy === req.me.id ? Math.max(0, REQUEST_LIMIT - sent) : null,
       blockedByMe: blocks.some((b) => b.userId === req.me.id), blockedMe: blocks.some((b) => b.userId === oid),
@@ -255,9 +264,15 @@ export function registerChatRoutes(app, deps) {
 
   // « Vu » : seulement quand la conversation est acceptée. Tant qu'une demande n'est pas
   // acceptée, l'expéditeur ne sait pas si son message a été lu.
-  const otherRead = async (c, oid) => {
-    if (c.status !== 'ACTIVE') return null;
-    return Number((await pool.query('SELECT "lastReadId" FROM "ChatState" WHERE "conversationId" = $1 AND "userId" = $2', [c.id, oid])).rows[0]?.lastReadId || 0);
+  // Coches : ✓ envoyé, ✓✓ reçu (l'autre a l'application ouverte), ✓✓ bleus lu. Les coches « lu » ne s'affichent que si les DEUX personnes les ont activées (comme WhatsApp).
+  const otherRead = async (c, oid, viewer) => {
+    if (c.status !== 'ACTIVE') return { read: null, delivered: null };
+    const r = (await pool.query(
+      `SELECT s."lastReadId", s."lastDeliveredId", u."showReadReceipts" FROM "User" u LEFT JOIN "ChatState" s ON s."conversationId" = $1 AND s."userId" = u.id WHERE u.id = $2`, [c.id, oid],
+    )).rows[0] || {};
+    const readId = Number(r.lastReadId || 0);
+    const receipts = viewer?.showReadReceipts !== false && r.showReadReceipts !== false;
+    return { read: receipts ? readId : null, delivered: Math.max(Number(r.lastDeliveredId || 0), readId) };
   };
 
   // État léger, interrogé souvent pendant qu'une conversation est ouverte.
@@ -268,16 +283,17 @@ export function registerChatRoutes(app, deps) {
     const blocks = await blocked(req.me.id, oid);
     const op = await person(oid);
     res.set('Cache-Control', 'no-store');
-    res.json({ status: statusFor(c, req.me.id), presence: blocks.length ? null : presenceOf(req.me, op), otherLastReadId: await otherRead(c, oid) });
+    res.json({ status: statusFor(c, req.me.id), presence: blocks.length ? null : presenceOf(req.me, op), ...(await (async () => { const o = await otherRead(c, oid, req.me); return { otherLastReadId: o.read, otherDeliveredId: o.delivered }; })()) });
   });
 
   R.get('/api/chat/settings', requireChatUser, async (req, res) => {
-    res.json({ showPresence: req.me.showPresence });
+    res.json({ showPresence: req.me.showPresence, showReadReceipts: req.me.showReadReceipts });
   });
   R.post('/api/chat/settings', requireChatUser, async (req, res) => {
-    const showPresence = req.body?.showPresence !== false;
-    await pool.query('UPDATE "User" SET "showPresence" = $1 WHERE id = $2', [showPresence, req.me.id]);
-    res.json({ showPresence });
+    const showPresence = req.body?.showPresence === undefined ? req.me.showPresence : req.body.showPresence !== false;
+    const showReadReceipts = req.body?.showReadReceipts === undefined ? req.me.showReadReceipts : req.body.showReadReceipts !== false;
+    await pool.query('UPDATE "User" SET "showPresence" = $1, "showReadReceipts" = $2 WHERE id = $3', [showPresence, showReadReceipts, req.me.id]);
+    res.json({ showPresence, showReadReceipts });
   });
 
   // Demande de message : notification + e-mail au destinataire (une seule fois par conversation).
