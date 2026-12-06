@@ -18,10 +18,10 @@ const LabelVerifications = () => {
 
   const decide = async (v, approve) => {
     setMsg('');
-    if (approve && !window.confirm(`Valider le label « ${v.labelName} » ? Les documents seront effacés.`)) return;
+    if (approve && !window.confirm(`Valider « ${v.labelName} » ? Les documents seront effacés.`)) return;
     try {
       await api.post(`/api/admin/label-verifications/${v.id}/decide`, { approve, reason: reason[v.id] || '' });
-      setMsg(approve ? 'Label vérifié. Documents effacés.' : 'Demande refusée. Le label a été prévenu.');
+      setMsg(approve ? 'Identité validée. Documents effacés.' : 'Demande refusée. La personne a été prévenue.');
       load();
     } catch (e) {
       setMsg(e.response?.data?.error || 'Action impossible');
@@ -43,7 +43,7 @@ const LabelVerifications = () => {
             <div key={v.id} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <p className="font-bold text-white">{v.labelName}</p>
+                  <p className="font-bold text-white">{v.labelName} <span className="ml-1 rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-gray-300">{v.role || 'LABEL'}</span></p>
                   <p className="text-xs text-gray-400">{v.email} · {v.country || 'pays non indiqué'} · compte créé le {fmtDateTime(v.accountCreatedAt)}</p>
                   <p className="mt-1 text-sm text-gray-300">Responsable : <b>{v.ownerName}</b> · {v.idType}</p>
                   <p className="text-xs text-gray-500">Envoyé le {fmtDateTime(v.submittedAt)}{v.decidedAt ? ` · décidé le ${fmtDateTime(v.decidedAt)}` : ''}</p>
@@ -62,7 +62,7 @@ const LabelVerifications = () => {
                     ))}
                   </div>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <button onClick={() => decide(v, true)} className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-bold text-black hover:bg-emerald-400"><BadgeCheck className="h-4 w-4" /> Valider le label</button>
+                    <button onClick={() => decide(v, true)} className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-bold text-black hover:bg-emerald-400"><BadgeCheck className="h-4 w-4" /> {v.role && v.role !== 'LABEL' ? 'Valider l’identité' : 'Valider le label'}</button>
                     <input value={reason[v.id] || ''} onChange={(e) => setReason((r) => ({ ...r, [v.id]: e.target.value }))} placeholder="Motif du refus (envoyé au label)" className={`${inputCls} min-w-[220px] flex-1`} />
                     <button disabled={(reason[v.id] || '').trim().length < 5} onClick={() => decide(v, false)} className="inline-flex items-center gap-1.5 rounded-lg bg-red-500/80 px-4 py-2 text-sm font-bold text-white hover:bg-red-500 disabled:opacity-40"><XCircle className="h-4 w-4" /> Refuser</button>
                   </div>

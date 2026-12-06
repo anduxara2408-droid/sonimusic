@@ -3,11 +3,14 @@ import { Link, useNavigate } from 'react-router-dom';
 import { CheckCircle2, Clock, Loader } from 'lucide-react';
 import api from '../lib/api';
 import VerifiedBadge from '../components/VerifiedBadge';
+import IdentityForm from '../components/label/LabelVerification';
+import { useAuth } from '../context/AuthContext';
 
 const dt = (d) => new Date(d).toLocaleString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 const Certification = () => {
   const nav = useNavigate();
+  const { user } = useAuth();
   const [s, setS] = useState(null);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -56,9 +59,10 @@ const Certification = () => {
         <div className="mt-8 rounded-2xl border border-sky-500/30 bg-sky-500/10 p-5">
           <p className="flex items-center gap-2 font-bold text-white">
             {active ? <CheckCircle2 className="h-5 w-5 text-sky-400" /> : <Clock className="h-5 w-5 text-sky-300" />}
-            {pending ? 'Activation en cours' : s.kind === 'TRIAL' ? 'Essai gratuit actif' : 'Certification active'}
+            {s.identity && !s.identity.ok ? 'En attente de validation d’identité' : pending ? 'Activation en cours' : s.kind === 'TRIAL' ? 'Essai gratuit actif' : 'Certification active'}
           </p>
-          {pending && <p className="mt-2 text-sm text-gray-300">Ton badge et les fonctions s’ouvrent vers <b>{dt(s.activateAt)}</b> (environ {p.activationMinutes} minutes après la demande). Rien d’autre à faire.</p>}
+          {s.identity && !s.identity.ok && <p className="mt-2 text-sm text-amber-200">Ton badge s’affichera dès que ton identité sera validée. Ta période commencera à ce moment-là.</p>}
+          {pending && (!s.identity || s.identity.ok) && <p className="mt-2 text-sm text-gray-300">Ton badge et les fonctions s’ouvrent vers <b>{dt(s.activateAt)}</b> (environ {p.activationMinutes} minutes après la demande). Rien d’autre à faire.</p>}
           <p className="mt-2 text-sm text-gray-300">Valable jusqu’au <b>{dt(s.endsAt)}</b> ({s.daysLeft} jour{s.daysLeft > 1 ? 's' : ''}).</p>
           <label className="mt-3 flex items-center gap-2 text-xs text-gray-400">
             <input type="checkbox" checked={!s.remindersOff} onChange={(e) => api.post('/api/badge/reminders', { on: e.target.checked }).then(load)} className="accent-sky-500" />
@@ -69,6 +73,15 @@ const Certification = () => {
 
       {s.eligible && !s.teamBadge && s.status === 'EXPIRED' && (
         <p className="mt-8 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-5 text-sm text-gray-200">Ta certification a pris fin le <b>{dt(s.endsAt)}</b>. Tu peux la réactiver quand tu veux.</p>
+      )}
+
+      {s.eligible && !s.teamBadge && s.identity && !s.identity.ok && (
+        <div className="mt-8">
+          <p className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-gray-200">
+            <b className="text-white">Étape importante : vérifie ton identité.</b> Le badge n’apparaît qu’après validation par l’équipe (sous 48 h ouvrées). Tu peux déjà lancer l’essai ou payer : ta période de certification ne commence qu’à la validation, aucun jour n’est perdu.
+          </p>
+          <IdentityForm base="/api/identity/verification" isLabel={user?.role === 'LABEL'} onVerified={load} />
+        </div>
       )}
 
       <section className="mt-8 rounded-2xl border border-white/10 bg-white/5 p-5">

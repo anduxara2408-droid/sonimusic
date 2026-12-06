@@ -38,7 +38,8 @@ CREATE TABLE IF NOT EXISTS "BadgeSub" (
 `;
 
 // Expression SQL : le compte est-il certifié en ce moment ? (badge donné par l'équipe OU abonnement actif)
-export const certSql = (alias = 'u') => `(${alias}.verified OR EXISTS (SELECT 1 FROM "BadgeSub" bs WHERE bs."userId" = ${alias}.id AND bs."activateAt" <= NOW() AND bs."endsAt" > NOW()))`;
+// L'abonnement ne suffit pas : l'identité doit aussi avoir été vérifiée par l'équipe (sauf badge donné directement par l'équipe).
+export const certSql = (alias = 'u') => `(${alias}.verified OR ((${alias}."identityVerified" OR ${alias}."labelVerified") AND EXISTS (SELECT 1 FROM "BadgeSub" bs WHERE bs."userId" = ${alias}.id AND bs."activateAt" <= NOW() AND bs."endsAt" > NOW())))`;
 
 // Utilisé par les autres modules (appels, vocaux, fichiers…) pour réserver une fonction aux comptes certifiés.
 export const isCertified = async (pool, userId) => {
@@ -71,7 +72,8 @@ export async function grantBadgeFromOrder(client, order) {
        "remindedDays" = 999, "expiredMailAt" = NULL, "dripStep" = CASE WHEN $5 THEN "BadgeSub"."dripStep" ELSE 0 END, "updatedAt" = NOW()`,
     [order.buyerId, activateAt, endsAt, months, Boolean(cur && new Date(cur.endsAt).getTime() > now)],
   );
-  return { activateAt, endsAt, months, extended: Boolean(cur && new Date(cur.endsAt).getTime() > now) };
+  const idv = (await client.query('SELECT verified, "identityVerified", "labelVerified" FROM "User" WHERE id = $1', [order.buyerId])).rows[0] || {};
+  return { identityMissing: !(idv.verified || idv.identityVerified || idv.labelVerified), activateAt, endsAt, months, extended: Boolean(cur && new Date(cur.endsAt).getTime() > now) };
 }
 
 export function registerBadgeRoutes(app, deps) {
@@ -90,10 +92,12 @@ export function registerBadgeRoutes(app, deps) {
     'Appels audio dans le site avec les autres comptes certifiés',
   ];
 
-  const user = async (id) => (await pool.query('SELECT id, email, name, "artistName", role, "emailVerified", "accountStatus", verified FROM "User" WHERE id = $1', [id])).rows[0];
+  const user = async (id) => (await pool.query('SELECT id, email, name, "artistName", role, "emailVerified", "accountStatus", verified, "identityVerified", "labelVerified" FROM "User" WHERE id = $1', [id])).rows[0];
+  const idOk = (u) => Boolean(u.identityVerified || u.labelVerified);
+  const identityBlock = (u) => (idOk(u) || u.verified ? '' : box('<b>Dernière étape : vérifier ton identité.</b> Envoie ta pièce d’identité et un selfie depuis la page Certification. Ton badge s’affichera dès que l’équipe aura validé (sous 48 h ouvrées), et ta période gratuite ou payée ne commencera qu’à ce moment : tu ne perds aucun jour.', 'gold'));
   const nameOf = (u) => u.artistName || u.name;
 
-  const view = (sub, u) => {
+  const view = (sub, u, idv) => {
     const now = Date.now();
     const activateAt = sub ? new Date(sub.activateAt).getTime() : 0;
     const endsAt = sub ? new Date(sub.endsAt).getTime() : 0;
@@ -104,6 +108,7 @@ export function registerBadgeRoutes(app, deps) {
       role: u.role,
       emailVerified: Boolean(u.emailVerified),
       teamBadge: Boolean(u.verified),
+      identity: { ok: idOk(u) || Boolean(u.verified), status: idv?.status || 'NONE', reason: idv?.status === 'REJECTED' ? idv.reason : null },
       status,
       kind: sub?.kind || null,
       activateAt: sub?.activateAt || null,
@@ -122,7 +127,8 @@ export function registerBadgeRoutes(app, deps) {
     const u = await user(req.user.id);
     if (!u) return res.status(404).json({ error: 'Compte introuvable' });
     const sub = (await pool.query('SELECT * FROM "BadgeSub" WHERE "userId" = $1', [u.id])).rows[0];
-    res.json(view(sub, u));
+    const idv = (await pool.query('SELECT status, reason FROM "LabelVerification" WHERE "labelId" = $1 ORDER BY id DESC LIMIT 1', [u.id])).rows[0];
+    res.json(view(sub, u, idv));
   });
 
   // Essai gratuit de 7 jours (une seule fois par compte).
@@ -143,12 +149,12 @@ export function registerBadgeRoutes(app, deps) {
       badge: 'Certification', title: 'Ton essai gratuit est lancé', accent: 'blue',
       bodyHtml: hello(nameOf(u)) + para(`Ton essai gratuit de <b>${TRIAL_DAYS} jours</b> de la certification SONIMUSIC est bien enregistré.`)
         + box(`Ton badge et toutes les fonctions s’activent dans <b>${ACTIVATION_DELAY_MIN} minutes</b> (vers ${fmtDate(activateAt)}).<br>L’essai se termine le <b>${fmtDate(endsAt)}</b>.`, 'blue')
-        + para('Pendant l’essai, tu as accès à :') + list(FEATURES)
+        + identityBlock(u) + para('Pendant l’essai, tu as accès à :') + list(FEATURES)
         + para(`Nous t’enverrons un rappel 2 jours avant la fin. Pour garder ta certification ensuite : <b>${BADGE_PRICE_FIRST} MRU</b> le premier mois, puis <b>${BADGE_PRICE_NEXT} MRU</b> par mois. Tu peux arrêter quand tu veux, sans frais.`),
       cta: { label: 'Voir ma certification', url },
     });
     notify(u.id, 'Essai gratuit activé', `Ton badge s’active dans ${ACTIVATION_DELAY_MIN} minutes. Fin de l’essai : ${new Date(endsAt).toLocaleDateString('fr-FR')}.`);
-    res.status(201).json(view((await pool.query('SELECT * FROM "BadgeSub" WHERE "userId" = $1', [u.id])).rows[0], u));
+    res.status(201).json(view((await pool.query('SELECT * FROM "BadgeSub" WHERE "userId" = $1', [u.id])).rows[0], u, null));
   });
 
   // Crée la commande d'abonnement (le paiement se fait ensuite sur la page /paiement/:ref, comme un achat).
@@ -189,7 +195,7 @@ export function registerBadgeRoutes(app, deps) {
     // 1) Badge activé : e-mail de bienvenue (une fois par période).
     const act = (await pool.query(
       `SELECT b.*, u.email, u.name, u."artistName" FROM "BadgeSub" b JOIN "User" u ON u.id = b."userId"
-        WHERE b."activateAt" <= NOW() AND b."endsAt" > NOW() AND b."activatedMailAt" IS NULL AND u."accountStatus" = 'ACTIVE' LIMIT 100`,
+        WHERE b."activateAt" <= NOW() AND b."endsAt" > NOW() AND b."activatedMailAt" IS NULL AND u."accountStatus" = 'ACTIVE' AND (u."identityVerified" OR u."labelVerified") LIMIT 100`,
     )).rows;
     for (const b of act) {
       await pool.query('UPDATE "BadgeSub" SET "activatedMailAt" = NOW() WHERE id = $1 AND "activatedMailAt" IS NULL', [b.id]);
@@ -205,7 +211,7 @@ export function registerBadgeRoutes(app, deps) {
     // 2) Rappels avant la fin (essai : 2 jours ; abonnement : 7, 3 et 1 jours).
     const soon = (await pool.query(
       `SELECT b.*, u.email, u.name, u."artistName" FROM "BadgeSub" b JOIN "User" u ON u.id = b."userId"
-        WHERE b."activateAt" <= NOW() AND b."endsAt" > NOW() AND b."endsAt" < NOW() + INTERVAL '7 days' AND b."remindersOff" = false LIMIT 200`,
+        WHERE b."activateAt" <= NOW() AND b."endsAt" > NOW() AND b."endsAt" < NOW() + INTERVAL '7 days' AND b."remindersOff" = false AND (u."identityVerified" OR u."labelVerified") LIMIT 200`,
     )).rows;
     for (const b of soon) {
       const left = Math.ceil((new Date(b.endsAt).getTime() - Date.now()) / DAY_MS);
@@ -242,7 +248,7 @@ export function registerBadgeRoutes(app, deps) {
     // 4) Conseils après l'activation : jour 1 (sécurité), jour 3 (communication).
     const drip = (await pool.query(
       `SELECT b.*, u.email, u.name, u."artistName" FROM "BadgeSub" b JOIN "User" u ON u.id = b."userId"
-        WHERE b."activateAt" <= NOW() AND b."endsAt" > NOW() AND b."dripStep" < 2 AND b."remindersOff" = false LIMIT 100`,
+        WHERE b."activateAt" <= NOW() AND b."endsAt" > NOW() AND b."dripStep" < 2 AND b."remindersOff" = false AND (u."identityVerified" OR u."labelVerified") LIMIT 100`,
     )).rows;
     for (const b of drip) {
       const days = (Date.now() - new Date(b.activateAt).getTime()) / DAY_MS;

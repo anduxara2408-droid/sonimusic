@@ -395,6 +395,7 @@ export function registerPaymentRoutes(app, deps) {
         badge: 'Certification', title: 'Paiement confirmé, merci !', accent: 'blue',
         bodyHtml: hello(buyer.artistName || buyer.name)
           + para('Ton paiement est bien reçu. Voici ce qui se passe maintenant :')
+          + (b.identityMissing ? box('<b>Dernière étape : vérifier ton identité.</b> Envoie ta pièce d’identité et un selfie depuis la page Certification. Ton badge s’affichera dès que l’équipe aura validé (sous 48 h ouvrées). Ta période payée ne commence qu’à ce moment : tu ne perds aucun jour.', 'gold') : '')
           + box(b.extended
             ? `Un mois a été ajouté à la suite de ta certification actuelle. Elle est maintenant valable jusqu’au <b>${fmtDate(b.endsAt)}</b>. Rien ne s’interrompt.`
             : `Dans les <b>${ACTIVATION_DELAY_MIN} prochaines minutes</b> (vers ${fmtDate(b.activateAt)}), ton badge bleu apparaît sur ton profil et toutes les fonctions certifiées s’ouvrent : clé de sécurité, connexion par empreinte ou visage, messages vocaux, fichiers et appels entre comptes certifiés.<br>Ta certification est valable jusqu’au <b>${fmtDate(b.endsAt)}</b>.`, 'blue')
