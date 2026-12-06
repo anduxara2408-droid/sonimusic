@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import ShareLink from '../../components/ShareLink';
 import { Link, useParams } from 'react-router-dom';
-import { BadgeCheck, Building2, MapPin } from 'lucide-react';
+import { Building2, MapPin } from 'lucide-react';
 import api from '../../lib/api';
 import Avatar from '../../components/Avatar';
 import { SectionTitle, SongCard } from '../../components/SongItems';
@@ -35,7 +35,7 @@ const LabelPage = () => {
           <div className="min-w-0">
             <p className="flex items-center justify-center gap-1 text-xs font-bold uppercase tracking-widest text-sky-400 sm:justify-start"><Building2 className="h-3.5 w-3.5" /> Label</p>
             <h1 className="mt-1 flex items-center justify-center gap-2 break-words text-3xl font-black text-white sm:justify-start sm:text-5xl">
-              {label.name}{label.verified && <BadgeCheck className="h-7 w-7 flex-shrink-0 text-sky-400" aria-label="Label vérifié" />}
+              {label.name}
             </h1>
             <div className="mt-2 flex justify-center sm:justify-start"><ShareLink kind="account" id={id} title={label.name} /></div>
             <p className="mt-2 flex items-center justify-center gap-3 text-sm text-gray-300 sm:justify-start">

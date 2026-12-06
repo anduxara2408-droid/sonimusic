@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BadgeCheck, Plus, Search, X } from 'lucide-react';
+import { Plus, Search, X } from 'lucide-react';
 import api from '../../lib/api';
 import Avatar from '../Avatar';
 
@@ -25,7 +25,7 @@ const Suggestions = ({ results, onPick, freeText, onFree, exclude = [] }) => (
         className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left hover:bg-white/5">
         <Avatar src={r.profilePic} name={r.name} size={32} />
         <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-1 truncate text-sm font-semibold text-white">{r.name}{r.labelVerified && <BadgeCheck className="h-3.5 w-3.5 text-sky-400" />}</span>
+          <span className="flex items-center gap-1 truncate text-sm font-semibold text-white">{r.name}</span>
           <span className="block truncate text-xs text-gray-400">@{r.handle} · {r.role === 'LABEL' ? 'Label' : r.role === 'BEATMAKER' ? 'Beatmaker' : 'Artiste'} · {r.followers} abonné{r.followers > 1 ? 's' : ''}</span>
         </span>
       </button>

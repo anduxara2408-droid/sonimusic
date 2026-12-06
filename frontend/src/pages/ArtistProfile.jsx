@@ -50,7 +50,7 @@ const ArtistProfile = () => {
               {artist.founder && <FounderInfo name={name} note={artist.founderNote} since={artist.founderSince} />}
             </p>
             <h1 className="mt-1 flex items-center justify-center gap-2 break-words text-3xl font-black text-white sm:justify-start sm:text-5xl">
-              <span className="min-w-0 break-words">{name}</span>{(artist.verified || artist.labelVerified) && <CertifiedInfo name={name} teamVerified={artist.teamVerified || artist.labelVerified} className="h-6 w-6 sm:h-9 sm:w-9" />}
+              <span className="min-w-0 break-words">{name}</span>{artist.verified && <CertifiedInfo name={name} teamVerified={artist.teamVerified} className="h-6 w-6 sm:h-9 sm:w-9" />}
             </h1>
             <div className="mt-2 flex justify-center sm:justify-start"><ShareLink kind="account" id={id} title={name} /></div>
             {artist.handle && <p className="mt-1 text-sm font-medium text-gray-400">@{artist.handle}</p>}
