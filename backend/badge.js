@@ -113,7 +113,7 @@ export function registerBadgeRoutes(app, deps) {
       kind: sub?.kind || null,
       activateAt: sub?.activateAt || null,
       endsAt: sub?.endsAt || null,
-      daysLeft: status === 'ACTIVE' || status === 'PENDING' ? Math.max(0, Math.ceil((endsAt - now) / DAY_MS)) : 0,
+      daysLeft: status === 'ACTIVE' || status === 'PENDING' ? Math.max(0, Math.ceil((endsAt - Math.max(now, activateAt) - 60000) / DAY_MS)) : 0,
       trialAvailable: !sub?.trialUsed && !u.verified,
       paidMonths: sub?.paidMonths || 0,
       nextPrice: nextPrice(sub?.paidMonths || 0),
