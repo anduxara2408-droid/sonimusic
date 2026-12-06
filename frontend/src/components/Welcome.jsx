@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import './welcome.css';
+import { isDataSaver } from '../lib/dataSaver';
 
 // Page de bienvenue : l'image de présentation, intacte (aucun texte ajouté, aucun mouvement du texte), puis un bouton séparé.
 // Affichée aux nouveaux visiteurs (par-dessus l'accueil), puis de nouveau après 30 jours sans visite ; accessible à /bienvenue.
@@ -12,6 +13,7 @@ const REVIEW_AFTER_DAYS = 30;
 const seen = () => {
   try {
     if (localStorage.getItem('token')) return true;
+    if (isDataSaver()) return true; // économie de data : pas de grande image d'accueil
     const raw = localStorage.getItem(KEY);
     if (raw === '1') { localStorage.setItem(KEY, `${VERSION}:${Date.now()}`); return true; } // ancienne version du réglage
     const [ver, at] = String(raw || '').split(':');

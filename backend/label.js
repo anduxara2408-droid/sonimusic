@@ -1,5 +1,6 @@
 import { notify as pushNotify, notifyAdmins, notifyFollowers } from './notify.js';
 import { layout } from './emails.js';
+import { certSql, isCertified } from './badge.js';
 // Espace label : un label invite des artistes, qui acceptent ou refusent.
 // Le label voit les statistiques regroupées de ses artistes et a une page publique.
 
@@ -99,7 +100,7 @@ export function registerLabelRoutes(app, deps) {
       }
       const accepted = roster.filter((r) => r.status === 'ACCEPTED');
       res.json({
-        label: { id: req.label.id, name: req.label.artistName || req.label.name, profilePic: req.label.profilePic, verified: req.label.labelVerified },
+        label: { id: req.label.id, name: req.label.artistName || req.label.name, profilePic: req.label.profilePic, verified: req.label.labelVerified, certified: await isCertified(pool, req.label.id) },
         roster,
         totals: {
           artists: accepted.length,
@@ -229,7 +230,7 @@ export function registerLabelRoutes(app, deps) {
     try {
       const id = toInt(req.params.id);
       const label = (await pool.query(
-        `SELECT id, COALESCE("artistName", name) AS name, handle, bio, country, city, website, socials, CASE WHEN "whatsappPublic" THEN whatsapp END AS whatsapp, "profilePic", "labelVerified" AS verified, "createdAt"
+        `SELECT id, COALESCE("artistName", name) AS name, handle, bio, country, city, website, socials, CASE WHEN "whatsappPublic" THEN whatsapp END AS whatsapp, "profilePic", "labelVerified" AS verified, ${certSql('"User"')} AS certified, "User".verified AS "teamVerified", "createdAt"
            FROM "User" WHERE id = $1 AND role = 'LABEL' AND "accountStatus" = 'ACTIVE'`, [id],
       )).rows[0];
       if (!label) return res.status(404).json({ error: 'Label introuvable' });

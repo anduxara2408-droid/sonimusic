@@ -1,5 +1,6 @@
 # Garde le serveur gratuit éveillé : sans visite pendant 15 minutes, Render l'endort et le premier visiteur attend jusqu'à 50 secondes.
 # Cette tâche appelle une route légère (qui ne touche pas la base de données) toutes les 10 minutes.
+# Elle sert aussi d'alerte : un échec = e-mail GitHub.
 name: Garder le serveur éveillé
 
 on:
@@ -16,3 +17,7 @@ jobs:
     steps:
       - name: Réveiller l'API
         run: curl -fsS --max-time 90 --retry 3 --retry-delay 10 --retry-all-errors https://api.sonimusic.online/api/ping
+      # Alerte : si le site ou l'API ne répond pas (même après plusieurs essais), cette tâche échoue
+      # et GitHub t'envoie automatiquement un e-mail « Run failed ». Aucun service payant nécessaire.
+      - name: Vérifier le site
+        run: curl -fsS --max-time 30 --retry 3 --retry-delay 10 --retry-all-errors -o /dev/null https://sonimusic.online/

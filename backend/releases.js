@@ -35,6 +35,11 @@ CREATE TABLE IF NOT EXISTS "Upload" (
 );
 ALTER TABLE "Upload" ADD COLUMN IF NOT EXISTS "expiresAt" TIMESTAMPTZ;
 ALTER TABLE "Upload" ADD COLUMN IF NOT EXISTS "parentId" INTEGER;
+CREATE TABLE IF NOT EXISTS "SongLyrics" (
+  "songId"    INTEGER PRIMARY KEY REFERENCES "Song"(id) ON DELETE CASCADE,
+  body        TEXT NOT NULL,
+  "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 CREATE INDEX IF NOT EXISTS "Upload_parent_idx" ON "Upload" ("parentId") WHERE "parentId" IS NOT NULL;
 CREATE INDEX IF NOT EXISTS "Upload_user_idx" ON "Upload" ("userId");
 CREATE INDEX IF NOT EXISTS "Upload_sha_idx" ON "Upload" (sha256);
@@ -686,6 +691,72 @@ export function registerReleaseRoutes(app, deps) {
     } catch (e) {
       console.error('Erreur diffusion:', e.message);
       res.status(500).end();
+    }
+  });
+
+  // ------------------------------------------------------------
+  // 4b. Paroles (texte seul, ajouté par l'artiste du titre) et copie hors connexion (titres gratuits seulement).
+  // ------------------------------------------------------------
+  const lyricsLimiter = rateLimit({ name: 'lyrics-save', windowMs: 60 * 60 * 1000, max: 60 });
+  const offlineLimiter = rateLimit({ name: 'offline-get', windowMs: 60 * 60 * 1000, max: 40 });
+
+  app.get('/api/songs/:id/lyrics', async (req, res) => {
+    try {
+      const id = toInt(req.params.id);
+      if (!id) return res.status(404).end();
+      const r = (await pool.query(
+        `SELECT l.body FROM "SongLyrics" l JOIN "Song" s ON s.id = l."songId" WHERE l."songId" = $1 AND s.status = 'ACCEPTED'`, [id],
+      )).rows[0];
+      res.set('Cache-Control', 'public, max-age=60');
+      res.json({ lyrics: r?.body || '' });
+    } catch { res.status(500).json({ error: 'Erreur serveur' }); }
+  });
+
+  app.put('/api/songs/:id/lyrics', authenticateToken, lyricsLimiter, async (req, res) => {
+    try {
+      const id = toInt(req.params.id);
+      const song = id ? (await pool.query('SELECT "artistId" FROM "Song" WHERE id = $1', [id])).rows[0] : null;
+      if (!song) return res.status(404).json({ error: 'Titre introuvable' });
+      const me = await getUser(req.user.id);
+      if (!me || (song.artistId !== me.id && me.role !== 'ADMIN')) return res.status(403).json({ error: 'Seul l’artiste du titre peut modifier les paroles.' });
+      // Texte brut uniquement : pas de caractères de contrôle, 8 000 caractères au maximum.
+      const body = String(req.body?.lyrics ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').replace(/\r\n?/g, '\n').trim();
+      if (body.length > 8000) return res.status(400).json({ error: 'Paroles trop longues (8 000 caractères maximum).' });
+      if (!body) {
+        await pool.query('DELETE FROM "SongLyrics" WHERE "songId" = $1', [id]);
+        return res.json({ success: true, lyrics: '' });
+      }
+      if (req.body?.rights !== true) return res.status(400).json({ error: 'Confirme que tu es l’auteur des paroles ou que tu as le droit de les publier.' });
+      await pool.query(
+        `INSERT INTO "SongLyrics" ("songId", body) VALUES ($1, $2) ON CONFLICT ("songId") DO UPDATE SET body = EXCLUDED.body, "updatedAt" = NOW()`, [id, body],
+      );
+      res.json({ success: true, lyrics: body });
+    } catch (e) {
+      console.error('Erreur paroles:', e.message);
+      res.status(500).json({ error: 'Enregistrement impossible' });
+    }
+  });
+
+  // Le fichier passe par le serveur pour que le téléphone puisse le garder (le stockage n'autorise pas la lecture depuis le navigateur).
+  app.get('/api/songs/:id/offline', offlineLimiter, requireStorage, async (req, res) => {
+    try {
+      const id = toInt(req.params.id);
+      if (!id) return res.status(404).end();
+      const row = (await pool.query(
+        `SELECT s.status, s."isForSale", rt."audioUploadId" FROM "Song" s JOIN "ReleaseTrack" rt ON rt."songId" = s.id WHERE s.id = $1`, [id],
+      )).rows[0];
+      if (!row || row.status !== 'ACCEPTED' || row.isForSale) return res.status(404).json({ error: 'Ce titre ne peut pas être enregistré hors connexion.' });
+      const up = (await pool.query('SELECT bucket, key, mime, size FROM "Upload" WHERE id = $1', [row.audioUploadId])).rows[0];
+      if (!up || Number(up.size) > 40 * 1024 * 1024) return res.status(404).json({ error: 'Fichier trop lourd pour le mode hors connexion.' });
+      const r = await fetch(presign({ method: 'GET', bucket: up.bucket, key: up.key, expires: 600 }));
+      if (!r.ok || !r.body) return res.status(502).end();
+      res.set({ 'Content-Type': up.mime || 'audio/mpeg', 'Cache-Control': 'private, no-store' });
+      const len = r.headers.get('content-length');
+      if (len) res.set('Content-Length', len);
+      Readable.fromWeb(r.body).on('error', () => res.destroy()).pipe(res);
+    } catch (e) {
+      console.error('Erreur copie hors connexion:', e.message);
+      if (!res.headersSent) res.status(500).end();
     }
   });
 

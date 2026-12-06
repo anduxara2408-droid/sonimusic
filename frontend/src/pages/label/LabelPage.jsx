@@ -6,6 +6,7 @@ import api from '../../lib/api';
 import Avatar from '../../components/Avatar';
 import { SectionTitle, SongCard } from '../../components/SongItems';
 import { useAuth } from '../../context/AuthContext';
+import { CertifiedInfo } from '../../components/BadgeInfo';
 import MessageButton from '../../components/chat/MessageButton';
 import FollowButton from '../../components/social/FollowButton';
 import { Contacts, SocialStats, useSocial } from '../../components/social/ProfileSocial';
@@ -35,7 +36,7 @@ const LabelPage = () => {
           <div className="min-w-0">
             <p className="flex items-center justify-center gap-1 text-xs font-bold uppercase tracking-widest text-sky-400 sm:justify-start"><Building2 className="h-3.5 w-3.5" /> Label</p>
             <h1 className="mt-1 flex items-center justify-center gap-2 break-words text-3xl font-black text-white sm:justify-start sm:text-5xl">
-              {label.name}
+              {label.name}{label.certified && <CertifiedInfo name={label.name} teamVerified={label.teamVerified} className="h-7 w-7" />}
             </h1>
             <div className="mt-2 flex justify-center sm:justify-start"><ShareLink kind="account" id={id} title={label.name} /></div>
             <p className="mt-2 flex items-center justify-center gap-3 text-sm text-gray-300 sm:justify-start">

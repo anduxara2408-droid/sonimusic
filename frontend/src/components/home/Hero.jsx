@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ChevronRight, Sparkles } from 'lucide-react';
 import { mediaUrl } from '../../lib/api';
 import { PARTNERS, poster, Action } from './Partners';
+import { useDataSaver } from '../../lib/useDataSaver';
 
 // Bannière d'accueil : les messages SONIMUSIC alternent avec les affiches des partenaires
 // (Andu-Xara, Micro100filtre, Xara-Motion-Label). Fondu, zoom lent, reflet, barre de progression,
@@ -93,12 +94,13 @@ export default function Hero({ slides, heroImages }) {
   }
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
+  const saver = useDataSaver(); // économie de data : le carrousel ne change plus tout seul (pas d'images chargées pour rien)
   const next = useCallback(() => setI((x) => (x + 1) % items.length), [items.length]);
   useEffect(() => {
-    if (paused) return undefined;
+    if (paused || saver) return undefined;
     const t = setTimeout(next, DURATION);
     return () => clearTimeout(t);
-  }, [i, paused, next]);
+  }, [i, paused, saver, next]);
 
   const touch = useRef(null);
   const onTouchStart = (e) => { touch.current = e.touches[0].clientX; };
@@ -119,7 +121,7 @@ export default function Hero({ slides, heroImages }) {
       {items.map((it, k) => (
         <div key={it.key} aria-hidden={k !== i}
           className={`absolute inset-0 transition-opacity duration-700 ${k === i ? 'z-10 opacity-100' : 'pointer-events-none z-0 opacity-0'}`}>
-          {it.type === 'site' ? (k === i || Math.abs(k - i) === 1 ? <SiteSlide s={it.s} heroImages={heroImages} /> : null) : <PartnerSlide p={it.p} active={k === i} />}
+          {it.type === 'site' ? (k === i || Math.abs(k - i) === 1 ? <SiteSlide s={it.s} heroImages={heroImages} /> : null) : (saver && k !== i ? null : <PartnerSlide p={it.p} active={k === i} />)}
         </div>
       ))}
 

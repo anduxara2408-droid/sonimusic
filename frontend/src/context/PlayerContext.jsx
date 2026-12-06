@@ -1,6 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import api, { mediaUrl, artistNameOf } from '../lib/api';
 import { useAuth } from './AuthContext';
+import { isDataSaver } from '../lib/dataSaver';
+import { isOffline, offlineUrl } from '../lib/offline';
 
 const PlayerContext = createContext(null);
 
@@ -36,7 +38,7 @@ export const PlayerProvider = ({ children }) => {
 
   if (!audioRef.current && typeof Audio !== 'undefined') {
     audioRef.current = new Audio();
-    audioRef.current.preload = 'metadata';
+    audioRef.current.preload = isDataSaver() ? 'none' : 'metadata';
   }
 
   const countPlay = useCallback((songId) => {
@@ -75,11 +77,20 @@ export const PlayerProvider = ({ children }) => {
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio || !current) return;
-    audio.src = mediaUrl(current.audioFile || current.audioUrl);
-    audio.load();
+    audio.preload = isDataSaver() ? 'none' : 'metadata';
     listenedRef.current = { songId: current.id, seconds: 0, lastTime: 0, counted: false };
     setProgress(0);
-    audio.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+    const start = (src) => {
+      audio.src = src;
+      audio.load();
+      audio.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+    };
+    const remote = mediaUrl(current.audioFile || current.audioUrl);
+    if (!isOffline(current.id)) { start(remote); return undefined; }
+    // Titre gardé sur le téléphone : on le lit sans réseau (et sans consommer de data).
+    let cancelled = false;
+    offlineUrl(current.id).then((u) => { if (!cancelled) start(u || remote); }).catch(() => { if (!cancelled) start(remote); });
+    return () => { cancelled = true; };
   }, [current?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {

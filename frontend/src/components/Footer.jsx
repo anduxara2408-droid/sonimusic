@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Monitor, Smartphone } from 'lucide-react';
 import { openCookieSettings } from './CookieConsent';
 import { isDesktopMode, setDesktopMode } from '../lib/desktopMode';
+import DataSaverToggle from './DataSaverToggle';
 import BrandSocials from './BrandSocials';
 
 const columns = [
@@ -71,6 +72,7 @@ const Footer = () => {
       <div className="mx-auto mt-10 flex max-w-6xl flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 text-xs text-gray-500 sm:flex-row">
         <p>© {new Date().getFullYear()} SONIMUSIC · Langue : Français</p>
         <InstallApp />
+        <DataSaverToggle />
         <button onClick={toggleDesktop} className="flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-gray-300 hover:bg-white/10">
           {desktop ? <Smartphone className="h-4 w-4" /> : <Monitor className="h-4 w-4" />}
           {desktop ? 'Revenir à la version mobile' : 'Version ordinateur'}
