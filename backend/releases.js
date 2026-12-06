@@ -4,6 +4,8 @@ import { parseFeaturing, parseLabel, parseDownloadAt, announceCredits, DRAFT_KEE
 import { notify as pushNotify, notifyAdmins, notifyFollowers } from './notify.js';
 import { layout } from './emails.js';
 import crypto from 'crypto';
+import express from 'express';
+import { Readable } from 'stream';
 import { featureOff, FEATURE_OFF_MSG } from './program.js';
 import {
   storageConfigured, buckets, presign, publicUrl, headObject, readRange, deleteObject, putStream,
@@ -32,6 +34,8 @@ CREATE TABLE IF NOT EXISTS "Upload" (
   "createdAt"    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 ALTER TABLE "Upload" ADD COLUMN IF NOT EXISTS "expiresAt" TIMESTAMPTZ;
+ALTER TABLE "Upload" ADD COLUMN IF NOT EXISTS "parentId" INTEGER;
+CREATE INDEX IF NOT EXISTS "Upload_parent_idx" ON "Upload" ("parentId") WHERE "parentId" IS NOT NULL;
 CREATE INDEX IF NOT EXISTS "Upload_user_idx" ON "Upload" ("userId");
 CREATE INDEX IF NOT EXISTS "Upload_sha_idx" ON "Upload" (sha256);
 
@@ -111,6 +115,7 @@ const UPLOAD_RULES = {
   audio: { max: 250 * 1024 * 1024, ext: ['mp3', 'wav', 'flac'], bucket: 'private' },
   preview: { max: 15 * 1024 * 1024, ext: ['wav', 'mp3'], bucket: 'private' },
   cover: { max: 10 * 1024 * 1024, ext: ['jpg', 'jpeg', 'png'], bucket: 'public' },
+  covthumb: { max: 1024 * 1024, ext: ['jpg'], bucket: 'public' }, // version légère (affichage), l'original reste intact
   proof: { max: 10 * 1024 * 1024, ext: ['jpg', 'jpeg', 'png', 'webp', 'pdf'], bucket: 'private' },
   beat: { max: 250 * 1024 * 1024, ext: ['mp3', 'wav', 'flac'], bucket: 'private' },
   beatpreview: { max: 30 * 1024 * 1024, ext: ['mp3', 'wav'], bucket: 'private' },
@@ -174,7 +179,7 @@ export function registerReleaseRoutes(app, deps) {
       const u = await getUser(req.user?.id);
       if (!u) return res.status(401).json({ error: 'Compte introuvable' });
       const beatKind = ['beat', 'beatpreview', 'stems'].includes(req.body?.kind);
-      if (!(beatKind ? ['BEATMAKER'] : ['ARTIST', 'LABEL']).includes(u.role) && !(u.role === 'BEATMAKER' && req.body?.kind === 'cover')) {
+      if (!(beatKind ? ['BEATMAKER'] : ['ARTIST', 'LABEL']).includes(u.role) && !(u.role === 'BEATMAKER' && ['cover', 'covthumb'].includes(req.body?.kind))) {
         return res.status(403).json({ error: beatKind ? 'Réservé aux comptes Beatmaker.' : 'La publication est réservée aux comptes Artiste ou Label.' });
       }
       if (!u.emailVerified) {
@@ -236,12 +241,18 @@ export function registerReleaseRoutes(app, deps) {
       );
       if (pending.rows[0].n >= 120) return res.status(429).json({ error: 'Trop de fichiers en attente. Termine ou supprime tes envois en cours.' });
 
+      let parentId = null;
+      if (kind === 'covthumb') {
+        parentId = toInt(req.body?.parentId);
+        const par = parentId ? (await pool.query(`SELECT 1 FROM "Upload" WHERE id = $1 AND "userId" = $2 AND kind = 'cover' AND status IN ('PENDING','READY','ATTACHED')`, [parentId, req.creator.id])).rows[0] : null;
+        if (!par) return res.status(400).json({ error: 'Pochette introuvable.' });
+      }
       const bucket = buckets()[rule.bucket];
       const key = `u${req.creator.id}/${kind}/${new Date().toISOString().slice(0, 7)}/${crypto.randomBytes(16).toString('hex')}.${ext}`;
       const mime = MIME_BY_EXT[ext];
       const { rows } = await pool.query(
-        `INSERT INTO "Upload" ("userId", kind, bucket, key, "originalName", mime, size) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
-        [req.creator.id, kind, bucket, key, fileName, mime, size],
+        `INSERT INTO "Upload" ("userId", kind, bucket, key, "originalName", mime, size, "parentId") VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
+        [req.creator.id, kind, bucket, key, fileName, mime, size, parentId],
       );
       res.json({
         uploadId: rows[0].id,
@@ -320,6 +331,9 @@ export function registerReleaseRoutes(app, deps) {
         const c = auditCover(meta, head.size);
         errors.push(...c.errors); warnings.push(...c.warnings);
         if (req.body?.clientChecks?.blurry === true) warnings.push('La pochette semble floue ou pixelisée.');
+      } else if (up.kind === 'covthumb') {
+        meta = parseImageHeader(header);
+        if (!meta || meta.format !== 'jpeg') errors.push('Version légère invalide.');
       } else if (up.kind === 'proof') {
         meta = parseImageHeader(header);
         if (!meta || !['jpeg', 'png', 'webp', 'pdf'].includes(meta.format)) errors.push('Justificatif invalide : image ou PDF uniquement.');
@@ -361,7 +375,8 @@ export function registerReleaseRoutes(app, deps) {
         });
       }
 
-      const status = errors.length ? 'REJECTED' : 'READY';
+      // La version légère d'une pochette suit sa pochette : pas de nettoyage « inutilisé » (voir plus bas).
+      const status = errors.length ? 'REJECTED' : up.kind === 'covthumb' ? 'ATTACHED' : 'READY';
       await pool.query(
         `UPDATE "Upload" SET status = $1, size = $2, meta = $3, checks = $4, sha256 = $5, fingerprint = $6 WHERE id = $7`,
         [status, head.size, meta ? JSON.stringify(meta) : null, JSON.stringify({ errors, warnings, duplicates }),
@@ -387,14 +402,19 @@ export function registerReleaseRoutes(app, deps) {
       res.set('Cache-Control', 'public, max-age=86400');
       // Mémoire : une page d'accueil affiche des dizaines de pochettes, inutile d'interroger la base pour chacune.
       const known = coverRedirects.get(id);
-      if (known && known.exp > Date.now()) return res.redirect(302, known.url);
-      const { rows } = await pool.query(`SELECT bucket, key, kind, status FROM "Upload" WHERE id = $1`, [id]);
+      if (known && known.exp > Date.now()) return res.redirect(302, req.query.full === '1' ? known.full : known.url);
+      const { rows } = await pool.query(
+        `SELECT u.bucket, u.key, u.kind, u.status,
+                (SELECT t.key FROM "Upload" t WHERE t."parentId" = u.id AND t.kind = 'covthumb' AND t.status = 'ATTACHED' ORDER BY t.id DESC LIMIT 1) AS "thumbKey"
+           FROM "Upload" u WHERE u.id = $1`, [id],
+      );
       const up = rows[0];
       if (!up || up.kind !== 'cover' || up.status === 'DELETED') return res.status(404).end();
-      const url = publicUrl(up.key);
+      const url = publicUrl(up.thumbKey || up.key);
+      const full = publicUrl(up.key);
       if (coverRedirects.size >= 2000) coverRedirects.delete(coverRedirects.keys().next().value);
-      coverRedirects.set(id, { url, exp: Date.now() + 3_600_000 });
-      res.redirect(302, url);
+      coverRedirects.set(id, { url, full, exp: Date.now() + (up.thumbKey ? 3_600_000 : 60_000) });
+      res.redirect(302, req.query.full === '1' ? full : url);
     } catch {
       res.status(500).end();
     }
@@ -779,6 +799,55 @@ export function registerReleaseRoutes(app, deps) {
     }
   };
 
+  // Anciennes pochettes sans version légère : le navigateur de l'admin les réduit une par une.
+  app.get('/api/admin/covers/missing-thumb', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+      const { rows } = await pool.query(
+        `SELECT u.id, u.size FROM "Upload" u
+          WHERE u.kind = 'cover' AND u.status IN ('READY','ATTACHED') AND u.size > 150000
+            AND NOT EXISTS (SELECT 1 FROM "Upload" t WHERE t."parentId" = u.id AND t.kind = 'covthumb' AND t.status = 'ATTACHED')
+          ORDER BY u.size DESC LIMIT 100`,
+      );
+      res.json({ covers: rows.map((r) => ({ id: r.id, size: Number(r.size), url: `${publicApiUrl}/api/media/${r.id}?full=1` })) });
+    } catch (e) { res.status(500).json({ error: 'Erreur serveur' }); }
+  });
+
+  app.get('/api/admin/covers/:id/original', authenticateToken, requireAdmin, requireStorage, async (req, res) => {
+    try {
+      const up = (await pool.query(`SELECT key FROM "Upload" WHERE id = $1 AND kind = 'cover' AND status IN ('READY','ATTACHED')`, [toInt(req.params.id)])).rows[0];
+      if (!up) return res.status(404).end();
+      const r = await fetch(publicUrl(up.key));
+      if (!r.ok) return res.status(502).end();
+      res.set('Content-Type', r.headers.get('content-type') || 'image/jpeg');
+      res.send(Buffer.from(await r.arrayBuffer()));
+    } catch (e) { res.status(500).end(); }
+  });
+
+  app.put('/api/admin/covers/:id/thumb', authenticateToken, requireAdmin, requireStorage,
+    express.raw({ type: ['image/jpeg'], limit: 1024 * 1024 }),
+    async (req, res) => {
+      try {
+        const id = toInt(req.params.id);
+        const buf = req.body;
+        if (!id || !Buffer.isBuffer(buf) || buf.length < 1000 || parseImageHeader(buf)?.format !== 'jpeg') return res.status(400).json({ error: 'Image invalide' });
+        const par = (await pool.query(`SELECT id, "userId", key FROM "Upload" WHERE id = $1 AND kind = 'cover' AND status IN ('READY','ATTACHED')`, [id])).rows[0];
+        if (!par) return res.status(404).json({ error: 'Pochette introuvable' });
+        const key = par.key.replace(/\.[a-z]+$/i, '') + '-t900.jpg';
+        const bucket = buckets().public;
+        await putStream(bucket, key, Readable.from(buf), { contentType: 'image/jpeg', contentLength: buf.length });
+        await pool.query(
+          `INSERT INTO "Upload" ("userId", kind, bucket, key, "originalName", mime, size, status, "parentId") VALUES ($1,'covthumb',$2,$3,'thumb.jpg','image/jpeg',$4,'ATTACHED',$5)
+           ON CONFLICT (key) DO NOTHING`,
+          [par.userId, bucket, key, buf.length, par.id],
+        );
+        coverRedirects.delete(id);
+        res.json({ success: true });
+      } catch (e) {
+        console.error('Erreur miniature:', e.message);
+        res.status(500).json({ error: 'Envoi impossible' });
+      }
+    });
+
   app.post('/api/admin/releases/:id/approve', authenticateToken, requireAdmin, (req, res) => decide(req, res, 'approve'));
   app.post('/api/admin/releases/:id/reject', authenticateToken, requireAdmin, (req, res) => decide(req, res, 'reject'));
   app.post('/api/admin/releases/:id/takedown', authenticateToken, requireAdmin, (req, res) => decide(req, res, 'takedown'));
@@ -799,6 +868,15 @@ export function registerReleaseRoutes(app, deps) {
           // eslint-disable-next-line no-await-in-loop
           await pool.query(`UPDATE "Upload" SET status = 'DELETED' WHERE id = $1`, [u.id]);
         }
+      }
+      // Versions légères dont la pochette a été supprimée.
+      const th = await pool.query(
+        `SELECT t.id, t.bucket, t.key FROM "Upload" t JOIN "Upload" p ON p.id = t."parentId"
+          WHERE t.kind = 'covthumb' AND t.status = 'ATTACHED' AND p.status IN ('DELETED','REJECTED') LIMIT 100`,
+      );
+      for (const u of th.rows) {
+        // eslint-disable-next-line no-await-in-loop
+        if (await deleteObject(u.bucket, u.key).catch(() => false)) await pool.query(`UPDATE "Upload" SET status = 'DELETED' WHERE id = $1`, [u.id]); // eslint-disable-line no-await-in-loop
       }
       if (rows.length) console.log(`🧹 ${rows.length} fichier(s) inutilisé(s) supprimé(s)`);
     } catch (e) {
