@@ -67,6 +67,7 @@ const SecurityAlert = lazy(() => import('./pages/SecurityAlert'));
 const Settings = lazy(() => import('./pages/Settings'));
 const Checkout = lazy(() => import('./pages/store/Checkout'));
 const Certification = lazy(() => import('./pages/Certification'));
+const Join = lazy(() => import('./pages/Join'));
 const Purchases = lazy(() => import('./pages/store/Purchases'));
 const Earnings = lazy(() => import('./pages/studio/Earnings'));
 const AdminPayments = lazy(() => import('./pages/admin/AdminPayments'));
@@ -147,6 +148,7 @@ function App() {
             <Route path="/artist/:id" element={<Layout><ArtistProfile /></Layout>} />
             <Route path="/verify" element={<Layout><VerifyEmail /></Layout>} />
             <Route path="/confirm-email-change" element={<Layout><ConfirmEmailChange /></Layout>} />
+            <Route path="/rejoindre" element={<Layout><Join /></Layout>} />
             <Route path="/about" element={<Layout><About /></Layout>} />
             <Route path="/actualites" element={<Layout><News /></Layout>} />
             <Route path="/albums" element={<Layout><Albums /></Layout>} />

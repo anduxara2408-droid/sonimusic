@@ -71,7 +71,7 @@ export function registerShareRoutes(app, { pool, rateLimit, frontendUrl, publicA
 
   // Plan du site pour Google : pages fixes + titres, projets, beats et profils publics (mis en cache 1 h).
   let sitemapCache = { at: 0, xml: '' };
-  const STATIC = [['', 'daily', '1.0'], ['/discover', 'daily', '0.9'], ['/top', 'daily', '0.8'], ['/radio', 'daily', '0.8'], ['/beats', 'daily', '0.8'], ['/boutique', 'daily', '0.8'], ['/albums', 'weekly', '0.7'], ['/artists', 'weekly', '0.7'], ['/actualites', 'weekly', '0.6'], ['/about', 'monthly', '0.5'], ['/artistes-labels', 'monthly', '0.5'], ['/contact', 'monthly', '0.4'], ['/cgu', 'yearly', '0.3'], ['/conditions-de-vente', 'yearly', '0.3'], ['/confidentialite', 'yearly', '0.3']];
+  const STATIC = [['', 'daily', '1.0'], ['/discover', 'daily', '0.9'], ['/top', 'daily', '0.8'], ['/radio', 'daily', '0.8'], ['/beats', 'daily', '0.8'], ['/boutique', 'daily', '0.8'], ['/albums', 'weekly', '0.7'], ['/artists', 'weekly', '0.7'], ['/actualites', 'weekly', '0.6'], ['/about', 'monthly', '0.5'], ['/artistes-labels', 'monthly', '0.5'], ['/rejoindre', 'monthly', '0.6'], ['/contact', 'monthly', '0.4'], ['/cgu', 'yearly', '0.3'], ['/conditions-de-vente', 'yearly', '0.3'], ['/confidentialite', 'yearly', '0.3']];
   app.get('/sitemap.xml', rateLimit({ name: 'sitemap', windowMs: 60_000, max: 30 }), async (req, res) => {
     try {
       if (!sitemapCache.xml || Date.now() - sitemapCache.at > 3_600_000) {
