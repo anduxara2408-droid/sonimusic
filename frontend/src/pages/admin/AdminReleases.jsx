@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AlertCircle, CheckCircle, ChevronRight, FileWarning, Loader, ShieldCheck, X } from 'lucide-react';
 import api from '../../lib/api';
+import CoverOptimizer from './CoverOptimizer';
 
 const TABS = [
   ['PENDING_REVIEW', 'À vérifier'],
@@ -39,6 +40,7 @@ export const AdminReleases = () => {
           </button>
         ))}
       </div>
+      <div className="mt-6"><CoverOptimizer /></div>
       {error && <p className="mt-6 text-red-300">{error}</p>}
       {!data && !error && <Loader className="mt-10 h-6 w-6 animate-spin text-amber-400" />}
       {data && data.releases.length === 0 && <p className="mt-10 text-gray-400">Aucune sortie dans cette catégorie.</p>}

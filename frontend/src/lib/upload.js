@@ -1,4 +1,5 @@
 import api, { API_URL } from './api';
+import { makeThumb } from './image';
 
 const put = (url, file, { contentType, onProgress, auth }) => new Promise((resolve, reject) => {
   const xhr = new XMLHttpRequest();
@@ -20,9 +21,9 @@ const put = (url, file, { contentType, onProgress, auth }) => new Promise((resol
  * Envoie un fichier puis demande sa vérification au serveur.
  * Essaie l'envoi direct vers le stockage ; en cas de blocage, passe par le serveur.
  */
-export const uploadFile = async (file, kind, { onProgress, sha256, fingerprint, clientChecks } = {}) => {
+export const uploadFile = async (file, kind, { onProgress, sha256, fingerprint, clientChecks, parentId } = {}) => {
   const { data: sign } = await api.post('/api/uploads/sign', {
-    kind, fileName: file.name, size: file.size, mime: file.type,
+    kind, fileName: file.name, size: file.size, mime: file.type, ...(parentId ? { parentId } : {}),
   });
   try {
     await put(sign.putUrl, file, { contentType: sign.contentType, onProgress });
@@ -32,6 +33,14 @@ export const uploadFile = async (file, kind, { onProgress, sha256, fingerprint, 
     await put(`${API_URL}${sign.proxyUrl}`, file, { contentType: sign.contentType, onProgress, auth: true });
   }
   const { data } = await api.post(`/api/uploads/${sign.uploadId}/complete`, { sha256, fingerprint, clientChecks }, { timeout: 60000 });
+  // Pochette : on envoie aussi une version légère (affichage rapide sur téléphone). Sans effet sur l'original ; si ça échoue, la pochette reste utilisable.
+  if (kind === 'cover' && data?.ok) {
+    try {
+      const blob = await makeThumb(file);
+      const t = new File([blob], 'thumb.jpg', { type: 'image/jpeg' });
+      await uploadFile(t, 'covthumb', { parentId: data.uploadId });
+    } catch { /* version légère facultative */ }
+  }
   return data;
 };
 

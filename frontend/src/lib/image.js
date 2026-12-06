@@ -36,3 +36,21 @@ export const shrinkImage = (file, max = 1600) => new Promise((resolve, reject) =
   img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Ce fichier n’est pas une image lisible.')); };
   img.src = url;
 });
+
+// Version légère d'une pochette (900 px, JPEG) pour l'affichage sur téléphone. L'original n'est jamais modifié.
+export const makeThumb = (source, max = 900) => new Promise((resolve, reject) => {
+  const url = source instanceof Blob ? URL.createObjectURL(source) : source;
+  const img = new window.Image();
+  img.onload = () => {
+    const ratio = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.naturalWidth * ratio); canvas.height = Math.round(img.naturalHeight * ratio);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#111'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    if (source instanceof Blob) URL.revokeObjectURL(url);
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Conversion impossible'))), 'image/jpeg', 0.82);
+  };
+  img.onerror = () => { if (source instanceof Blob) URL.revokeObjectURL(url); reject(new Error('Image illisible')); };
+  img.src = url;
+});
