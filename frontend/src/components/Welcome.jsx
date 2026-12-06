@@ -53,7 +53,7 @@ export function WelcomeScreen({ onStart }) {
       </div>
       <div className="relative flex min-h-0 w-full flex-1 items-center justify-center px-0 pt-0 md:px-6 md:pt-6">
         <picture className="wl-image flex h-full max-h-full min-h-0 w-full justify-center">
-          <source srcSet="/images/bienvenue.webp" type="image/webp" />
+          <source srcSet="/images/bienvenue-480.webp 480w, /images/bienvenue-720.webp 720w, /images/bienvenue.webp 941w" sizes="(max-width: 640px) 100vw, 40vw" type="image/webp" />
           <img
             src="/images/bienvenue.jpg"
             alt="LASS KO, artiste de SONIMUSIC, assis avec sa guitare. La musique africaine mérite sa scène."
