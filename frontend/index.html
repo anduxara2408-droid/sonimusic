@@ -8,7 +8,21 @@
     <link rel="preconnect" href="https://sonimusic-1.onrender.com" crossorigin />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" /></noscript>
+    <!-- Première visite : l'image de bienvenue est demandée tout de suite, sans attendre le code du site -->
+    <script>
+      try {
+        if (location.pathname === '/' && !localStorage.getItem('token') && !localStorage.getItem('sonimusic:welcome-seen')) {
+          var l = document.createElement('link');
+          l.rel = 'preload'; l.as = 'image'; l.type = 'image/webp';
+          l.setAttribute('imagesrcset', '/images/bienvenue-480.webp 480w, /images/bienvenue-720.webp 720w, /images/bienvenue.webp 941w');
+          l.setAttribute('imagesizes', '(max-width: 640px) 100vw, 40vw');
+          l.setAttribute('fetchpriority', 'high');
+          document.head.appendChild(l);
+        }
+      } catch (e) {}
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
     
     <!-- ===== SEO ===== -->
