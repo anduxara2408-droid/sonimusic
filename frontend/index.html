@@ -13,7 +13,7 @@
     <!-- Première visite : l'image de bienvenue est demandée tout de suite, sans attendre le code du site -->
     <script>
       try {
-        if (location.pathname === '/' && !localStorage.getItem('token') && !localStorage.getItem('sonimusic:welcome-seen')) {
+        if (location.pathname === '/' && !localStorage.getItem('token') && !localStorage.getItem('sonimusic:welcome-seen') && localStorage.getItem('sonimusic:datasaver') !== '1' && !(navigator.connection && navigator.connection.saveData)) {
           var l = document.createElement('link');
           l.rel = 'preload'; l.as = 'image'; l.type = 'image/webp';
           l.setAttribute('imagesrcset', '/images/bienvenue-480.webp 480w, /images/bienvenue-720.webp 720w, /images/bienvenue.webp 941w');

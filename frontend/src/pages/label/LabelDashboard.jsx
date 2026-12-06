@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Building2, Clock, Headphones, Music2, Search, Trash2, UserPlus, Users } from 'lucide-react';
+import { CertifiedInfo } from '../../components/BadgeInfo';
 import api, { formatCount } from '../../lib/api';
 import Avatar from '../../components/Avatar';
 import { SongRow } from '../../components/SongItems';
@@ -68,7 +69,7 @@ const LabelDashboard = () => {
           <Avatar src={d.label.profilePic} name={d.label.name} size={56} />
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-sky-400">Espace label</p>
-            <h1 className="flex items-center gap-2 text-2xl font-black text-white sm:text-3xl">{d.label.name}</h1>
+            <h1 className="flex items-center gap-2 text-2xl font-black text-white sm:text-3xl">{d.label.name}{d.label.certified && <CertifiedInfo name={d.label.name} className="h-6 w-6" />}</h1>
           </div>
         </div>
         <div className="flex gap-2">

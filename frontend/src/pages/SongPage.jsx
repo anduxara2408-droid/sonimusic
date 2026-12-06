@@ -7,6 +7,7 @@ import { usePlayer } from '../context/PlayerContext';
 import { Cover, SectionTitle, SongRow } from '../components/SongItems';
 import { LikeButton, ShareButton } from '../components/SongActions';
 import Comments from '../components/Comments';
+import { Lyrics, OfflineButton } from '../components/SongExtras';
 
 const SongPage = () => {
   const { id } = useParams();
@@ -49,6 +50,7 @@ const SongPage = () => {
             <LikeButton songId={song.id} initialCount={stats?.likes ?? null} onChange={() => api.get(`/api/songs/${id}/stats`).then(({ data }) => setStats(data)).catch(() => {})} />
             <ShareButton song={song} />
           </div>
+          <div className="mt-4 flex justify-center sm:justify-start"><OfflineButton song={song} /></div>
           <div className="mt-3 flex justify-center sm:justify-start"><ReportLink title={song.title} songId={song.id} /></div>
         </div>
       </section>
@@ -82,6 +84,8 @@ const SongPage = () => {
           ))}
         </div>
       )}
+
+      <Lyrics song={song} />
 
       {song.description && <p className="mt-6 whitespace-pre-line text-sm text-gray-300">{song.description}</p>}
 
