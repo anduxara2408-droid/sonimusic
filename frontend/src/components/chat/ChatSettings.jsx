@@ -5,16 +5,22 @@ import api from '../../lib/api';
 // Paramètres de la messagerie : présence en ligne et appareils qui peuvent lire les messages.
 const ChatSettings = () => {
   const [presence, setPresence] = useState(null);
+  const [receipts, setReceipts] = useState(null);
   const [keys, setKeys] = useState(null);
   const [msg, setMsg] = useState('');
   useEffect(() => {
-    api.get('/api/chat/settings').then(({ data }) => setPresence(data.showPresence)).catch(() => setPresence(true));
+    api.get('/api/chat/settings').then(({ data }) => { setPresence(data.showPresence); setReceipts(data.showReadReceipts !== false); }).catch(() => { setPresence(true); setReceipts(true); });
     api.get('/api/chat/keys/mine').then(({ data }) => setKeys(data)).catch(() => setKeys([]));
   }, []);
   const toggle = async () => {
     const next = !presence;
     setPresence(next);
     try { await api.post('/api/chat/settings', { showPresence: next }); setMsg('Enregistré.'); } catch { setPresence(!next); setMsg('Erreur, réessaie.'); }
+  };
+  const toggleReceipts = async () => {
+    const next = !receipts;
+    setReceipts(next);
+    try { await api.post('/api/chat/settings', { showReadReceipts: next }); setMsg('Enregistré.'); } catch { setReceipts(!next); setMsg('Erreur, réessaie.'); }
   };
   const remove = async (k) => {
     if (!window.confirm(`Retirer « ${k.label || 'cet appareil'} » ? Il ne pourra plus lire les nouveaux messages tant qu’il n’ouvre pas à nouveau la messagerie.`)) return;
@@ -37,6 +43,20 @@ const ChatSettings = () => {
           )}
         </div>
         {msg && <p className="mt-2 text-xs text-emerald-300">{msg}</p>}
+      </section>
+
+      <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h2 className="font-bold text-white">Confirmations de lecture</h2>
+            <p className="mt-1 text-sm text-gray-400">Quand c’est activé, l’autre personne voit les deux coches bleues dès que tu as lu son message. Si tu désactives, tu ne verras plus non plus les coches bleues des autres. Les coches « envoyé » et « reçu » restent toujours visibles.</p>
+          </div>
+          {receipts === null ? <Loader className="h-5 w-5 animate-spin text-amber-400" /> : (
+            <button onClick={toggleReceipts} role="switch" aria-checked={receipts} aria-label="Confirmations de lecture" className={`relative h-7 w-12 flex-shrink-0 rounded-full transition ${receipts ? 'bg-emerald-500' : 'bg-white/20'}`}>
+              <span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition ${receipts ? 'left-6' : 'left-1'}`} />
+            </button>
+          )}
+        </div>
       </section>
 
       <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">

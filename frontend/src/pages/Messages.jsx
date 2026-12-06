@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import Avatar from '../components/Avatar';
 import { ATT_PREFIX, decryptMessage, e2eSupported, encryptFile, encryptMessage, ensureDeviceKey, parseAttachment, safetyCode } from '../lib/e2e';
 import Attachment from '../components/chat/Attachment';
-import { MicIcon, PaperclipIcon, PhoneIcon, StopIcon } from '../components/chat/Icons';
+import { MicIcon, PaperclipIcon, PhoneIcon, StopIcon, TickIcon, TicksIcon } from '../components/chat/Icons';
 import { useCall } from '../context/CallContext';
 import { timeAgo } from '../components/notifications/NotifItem';
 import { usePlayer } from '../context/PlayerContext';
@@ -74,7 +74,7 @@ const Chat = ({ id, onChanged }) => {
   const [menu, setMenu] = useState(false);
   const [code, setCode] = useState('');
   const [report, setReport] = useState(null);
-  const [live, setLive] = useState({ presence: null, otherLastReadId: null });
+  const [live, setLive] = useState({ presence: null, otherLastReadId: null, otherDeliveredId: null });
   const { start: startCall, call: activeCall } = useCall();
   const [rec, setRec] = useState(null); // enregistrement vocal en cours : { secs }
   const [uploading, setUploading] = useState(false);
@@ -91,7 +91,7 @@ const Chat = ({ id, onChanged }) => {
   const loadConv = useCallback(async () => {
     const { data } = await api.get(`/api/chat/conversations/${id}`);
     setConv(data); convRef.current = data;
-    setLive({ presence: data.presence, otherLastReadId: data.otherLastReadId });
+    setLive({ presence: data.presence, otherLastReadId: data.otherLastReadId, otherDeliveredId: data.otherDeliveredId });
     return data;
   }, [id]);
 
@@ -127,7 +127,7 @@ const Chat = ({ id, onChanged }) => {
     const t = setInterval(async () => {
       if (document.visibilityState !== 'visible') return;
       api.get(`/api/chat/conversations/${id}/status`).then(({ data: st }) => {
-        setLive({ presence: st.presence, otherLastReadId: st.otherLastReadId });
+        setLive({ presence: st.presence, otherLastReadId: st.otherLastReadId, otherDeliveredId: st.otherDeliveredId });
         if (convRef.current && st.status !== convRef.current.status) loadConv().catch(() => {});
       }).catch(() => {});
       try {
@@ -269,7 +269,6 @@ const Chat = ({ id, onChanged }) => {
   const cantWrite = conv.blockedByMe || conv.blockedMe || conv.status === 'DECLINED' || !o?.active || conv.isRequest || conv.requestLeft === 0;
 
   let lastDay = '';
-  const lastMine = [...msgs].reverse().find((m) => m.senderId === user.id && !m.deleted);
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-3 border-b border-white/10 px-3 py-2.5">
@@ -317,9 +316,15 @@ const Chat = ({ id, onChanged }) => {
                     : parseAttachment(m.text) ? <Attachment att={parseAttachment(m.text)} mine={mine} />
                     : <span className="whitespace-pre-wrap break-words">{m.text}</span>}
                   <span className={`ml-2 align-bottom text-[10px] ${mine ? 'text-black/60' : 'text-gray-400'}`}>{hhmm(m.createdAt)}</span>
+                  {mine && !m.deleted && (() => {
+                    // ✓ envoyé · ✓✓ reçu · ✓✓ bleus lu (si les deux personnes ont activé les confirmations de lecture)
+                    const read = live.otherLastReadId != null && live.otherLastReadId >= m.id;
+                    const got = read || (live.otherDeliveredId != null && live.otherDeliveredId >= m.id);
+                    const Ico = got ? TicksIcon : TickIcon;
+                    return <Ico className={`ml-1 inline-block h-3.5 w-3.5 align-bottom ${read ? 'text-sky-700' : 'text-black/55'}`} aria-label={read ? 'Lu' : got ? 'Reçu' : 'Envoyé'} />;
+                  })()}
                 </div>
               </div>
-              {lastMine?.id === m.id && live.otherLastReadId != null && live.otherLastReadId >= m.id && <p className="-mt-0.5 mb-1.5 text-right text-[10px] text-gray-400">Vu</p>}
             </React.Fragment>
           );
         })}
