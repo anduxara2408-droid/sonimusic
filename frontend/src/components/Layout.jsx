@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import PlayerBar from './PlayerBar';
+import AssistantWidget from './assistant/AssistantWidget';
 import Footer from './Footer';
 import CookieConsent from './CookieConsent';
 import AnnouncementBar from './AnnouncementBar';
@@ -225,6 +226,7 @@ const SiteLayout = ({ children }) => {
         </div>
       )}
 
+      <AssistantWidget />
       <div className={chatMode ? 'hidden md:block' : ''}><PlayerBar /></div>
 
       {/* Onglets du bas (téléphone) */}
