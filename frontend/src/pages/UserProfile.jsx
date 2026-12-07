@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import AskButton from '../components/assistant/AskButton';
 import ShareLink from '../components/ShareLink';
 import { CertifiedInfo, FounderInfo } from '../components/BadgeInfo';
 import { Link, Navigate, useParams } from 'react-router-dom';
@@ -48,6 +49,7 @@ const UserProfile = () => {
               {name}{p.verified && <CertifiedInfo name={name} teamVerified={p.teamVerified} className="h-7 w-7" />}
             </h1>
             <div className="mt-2 flex justify-center sm:justify-start"><ShareLink kind="account" id={id} title={name} /></div>
+            <div className="mt-2 flex justify-center sm:justify-start"><AskButton question={`Présente-moi ${name} sur SONIMUSIC : son style, ses titres et par où commencer.`} /></div>
             {p.handle && <p className="text-sm text-gray-400">@{p.handle}</p>}
             <p className="mt-1 flex flex-wrap items-center justify-center gap-x-3 text-sm text-gray-400 sm:justify-start">
               {place && <span className="flex items-center gap-1"><MapPin className="h-4 w-4" /> {place}</span>}
