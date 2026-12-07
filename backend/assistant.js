@@ -104,19 +104,38 @@ async function publicContext(pool, question) {
 }
 
 // --- Moteurs ---
-async function askGemini(key, system, msgs) {
-  const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function askGeminiModel(key, model, system, msgs) {
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, signal: AbortSignal.timeout(25000),
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, signal: AbortSignal.timeout(15000),
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: system }] },
       contents: msgs.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
       generationConfig: { temperature: 0.7, maxOutputTokens: 900 },
     }),
   });
-  if (!r.ok) throw Object.assign(new Error(`gemini ${r.status}`), { status: r.status });
+  if (!r.ok) throw Object.assign(new Error(`gemini ${model} ${r.status}`), { status: r.status });
   const j = await r.json();
   return (j.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('').trim();
+}
+// Plusieurs modèles Gemini dans l'ordre ; un nouvel essai si Google est surchargé (503) ou limite (429).
+async function askGemini(key, system, msgs) {
+  const models = (process.env.GEMINI_MODEL || 'gemini-flash-latest,gemini-flash-lite-latest,gemini-2.5-flash').split(',').map((m) => m.trim()).filter(Boolean);
+  let last;
+  for (const model of models) {
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const t = await askGeminiModel(key, model, system, msgs);
+        if (t) return t;
+        break;
+      } catch (e) {
+        last = e;
+        if (e.status && ![429, 500, 503].includes(e.status)) break;
+        if (attempt === 0) await wait(700);
+      }
+    }
+  }
+  throw last || new Error('gemini vide');
 }
 async function askGroq(key, system, msgs) {
   const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
