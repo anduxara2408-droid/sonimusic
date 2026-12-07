@@ -3,6 +3,26 @@ import { Link } from 'react-router-dom';
 import { Disc3, Plus, RefreshCw, CheckCircle2, Clock, XCircle, AlertCircle, Building2, Trash2 } from 'lucide-react';
 import api from '../lib/api';
 
+// Titres gratuits : l'artiste choisit s'ils passent à la radio.
+const RadioControl = ({ r, onChange }) => {
+  const [busy, setBusy] = useState(false);
+  if (r.mode !== 'FREE' || r.status !== 'PUBLISHED') return null;
+  const toggle = async (on) => {
+    setBusy(true);
+    try { await api.put(`/api/releases/${r.id}/radio`, { on }); onChange(); } catch { /* ignore */ } finally { setBusy(false); }
+  };
+  const on = r.radio !== false;
+  return (
+    <div className="mt-2 flex items-center gap-2 text-xs text-gray-400">
+      <button type="button" role="switch" aria-checked={on} disabled={busy} onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggle(!on); }}
+        className={`relative h-5 w-9 flex-shrink-0 rounded-full transition ${on ? 'bg-amber-500' : 'bg-white/20'}`}>
+        <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${on ? 'left-[18px]' : 'left-0.5'}`} />
+      </button>
+      Diffuser sur la radio SONIMUSIC
+    </div>
+  );
+};
+
 export const KIND_LABEL = { SINGLE: 'Single', EP: 'EP', MIXTAPE: 'Mixtape', ALBUM: 'Album' };
 
 const STATUS = {
@@ -145,6 +165,7 @@ export default function MySongs() {
                       {r.featuring && <p className="truncate text-xs text-gray-400">feat. {r.featuring}</p>}
                       {r.downloadAt && new Date(r.downloadAt) > new Date() && <p className="text-xs text-gray-400">Téléchargement des acheteurs à partir du {new Date(r.downloadAt).toLocaleDateString('fr-FR')}</p>}
                       <LabelControl r={r} onChange={load} />
+                      <RadioControl r={r} onChange={load} />
                       {r.rejectionReason && <p className="mt-1 text-xs text-red-300">Motif : {r.rejectionReason}</p>}
                     </div>
                   </div>
