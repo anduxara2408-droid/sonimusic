@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Building2, Headphones, Mic2, MailCheck, Music } from 'lucide-react';
 import api from '../lib/api';
 import PasswordInput from '../components/PasswordInput';
@@ -26,6 +26,8 @@ const strengthLabel = ['Trop court', 'Faible', 'Moyen', 'Bon', 'Excellent'];
 const strengthColor = ['bg-red-500', 'bg-red-500', 'bg-amber-500', 'bg-lime-500', 'bg-emerald-500'];
 
 const Register = () => {
+  const [sp] = useSearchParams();
+  const refCode = (sp.get('ref') || '').trim().slice(0, 20);
   const [form, setForm] = useState({ name: '', email: '', password: '', role: 'LISTENER', artistName: '', country: '' });
   const [accept, setAccept] = useState(false);
   const [error, setError] = useState('');
@@ -43,6 +45,7 @@ const Register = () => {
     setLoading(true);
     try {
       const payload = { ...form, name: form.name.trim(), email: form.email.trim() };
+      if (refCode) payload.ref = refCode;
       if (payload.role === 'LISTENER') { delete payload.artistName; }
       if (payload.role === 'LABEL' && !payload.country.trim()) { setLoading(false); return setError('Indique le pays du label.'); }
       const { data } = await api.post('/api/auth/register', payload);
