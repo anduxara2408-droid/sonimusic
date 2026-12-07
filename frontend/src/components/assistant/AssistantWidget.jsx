@@ -10,14 +10,24 @@ const Send = ({ className }) => <svg viewBox="0 0 24 24" className={className} f
 const SUGGESTIONS = ['Comment publier ma première sortie ?', 'Explique-moi la certification', 'Qui a inventé le hip-hop ?', 'Comment améliorer mon flow ?'];
 
 // Affichage sûr : gras **x**, chemins du site cliquables, retours à la ligne. Aucun HTML brut.
-const Rich = ({ text, onNav }) => {
-  const parts = String(text).split(/(\*\*[^*]+\*\*|\/(?:song|user|certification|parrainage|studio\/publish|rejoindre|contact|library|settings|dashboard|revenus|messages|register)(?:\/\d+)?)/g);
-  return parts.map((p, i) => {
-    if (/^\*\*[^*]+\*\*$/.test(p)) return <b key={i}>{p.slice(2, -2)}</b>;
-    if (/^\/(?:song|user|certification|parrainage|studio\/publish|rejoindre|contact|library|settings|dashboard|revenus|messages|register)(?:\/\d+)?$/.test(p)) return <Link key={i} to={p} onClick={onNav} className="font-semibold text-amber-300 underline">{p}</Link>;
-    return <React.Fragment key={i}>{p}</React.Fragment>;
-  });
+const PATHS = '(?:song|user|certification|parrainage|studio\\/publish|rejoindre|contact|library|settings|dashboard|revenus|messages|register)(?:\\/\\d+)?';
+const RE = new RegExp(`(\\[[^\\]]{1,80}\\]\\([^)\\s]{1,200}\\)|\\*\\*[^*]+\\*\\*|/${PATHS})`, 'g');
+const ONLY_PATH = new RegExp(`^/${PATHS}$`);
+const internal = (url) => {
+  const u = url.replace(/^https?:\/\/(www\.)?sonimusic\.online/i, '');
+  return ONLY_PATH.test(u) ? u : null;
 };
+// Affichage sûr : gras, liens markdown vers le site, chemins cliquables. Aucun HTML brut.
+const Rich = ({ text, onNav }) => String(text).split(RE).map((p, i) => {
+  const md = p.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/);
+  if (md) {
+    const to = internal(md[2]);
+    return to ? <Link key={i} to={to} onClick={onNav} className="font-semibold text-amber-300 underline">{md[1]}</Link> : <React.Fragment key={i}>{md[1]}</React.Fragment>;
+  }
+  if (/^\*\*[^*]+\*\*$/.test(p)) return <b key={i}>{p.slice(2, -2)}</b>;
+  if (ONLY_PATH.test(p)) return <Link key={i} to={p} onClick={onNav} className="font-semibold text-amber-300 underline">{p}</Link>;
+  return <React.Fragment key={i}>{p}</React.Fragment>;
+});
 
 const AssistantWidget = () => {
   const { user, isAuthenticated } = useAuth();
