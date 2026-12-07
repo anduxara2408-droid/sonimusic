@@ -2,7 +2,7 @@ import React, { Suspense, useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Home, Rss, Search, Library, Radio, Trophy, Users, Disc3, Heart, ListMusic, Upload,
-  LayoutDashboard, Shield, LogOut, LogIn, UserPlus, Menu, X, Headset, User, Building2, CreditCard, Settings, Sparkles, Album, TrendingUp, MessageCircle, Music, BadgeCheck,
+  LayoutDashboard, Shield, LogOut, LogIn, UserPlus, Menu, X, Headset, User, Building2, CreditCard, Settings, Sparkles, Album, TrendingUp, MessageCircle, Music, BadgeCheck, Share2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import PlayerBar from './PlayerBar';
@@ -90,6 +90,7 @@ const SiteLayout = ({ children }) => {
     { to: '/studio/publish', icon: Upload, label: 'Publier une sortie' },
     { to: '/revenus', icon: TrendingUp, label: 'Ventes et revenus' },
     { to: '/certification', icon: BadgeCheck, label: 'Certification' },
+    { to: '/parrainage', icon: Share2, label: 'Parrainage' },
     { to: '/settings', icon: Settings, label: 'Profil et paramètres' },
   ];
   const label = [
@@ -97,6 +98,7 @@ const SiteLayout = ({ children }) => {
     { to: '/studio/publish', icon: Upload, label: 'Publier une sortie' },
     { to: '/revenus', icon: TrendingUp, label: 'Ventes et revenus' },
     { to: '/certification', icon: BadgeCheck, label: 'Certification' },
+    { to: '/parrainage', icon: Share2, label: 'Parrainage' },
     { to: '/settings', icon: Settings, label: 'Profil et paramètres' },
   ];
   const beatmaker = [

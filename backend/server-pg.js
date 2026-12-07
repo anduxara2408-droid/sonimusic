@@ -20,6 +20,7 @@ import { registerKycRoutes, KYC_SCHEMA_SQL } from './kyc.js';
 import { registerPaymentRoutes, PAYMENTS_SCHEMA_SQL } from './payments.js';
 import { registerCallRoutes } from './calls.js';
 import { registerPasskeyRoutes, PASSKEY_SCHEMA_SQL } from './passkeys.js';
+import { registerReferralRoutes, REFERRAL_SCHEMA_SQL, linkReferral } from './referral.js';
 import { registerBadgeRoutes, BADGE_SCHEMA_SQL, certSql } from './badge.js';
 import { registerNotificationRoutes, NOTIFY_SCHEMA_SQL, notify, nameOf } from './notify.js';
 import { registerChatRoutes, CHAT_SCHEMA_SQL } from './chat.js';
@@ -421,6 +422,7 @@ app.post('/api/auth/register', registerLimiter, async (req, res) => {
     const newUser = result.rows[0];
     await assignHandle(pool, { id: newUser.id, name: cleanName, artistName: artistNameCheck.value }).catch(() => {});
     recordSignup(pool, newUser.id, req).catch(() => {});
+    if (req.body?.ref) await linkReferral(pool, newUser.id, req.body.ref);
 
     if (needsVerification) {
       sendVerificationEmail({ ...newUser, name: cleanName }).catch((emailError) => {
@@ -1179,6 +1181,7 @@ registerBrandRoutes(app, { pool, authenticateToken, requireAdmin: adminApi.requi
 registerBeatRoutes(app, { pool, authenticateToken, optionalAuth, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, requireAdmin: adminApi.requireAdmin });
 registerCallRoutes(app, { pool, authenticateToken, rateLimit });
 registerPasskeyRoutes(app, { pool, authenticateToken, rateLimit, signToken, securityApi, accountDeps, frontendUrl: FRONTEND_URL });
+registerReferralRoutes(app, { pool, authenticateToken, frontendUrl: FRONTEND_URL });
 registerBadgeRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, disableJobs: process.env.DISABLE_JOBS === '1' });
 registerPaymentRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, supportEmail: process.env.SUPPORT_EMAIL || 'contact@sonimusic.online', disableJobs: process.env.DISABLE_JOBS === '1' });
 
@@ -1224,7 +1227,7 @@ app.listen(PORT, () => {
       .then(() => {
         console.log('🗄️ Base de données : ✅ connectée');
         return ensureSchema(pool)
-          .then(() => pool.query(FEATURES_SCHEMA_SQL + SUPPORT_SCHEMA_SQL + RELEASES_SCHEMA_SQL + LABEL_SCHEMA_SQL + ACCOUNTS_SCHEMA_SQL + SPACES_SCHEMA_SQL + ADMIN_SCHEMA_SQL + SECURITY_SCHEMA_SQL + KYC_SCHEMA_SQL + PAYMENTS_SCHEMA_SQL + BADGE_SCHEMA_SQL + PASSKEY_SCHEMA_SQL + NOTIFY_SCHEMA_SQL + CHAT_SCHEMA_SQL + IDENTITY_SCHEMA_SQL + PUBLISHING_SCHEMA_SQL + SOCIAL_SCHEMA_SQL + BEATS_SCHEMA_SQL + PROGRAM_SCHEMA_SQL + MONETIZE_SCHEMA_SQL))
+          .then(() => pool.query(FEATURES_SCHEMA_SQL + SUPPORT_SCHEMA_SQL + RELEASES_SCHEMA_SQL + LABEL_SCHEMA_SQL + ACCOUNTS_SCHEMA_SQL + SPACES_SCHEMA_SQL + ADMIN_SCHEMA_SQL + SECURITY_SCHEMA_SQL + KYC_SCHEMA_SQL + PAYMENTS_SCHEMA_SQL + BADGE_SCHEMA_SQL + PASSKEY_SCHEMA_SQL + NOTIFY_SCHEMA_SQL + CHAT_SCHEMA_SQL + IDENTITY_SCHEMA_SQL + PUBLISHING_SCHEMA_SQL + SOCIAL_SCHEMA_SQL + BEATS_SCHEMA_SQL + PROGRAM_SCHEMA_SQL + MONETIZE_SCHEMA_SQL + REFERRAL_SCHEMA_SQL))
           .then(() => backfillHandles(pool))
           .then(() => console.log('🗄️ Schéma : ✅ tables vérifiées'))
           .catch((err) => console.error('🗄️ Schéma : ❌ échec de l\'initialisation -', err.code || err.message));

@@ -1,5 +1,6 @@
 // Publication de musique : envois sécurisés, contrôles automatiques,
 // validation par l'équipe, avertissements et diffusion protégée.
+import { rewardReferrer } from './referral.js';
 import { parseFeaturing, parseLabel, parseDownloadAt, announceCredits, DRAFT_KEEP_SQL } from './publishing.js';
 import { notify as pushNotify, notifyAdmins, notifyFollowers } from './notify.js';
 import { layout } from './emails.js';
@@ -610,6 +611,7 @@ export function registerReleaseRoutes(app, deps) {
         // Le brouillon a servi : on le supprime.
         if (toInt(b.draftId)) await client.query('DELETE FROM "ReleaseDraft" WHERE id = $1 AND "userId" = $2', [toInt(b.draftId), userId]);
         await client.query('COMMIT');
+        if (publishNow) rewardReferrer(pool, userId).catch(() => {});
       } catch (e) {
         await client.query('ROLLBACK').catch(() => {});
         if (e.http === 409) return res.status(409).json({ error: 'Un des fichiers est déjà utilisé dans une autre sortie.' });
@@ -803,6 +805,7 @@ export function registerReleaseRoutes(app, deps) {
       const proofs = proofIds.length ? (await pool.query('SELECT id, bucket, key, "originalName", meta FROM "Upload" WHERE id = ANY($1::int[])', [proofIds])).rows
         .map((p) => ({ id: p.id, name: p.originalName, format: p.meta?.format, url: presign({ method: 'GET', bucket: p.bucket, key: p.key, expires: 3600 }) })) : [];
       const cover = r.coverUploadId ? (await pool.query('SELECT meta, checks FROM "Upload" WHERE id = $1', [r.coverUploadId])).rows[0] : null;
+      if (action === 'approve') await rewardReferrer(pool, r.artistId);
       const strikes = await activeStrikes(r.artistId);
       const history = (await pool.query(
         `SELECT status, COUNT(*)::int AS n FROM "Release" WHERE "artistId" = $1 GROUP BY status`, [r.artistId],
