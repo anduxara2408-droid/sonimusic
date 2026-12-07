@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Loader, Trash2, X } from 'lucide-react';
-import api from '../../lib/api';
+import api, { API_URL } from '../../lib/api';
+import { deviceId } from '../../lib/device';
 import { ASSISTANT_NAME } from '../../lib/assistant';
 import { useAuth } from '../../context/AuthContext';
 import Avatar from './Avatar';
@@ -52,22 +53,68 @@ const AssistantWidget = () => {
   useEffect(() => { if (open && isAuthenticated && !st) api.get('/api/assistant/status').then(({ data }) => setSt(data)).catch(() => {}); }, [open, isAuthenticated, st]);
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [msgs, busy, open]);
 
+  // Réponse écrite en direct : le serveur envoie des lignes JSON {t:"texte"} puis {done:true}.
   const send = useCallback(async (q) => {
     const content = (q ?? text).trim();
     if (!content || busy) return;
     setErr(''); setText(''); setBusy(true);
     const next = [...msgs, { role: 'user', content }];
-    setMsgs(next);
+    setMsgs([...next, { role: 'assistant', content: '' }]);
+    let acc = '';
+    let meta = {};
     try {
-      const { data } = await api.post('/api/assistant/chat', { messages: next.slice(-10) });
-      setMsgs([...next, { role: 'assistant', content: data.reply }]);
-      setSt((s) => ({ ...(s || {}), available: true, limit: data.limit, left: data.left }));
+      const res = await fetch(`${API_URL}/api/assistant/stream`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('token') || ''}`, 'X-Device-Id': deviceId() },
+        body: JSON.stringify({ messages: next.slice(-10).map(({ role, content: c }) => ({ role, content: c })) }),
+      });
+      if (!res.ok || !res.body) {
+        const j = await res.json().catch(() => ({}));
+        if (res.status === 429) setSt((s) => ({ ...(s || {}), left: 0 }));
+        throw new Error(j.error || 'Impossible de joindre l’assistant.');
+      }
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let buf = '';
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf('\n')) >= 0) {
+          const line = buf.slice(0, i).trim();
+          buf = buf.slice(i + 1);
+          if (!line) continue;
+          let o; try { o = JSON.parse(line); } catch { continue; }
+          if (o.error) throw new Error(o.error);
+          if (o.t) { acc += o.t; setMsgs([...next, { role: 'assistant', content: acc }]); }
+          if (o.done) meta = o;
+        }
+      }
+      setMsgs([...next, { role: 'assistant', content: acc, logId: meta.logId }]);
+      if (meta.limit) setSt((s) => ({ ...(s || {}), available: true, limit: meta.limit, left: meta.left }));
     } catch (e) {
-      setErr(e.response?.data?.error || 'Impossible de joindre l’assistant.');
-      if (e.response?.status === 429) setSt((s) => ({ ...(s || {}), left: 0 }));
+      setErr(e.message || 'Impossible de joindre l’assistant.');
+      setMsgs(acc ? [...next, { role: 'assistant', content: acc }] : next);
     }
     setBusy(false);
   }, [text, busy, msgs]);
+
+  const rate = (i, up) => {
+    const m = msgs[i];
+    if (!m?.logId || m.rating) return;
+    setMsgs((all) => all.map((x, k) => (k === i ? { ...x, rating: up ? 1 : -1 } : x)));
+    api.post('/api/assistant/feedback', { logId: m.logId, up }).catch(() => {});
+  };
+
+  // Les boutons « Demander à l'assistant » des autres pages envoient la question ici.
+  const sendRef = useRef(send);
+  sendRef.current = send;
+  useEffect(() => {
+    const onAsk = (e) => { const q = e.detail?.text; if (!q) return; setOpen(true); setTimeout(() => sendRef.current(q), 50); };
+    window.addEventListener('assistant:ask', onAsk);
+    return () => window.removeEventListener('assistant:ask', onAsk);
+  }, []);
 
   if (!isAuthenticated) return null;
   if (loc.pathname.startsWith('/messages') || loc.pathname.startsWith('/admin') || loc.pathname.startsWith('/call')) return null;
@@ -101,14 +148,20 @@ const AssistantWidget = () => {
                 </div>
               </div>
             )}
-            {msgs.map((m, i) => (
-              <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+            {msgs.map((m, i) => (m.role === 'assistant' && !m.content ? null : (
+              <div key={i} className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}>
                 <div className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-sm leading-relaxed ${m.role === 'user' ? 'bg-amber-500 text-black' : 'bg-white/10 text-gray-100'}`}>
                   {m.role === 'user' ? m.content : <Rich text={m.content} onNav={() => setOpen(false)} />}
                 </div>
+                {m.role === 'assistant' && m.logId && (
+                  <div className="mt-1 flex gap-1 pl-1 text-xs text-gray-500">
+                    <button onClick={() => rate(i, true)} aria-label="Réponse utile" className={`rounded px-1.5 py-0.5 hover:bg-white/10 ${m.rating === 1 ? 'text-emerald-400' : ''}`}>👍</button>
+                    <button onClick={() => rate(i, false)} aria-label="Réponse à améliorer" className={`rounded px-1.5 py-0.5 hover:bg-white/10 ${m.rating === -1 ? 'text-red-400' : ''}`}>👎</button>
+                  </div>
+                )}
               </div>
-            ))}
-            {busy && <div className="flex"><div className="rounded-2xl bg-white/10 px-3.5 py-2"><Loader className="h-4 w-4 animate-spin text-amber-400" /></div></div>}
+            )))}
+            {busy && !msgs[msgs.length - 1]?.content && <div className="flex"><div className="rounded-2xl bg-white/10 px-3.5 py-2"><Loader className="h-4 w-4 animate-spin text-amber-400" /></div></div>}
             {err && <p className="rounded-xl bg-red-500/10 p-3 text-sm text-red-300">{err}</p>}
             <div ref={end} />
           </div>
@@ -116,7 +169,7 @@ const AssistantWidget = () => {
             <textarea value={text} onChange={(e) => setText(e.target.value.slice(0, 1000))} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} rows={1} placeholder="Ta question…" aria-label="Ta question" className="max-h-28 min-h-[40px] flex-1 resize-none rounded-2xl border border-white/10 bg-black/40 px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-amber-500 focus:outline-none" />
             <button disabled={busy || !text.trim()} aria-label="Envoyer" className="rounded-full bg-amber-500 p-2.5 text-black hover:bg-amber-400 disabled:opacity-40"><Send className="h-4 w-4" /></button>
           </form>
-          <p className="px-4 pb-2 text-center text-[10px] text-gray-500">L’IA peut se tromper. Ne partage pas de mot de passe.</p>
+          <p className="px-4 pb-2 text-center text-[10px] text-gray-500">L’IA peut se tromper. Ne partage pas de mot de passe. Les questions sont lues sans nom pour améliorer le site.</p>
         </div>
       )}
     </>

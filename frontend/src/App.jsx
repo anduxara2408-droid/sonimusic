@@ -67,6 +67,7 @@ const SecurityAlert = lazy(() => import('./pages/SecurityAlert'));
 const Settings = lazy(() => import('./pages/Settings'));
 const Checkout = lazy(() => import('./pages/store/Checkout'));
 const Referral = lazy(() => import('./pages/Referral'));
+const AdminAssistant = lazy(() => import('./pages/admin/AdminAssistant'));
 const Certification = lazy(() => import('./pages/Certification'));
 const Join = lazy(() => import('./pages/Join'));
 const Purchases = lazy(() => import('./pages/store/Purchases'));
@@ -213,6 +214,7 @@ function App() {
             <Route path="/admin/reseaux" element={<AdminRoute><AdminLayout><AdminSocial /></AdminLayout></AdminRoute>} />
             <Route path="/admin/argent" element={<AdminRoute><AdminLayout><AdminFinance /></AdminLayout></AdminRoute>} />
             <Route path="/admin/monetisation" element={<AdminRoute><AdminLayout><AdminMonetize /></AdminLayout></AdminRoute>} />
+            <Route path="/admin/assistant" element={<AdminRoute><AdminLayout><AdminAssistant /></AdminLayout></AdminRoute>} />
             <Route path="/admin/audit" element={<AdminRoute><AdminLayout><AdminAudit /></AdminLayout></AdminRoute>} />
             {/* Anciennes adresses de l'administration : redirigées vers les nouvelles pages */}
             <Route path="/admin/artists" element={<Navigate to="/admin/users?role=ARTIST" replace />} />

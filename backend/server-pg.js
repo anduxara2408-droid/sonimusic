@@ -1182,7 +1182,7 @@ registerBrandRoutes(app, { pool, authenticateToken, requireAdmin: adminApi.requi
 registerBeatRoutes(app, { pool, authenticateToken, optionalAuth, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, requireAdmin: adminApi.requireAdmin });
 registerCallRoutes(app, { pool, authenticateToken, rateLimit });
 registerPasskeyRoutes(app, { pool, authenticateToken, rateLimit, signToken, securityApi, accountDeps, frontendUrl: FRONTEND_URL });
-registerAssistantRoutes(app, { pool, authenticateToken, rateLimit });
+registerAssistantRoutes(app, { pool, authenticateToken, rateLimit, requireAdmin: adminApi.requireAdmin });
 registerReferralRoutes(app, { pool, authenticateToken, frontendUrl: FRONTEND_URL });
 registerBadgeRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, disableJobs: process.env.DISABLE_JOBS === '1' });
 registerPaymentRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, supportEmail: process.env.SUPPORT_EMAIL || 'contact@sonimusic.online', disableJobs: process.env.DISABLE_JOBS === '1' });

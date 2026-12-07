@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import ReportLink from '../components/ReportLink';
+import AskButton from '../components/assistant/AskButton';
 import { Link, useParams } from 'react-router-dom';
 import { Headphones, Heart, MessageCircle, Pause, Play, Share2, Users } from 'lucide-react';
 import api, { artistNameOf, formatCount, formatDuration } from '../lib/api';
@@ -43,6 +44,7 @@ const SongPage = () => {
           <h1 className="mt-1 break-words text-3xl font-black text-white sm:text-4xl">{song.title}</h1>
           <Link to={song.artist?.id ? `/artist/${song.artist.id}` : '#'} className="mt-2 inline-block text-base font-semibold text-gray-200 hover:underline">{artistNameOf(song)}</Link>
           {song.duration ? <span className="ml-2 text-sm text-gray-500">· {formatDuration(song.duration)}</span> : null}
+          <div className="mt-3 flex justify-center sm:justify-start"><AskButton question={`Parle-moi du titre « ${song.title} » de ${artistNameOf(song)} : son style, son univers et des titres proches à écouter.`} /></div>
           <div className="mt-5 flex items-center justify-center gap-5 sm:justify-start">
             <button onClick={onPlay} className="flex h-14 w-14 items-center justify-center rounded-full bg-amber-500 text-black shadow-xl hover:scale-105" aria-label="Lecture">
               {active && isPlaying ? <Pause className="h-6 w-6" fill="currentColor" /> : <Play className="ml-1 h-6 w-6" fill="currentColor" />}

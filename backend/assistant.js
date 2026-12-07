@@ -9,6 +9,19 @@ CREATE TABLE IF NOT EXISTS "AssistantUsage" (
   count    INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY ("userId", day)
 );
+-- Journal anonyme (aucun identifiant de personne) pour améliorer le site.
+CREATE TABLE IF NOT EXISTS "AssistantLog" (
+  id          SERIAL PRIMARY KEY,
+  day         DATE NOT NULL DEFAULT (NOW() AT TIME ZONE 'UTC')::date,
+  role        TEXT,
+  category    TEXT NOT NULL DEFAULT 'autre',
+  question    TEXT NOT NULL,
+  answered    BOOLEAN NOT NULL DEFAULT true,
+  ms          INTEGER,
+  rating      SMALLINT,
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS assistantlog_day_idx ON "AssistantLog" (day);
 `;
 
 export const DAILY_LIMIT = Number(process.env.ASSISTANT_DAILY_LIMIT) || 20;
@@ -147,14 +160,109 @@ async function askGroq(key, system, msgs) {
   const j = await r.json();
   return String(j.choices?.[0]?.message?.content || '').trim();
 }
+
+// --- Réponse en direct (flux) ---
+async function* sseLines(res) {
+  const dec = new TextDecoder();
+  let buf = '';
+  for await (const chunk of res.body) {
+    buf += dec.decode(chunk, { stream: true });
+    let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i).trim();
+      buf = buf.slice(i + 1);
+      if (line.startsWith('data:')) yield line.slice(5).trim();
+    }
+  }
+}
+async function* gemRaw(key, model, system, msgs) {
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, signal: AbortSignal.timeout(25000),
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: system }] },
+      contents: msgs.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+      generationConfig: { temperature: 0.7, maxOutputTokens: 900 },
+    }),
+  });
+  if (!r.ok) throw Object.assign(new Error(`gemini ${model} ${r.status}`), { status: r.status });
+  for await (const d of sseLines(r)) {
+    try { const t = (JSON.parse(d).candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join(''); if (t) yield t; } catch { /* ligne incomplète */ }
+  }
+}
+async function* groqRaw(key, system, msgs) {
+  const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(25000),
+    body: JSON.stringify({ model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile', temperature: 0.7, max_tokens: 900, stream: true, messages: [{ role: 'system', content: system }, ...msgs] }),
+  });
+  if (!r.ok) throw Object.assign(new Error(`groq ${r.status}`), { status: r.status });
+  for await (const d of sseLines(r)) {
+    if (d === '[DONE]') return;
+    try { const t = JSON.parse(d).choices?.[0]?.delta?.content; if (t) yield t; } catch { /* ligne incomplète */ }
+  }
+}
+// Réessaie une fois si le moteur est surchargé, tant qu'aucun texte n'est parti.
+async function* withRetry(open, retryable = [429, 500, 503]) {
+  let last;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    let started = false;
+    try {
+      for await (const t of open()) { started = true; yield t; }
+      if (started) return;
+      last = new Error('vide');
+      break;
+    } catch (e) {
+      if (started) throw e;
+      last = e;
+      if (e.status && !retryable.includes(e.status)) break;
+      if (attempt === 0) await wait(700);
+    }
+  }
+  throw last;
+}
+async function* streamGemini(key, system, msgs) {
+  const models = (process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite,gemini-flash-lite-latest,gemini-flash-latest').split(',').map((m) => m.trim()).filter(Boolean);
+  let last;
+  for (const model of models) {
+    let started = false;
+    try {
+      for await (const t of withRetry(() => gemRaw(key, model, system, msgs))) { started = true; yield t; }
+      return;
+    } catch (e) { if (started) throw e; last = e; }
+  }
+  throw last || new Error('gemini vide');
+}
+const streamGroq = (key, system, msgs) => withRetry(() => groqRaw(key, system, msgs));
+const streamEngines = () => [
+  process.env.GEMINI_API_KEY && ((s, m) => streamGemini(process.env.GEMINI_API_KEY, s, m)),
+  process.env.GROQ_API_KEY && ((s, m) => streamGroq(process.env.GROQ_API_KEY, s, m)),
+].filter(Boolean);
+
+// --- Journal anonyme ---
+const CATEGORIES = [
+  ['Certification et badge', /certif|badge|identit|verifi|essai gratuit/],
+  ['Paiement et revenus', /pai|paye|bankily|masrvi|argent|prix|mru|vente|vendre|revenu|retrait|facture/],
+  ['Publier de la musique', /publi|sortie|upload|single|album|\bep\b|pochette|titre|mettre en ligne|distribu/],
+  ['Parrainage', /parrain|inviter|invitation/],
+  ['Compte et connexion', /compte|connex|mot de passe|inscri|email|e-mail|profil|supprim/],
+  ['Messages et appels', /message|appel|chat|conversation/],
+  ['Écoute et application', /ecout|hors ligne|offline|playlist|favori|telecharg|donnees|lecteur|abonn/],
+  ['Droits et licences', /droit|licence|sample|copyright|contrat|sacem|isrc|upc/],
+  ['Rap et culture hip-hop', /rap|hip.?hop|flow|rime|punchline|freestyle|beat|prod|rappeur|mc\b|drill|trap|boom bap|texte|ecrire|ecriture|studio|mixage|mastering/],
+];
+const norm = (t) => String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+export const categoryOf = (q) => (CATEGORIES.find(([, re]) => re.test(norm(q))) || ['Autre'])[0];
+// Retire e-mails, numéros et liens avant d'enregistrer la question.
+export const scrub = (q) => String(q).replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[e-mail]').replace(/https?:\/\/\S+/g, '[lien]').replace(/\+?\d[\d\s().-]{6,}\d/g, '[numéro]').slice(0, 300);
+const STOP = new Set('les des une pour que qui dans est pas sur par avec mon mes ton tes son ses nous vous ils elle elles ceci cela comment quoi quel quelle quels quelles peux peut veux fait faire etre avoir sont mais plus tout tous cette cet ces aux the and you pourquoi quand donc alors aussi bien tres sonimusic site'.split(' '));
 export const engines = () => [
   process.env.GEMINI_API_KEY && ((s, m) => askGemini(process.env.GEMINI_API_KEY, s, m)),
   process.env.GROQ_API_KEY && ((s, m) => askGroq(process.env.GROQ_API_KEY, s, m)),
 ].filter(Boolean);
 
-export function registerAssistantRoutes(app, { pool, authenticateToken, rateLimit }) {
+export function registerAssistantRoutes(app, { pool, authenticateToken, rateLimit, requireAdmin }) {
   const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
   const limiter = rateLimit({ name: 'assistant', windowMs: 60 * 1000, max: 8 });
+  const rateLimiter = rateLimit({ name: 'assistant-rate', windowMs: 60 * 1000, max: 20 });
 
   const quota = async (userId) => {
     const cert = (await pool.query(`SELECT ${certSql('u')} AS c FROM "User" u WHERE u.id = $1`, [userId])).rows[0]?.c;
@@ -162,39 +270,121 @@ export function registerAssistantRoutes(app, { pool, authenticateToken, rateLimi
     const used = (await pool.query('SELECT count FROM "AssistantUsage" WHERE "userId" = $1 AND day = (NOW() AT TIME ZONE \'UTC\')::date', [userId])).rows[0]?.count || 0;
     return { limit, used, left: Math.max(0, limit - used), certified: Boolean(cert) };
   };
+  const refund = (userId) => pool.query(`UPDATE "AssistantUsage" SET count = GREATEST(0, count - 1) WHERE "userId" = $1 AND day = (NOW() AT TIME ZONE 'UTC')::date`, [userId]).catch(() => {});
 
-  app.get('/api/assistant/status', authenticateToken, wrap(async (req, res) => {
-    res.json({ available: engines().length > 0, ...(await quota(req.user.id)) });
-  }));
-
-  app.post('/api/assistant/chat', authenticateToken, limiter, wrap(async (req, res) => {
+  // Vérifie la demande, réserve une question du quota et prépare le contexte. Renvoie null après avoir répondu en cas d'erreur.
+  const prepare = async (req, res) => {
     const list = Array.isArray(req.body?.messages) ? req.body.messages.slice(-MAX_HISTORY) : [];
     const msgs = list.map((m) => ({ role: m?.role === 'assistant' ? 'assistant' : 'user', content: sanitize(m?.content).slice(0, MAX_CHARS) })).filter((m) => m.content);
-    if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return res.status(400).json({ error: 'Écris ta question.' });
     while (msgs.length && msgs[0].role !== 'user') msgs.shift();
-    const engs = engines();
-    if (!engs.length) return res.status(503).json({ error: 'L’assistant arrive bientôt. Reviens vite !' });
-
-    // Réserve une question du quota (atomique) avant d'appeler le moteur ; rendue si le moteur échoue.
+    if (!msgs.length || msgs[msgs.length - 1].role !== 'user') { res.status(400).json({ error: 'Écris ta question.' }); return null; }
+    if (!engines().length) { res.status(503).json({ error: 'L’assistant arrive bientôt. Reviens vite !' }); return null; }
     const q = await quota(req.user.id);
     const got = await pool.query(
       `INSERT INTO "AssistantUsage" ("userId", day, count) VALUES ($1, (NOW() AT TIME ZONE 'UTC')::date, 1)
        ON CONFLICT ("userId", day) DO UPDATE SET count = "AssistantUsage".count + 1 WHERE "AssistantUsage".count < $2 RETURNING count`,
       [req.user.id, q.limit],
     );
-    if (!got.rows[0]) return res.status(429).json({ error: `Tu as utilisé tes ${q.limit} questions du jour. Reviens demain${q.certified ? '' : ' ou active la certification pour en avoir plus'}.`, limit: q.limit, left: 0 });
-
+    if (!got.rows[0]) { res.status(429).json({ error: `Tu as utilisé tes ${q.limit} questions du jour. Reviens demain${q.certified ? '' : ' ou active la certification pour en avoir plus'}.`, limit: q.limit, left: 0 }); return null; }
     const me = (await pool.query('SELECT role, COALESCE("artistName", name) AS who FROM "User" WHERE id = $1', [req.user.id])).rows[0] || {};
-    const context = await publicContext(pool, msgs[msgs.length - 1].content).catch(() => '');
+    const question = msgs[msgs.length - 1].content;
+    const context = await publicContext(pool, question).catch(() => '');
     const system = `${KNOWLEDGE}\n${PLATFORM}\n# Données publiques de SONIMUSIC (à l'instant)\n${context}\n\n# Personne connectée\nNom affiché : ${me.who || 'inconnu'} ; rôle : ${me.role || '?'}.`;
-    let answer = '';
-    for (const eng of engs) {
-      try { answer = await eng(system, msgs); if (answer) break; } catch (e) { console.error('Assistant:', e.message); }
-    }
-    if (!answer) {
-      await pool.query(`UPDATE "AssistantUsage" SET count = GREATEST(0, count - 1) WHERE "userId" = $1 AND day = (NOW() AT TIME ZONE 'UTC')::date`, [req.user.id]).catch(() => {});
-      return res.status(502).json({ error: 'L’assistant est occupé. Réessaie dans un instant (ta question n’est pas décomptée).' });
-    }
-    res.json({ reply: answer, limit: q.limit, left: Math.max(0, q.limit - got.rows[0].count) });
+    return { msgs, system, question, role: me.role, q, left: Math.max(0, q.limit - got.rows[0].count) };
+  };
+  const logQuestion = async (ctx, answered, ms) => {
+    try {
+      if (Math.random() < 0.02) await pool.query(`DELETE FROM "AssistantLog" WHERE "createdAt" < NOW() - INTERVAL '90 days'`);
+      return (await pool.query(
+        'INSERT INTO "AssistantLog" (role, category, question, answered, ms) VALUES ($1,$2,$3,$4,$5) RETURNING id',
+        [ctx.role || null, categoryOf(ctx.question), scrub(ctx.question), answered, ms],
+      )).rows[0].id;
+    } catch { return null; }
+  };
+
+  app.get('/api/assistant/status', authenticateToken, wrap(async (req, res) => {
+    res.json({ available: engines().length > 0, ...(await quota(req.user.id)) });
   }));
+
+  // Réponse d'un coup (secours).
+  app.post('/api/assistant/chat', authenticateToken, limiter, wrap(async (req, res) => {
+    const ctx = await prepare(req, res);
+    if (!ctx) return;
+    const t0 = Date.now();
+    let answer = '';
+    for (const eng of engines()) {
+      try { answer = await eng(ctx.system, ctx.msgs); if (answer) break; } catch (e) { console.error('Assistant:', e.message); }
+    }
+    if (!answer) { await refund(req.user.id); return res.status(502).json({ error: 'L’assistant est occupé. Réessaie dans un instant (ta question n’est pas décomptée).' }); }
+    const logId = await logQuestion(ctx, true, Date.now() - t0);
+    res.json({ reply: answer, limit: ctx.q.limit, left: ctx.left, logId });
+  }));
+
+  // Réponse écrite en direct : lignes JSON séparées par des retours à la ligne.
+  app.post('/api/assistant/stream', authenticateToken, limiter, wrap(async (req, res) => {
+    const ctx = await prepare(req, res);
+    if (!ctx) return;
+    const t0 = Date.now();
+    res.status(200).set({ 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', 'X-Accel-Buffering': 'no' });
+    res.flushHeaders?.();
+    const send = (o) => res.write(`${JSON.stringify(o)}\n`);
+    let sent = 0;
+    let closed = false;
+    res.on('close', () => { closed = true; });
+    for (const eng of streamEngines()) {
+      try {
+        for await (const t of eng(ctx.system, ctx.msgs)) {
+          if (closed) break;
+          sent += t.length;
+          send({ t });
+        }
+        if (sent) break;
+      } catch (e) {
+        console.error('Assistant:', e.message);
+        if (sent) break;
+      }
+    }
+    if (!sent) {
+      await refund(req.user.id);
+      send({ error: 'L’assistant est occupé. Réessaie dans un instant (ta question n’est pas décomptée).' });
+      return res.end();
+    }
+    const logId = await logQuestion(ctx, true, Date.now() - t0);
+    send({ done: true, limit: ctx.q.limit, left: ctx.left, logId });
+    res.end();
+  }));
+
+  // Avis sur une réponse (pouce levé ou baissé).
+  app.post('/api/assistant/feedback', authenticateToken, rateLimiter, wrap(async (req, res) => {
+    const id = Number(req.body?.logId);
+    const up = req.body?.up === true ? 1 : req.body?.up === false ? -1 : 0;
+    if (!Number.isInteger(id) || !up) return res.status(400).json({ error: 'Avis invalide' });
+    await pool.query('UPDATE "AssistantLog" SET rating = $2 WHERE id = $1', [id, up]);
+    res.json({ ok: true });
+  }));
+
+  // Résumé pour l'administration : ce que les gens demandent le plus.
+  if (requireAdmin) {
+    app.get('/api/admin/assistant/stats', authenticateToken, requireAdmin, wrap(async (req, res) => {
+      const days = Math.min(90, Math.max(1, Number(req.query.days) || 30));
+      const since = `(NOW() AT TIME ZONE 'UTC')::date - ${days - 1}`;
+      const total = (await pool.query(
+        `SELECT COUNT(*)::int AS questions, COUNT(*) FILTER (WHERE rating = 1)::int AS up, COUNT(*) FILTER (WHERE rating = -1)::int AS down, COALESCE(AVG(ms),0)::int AS "avgMs"
+           FROM "AssistantLog" WHERE day >= ${since}`,
+      )).rows[0];
+      const users = (await pool.query(`SELECT COUNT(DISTINCT "userId")::int AS n FROM "AssistantUsage" WHERE day >= ${since}`)).rows[0].n;
+      const perDay = (await pool.query(`SELECT day::text, COUNT(*)::int AS n FROM "AssistantLog" WHERE day >= ${since} GROUP BY day ORDER BY day`)).rows;
+      const cats = (await pool.query(
+        `SELECT category, COUNT(*)::int AS n, COUNT(*) FILTER (WHERE rating = -1)::int AS down FROM "AssistantLog" WHERE day >= ${since} GROUP BY category ORDER BY n DESC`,
+      )).rows;
+      const recent = (await pool.query(
+        `SELECT id, "createdAt", role, category, question, rating FROM "AssistantLog" WHERE day >= ${since} ORDER BY id DESC LIMIT 400`,
+      )).rows;
+      const freq = new Map();
+      for (const r of recent) for (const w of new Set(norm(r.question).split(/[^a-z0-9]+/).filter((x) => x.length >= 4 && !STOP.has(x)))) freq.set(w, (freq.get(w) || 0) + 1);
+      const words = [...freq].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).slice(0, 20).map(([word, n]) => ({ word, n }));
+      const bad = recent.filter((r) => r.rating === -1).slice(0, 15);
+      res.json({ days, ...total, users, perDay, categories: cats, words, disliked: bad, recent: recent.slice(0, 40) });
+    }));
+  }
 }
