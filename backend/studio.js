@@ -4,6 +4,45 @@
 // quel titre du catalogue passe en ce moment et à quelle seconde. Tous les auditeurs
 // entendent donc la même chose au même moment, comme une vraie radio.
 
+import { notify } from './notify.js';
+
+// Choix de l'artiste : un titre gratuit peut être exclu de la radio.
+export const RADIO_SCHEMA_SQL = `
+ALTER TABLE "Song" ADD COLUMN IF NOT EXISTS "radioOptOut" BOOLEAN NOT NULL DEFAULT false;
+`;
+
+const NEW_DAYS = 7;
+
+// Grille d'un cycle : les nouveautés passent deux fois, et le même artiste ne passe jamais deux fois de suite (si possible).
+export const buildRadioList = (songs, seed, now = Date.now()) => {
+  const base = [...songs];
+  for (const s of songs) {
+    const at = new Date(s.createdAt).getTime();
+    if (Number.isFinite(at) && now - at < NEW_DAYS * 86400000) base.push(s);
+  }
+  const pool = seededShuffle(base, seed);
+  const who = (x) => x.artistId ?? `s${x.id}`;
+  const left = new Map();
+  for (const x of pool) left.set(who(x), (left.get(who(x)) || 0) + 1);
+  const order = [];
+  while (pool.length) {
+    const prev = order[order.length - 1];
+    const prev2 = order[order.length - 2];
+    let pick = -1;
+    for (let k = 0; k < pool.length; k += 1) {
+      const x = pool[k];
+      if (prev && (who(x) === who(prev) || x.id === prev.id || (prev2 && x.id === prev2.id))) continue;
+      // On préfère l'artiste qui a encore le plus de titres à placer : évite les répétitions en fin de grille.
+      if (pick < 0 || left.get(who(x)) > left.get(who(pool[pick]))) pick = k;
+    }
+    if (pick < 0) pick = 0;
+    const [x] = pool.splice(pick, 1);
+    left.set(who(x), left.get(who(x)) - 1);
+    order.push(x);
+  }
+  return { base, order };
+};
+
 const toId = (value) => {
   const n = Number(value);
   return Number.isInteger(n) && n > 0 ? n : null;
@@ -34,23 +73,28 @@ export function registerStudioRoutes(app, deps) {
   const radioSongs = async () => {
     if (Date.now() - radioCache.at < 60 * 1000) return radioCache.songs;
     const r = await pool.query(
-      `${SONG_SELECT} WHERE s.status = 'ACCEPTED' AND s.duration > 0 AND NOT COALESCE(s."isForSale", false) AND s."audioFile" IS NOT NULL ORDER BY s.id`
+      `${SONG_SELECT} WHERE s.status = 'ACCEPTED' AND s.duration > 0 AND NOT COALESCE(s."isForSale", false) AND NOT COALESCE(s."radioOptOut", false) AND s."audioFile" IS NOT NULL ORDER BY s.id`
     );
     radioCache = { at: Date.now(), songs: r.rows.map(withArtist) };
     return radioCache.songs;
   };
 
+  let lastOnAir = null;
+  let gridMemo = { songs: null };
   const radioLimiter = rateLimit({ name: 'radio', windowMs: 60 * 1000, max: 60 });
 
   app.get('/api/radio/now', radioLimiter, async (req, res) => {
     try {
       const songs = await radioSongs();
       if (songs.length === 0) return res.json({ live: false, current: null, next: [] });
-      const total = songs.reduce((sum, s) => sum + Number(s.duration), 0);
       const nowSec = Date.now() / 1000;
-      const cycle = Math.floor(nowSec / total);
-      let offset = nowSec - cycle * total;
-      const order = seededShuffle(songs, cycle + 1);
+      // Calculs gardés en mémoire (même liste de titres = même grille) pour rester léger.
+      if (gridMemo.songs !== songs) gridMemo = { songs, total: buildRadioList(songs, 1).base.reduce((sum, s) => sum + Number(s.duration), 0), cycle: -1, order: [] };
+      const total0 = gridMemo.total;
+      const cycle = Math.floor(nowSec / total0);
+      let offset = nowSec - cycle * total0;
+      if (gridMemo.cycle !== cycle) { gridMemo.order = buildRadioList(songs, cycle + 1).order; gridMemo.cycle = cycle; }
+      const { order } = gridMemo;
       let index = 0;
       while (index < order.length && offset >= Number(order[index].duration)) {
         offset -= Number(order[index].duration);
@@ -58,6 +102,14 @@ export function registerStudioRoutes(app, deps) {
       }
       if (index >= order.length) { index = 0; offset = 0; }
       const current = order[index];
+      // Prévient l'artiste (une fois par jour) quand son titre passe à l'antenne : seulement si quelqu'un écoute.
+      if (current.artistId && current.id !== lastOnAir) {
+        lastOnAir = current.id;
+        notify(pool, current.artistId, {
+          type: 'radio', title: 'Ton titre passe sur la radio', message: `« ${current.title} » passe en ce moment sur la radio SONIMUSIC.`, link: '/radio',
+          dedupeKey: `radio-${current.artistId}-${new Date().toISOString().slice(0, 10)}`,
+        });
+      }
       const next = [];
       for (let k = 1; k <= 3 && k < order.length; k += 1) next.push(order[(index + k) % order.length]);
       res.set('Cache-Control', 'no-store');

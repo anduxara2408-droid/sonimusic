@@ -650,13 +650,23 @@ export function registerReleaseRoutes(app, deps) {
   });
 
   // Sorties de l'artiste connecté.
+  // Choix de l'artiste : ses titres gratuits passent-ils à la radio ?
+  app.put('/api/releases/:id/radio', authenticateToken, async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || typeof req.body?.on !== 'boolean') return res.status(400).json({ error: 'Demande invalide' });
+    const r = await pool.query('UPDATE "Song" SET "radioOptOut" = $3 WHERE "releaseId" = $1 AND "artistId" = $2 RETURNING id', [id, req.user.id, !req.body.on]);
+    if (!r.rows.length) return res.status(404).json({ error: 'Sortie introuvable' });
+    res.json({ ok: true, on: req.body.on });
+  });
+
   app.get('/api/releases/mine', authenticateToken, async (req, res) => {
     try {
       const { rows } = await pool.query(
         `SELECT r.id, r.ref, r.mode, r.kind, r.title, r.status, r."coverUrl", r.price, r."rejectionReason", r."createdAt", r."reviewedAt",
                 r.genre, r.featuring, r."downloadAt", r."labelId", r."labelAccess", r."labelStatus",
                 (SELECT COALESCE("artistName", name) FROM "User" WHERE id = r."labelId") AS "labelName",
-                (SELECT COUNT(*)::int FROM "ReleaseTrack" t WHERE t."releaseId" = r.id) AS tracks
+                (SELECT COUNT(*)::int FROM "ReleaseTrack" t WHERE t."releaseId" = r.id) AS tracks,
+                NOT COALESCE((SELECT bool_or("radioOptOut") FROM "Song" s WHERE s."releaseId" = r.id), false) AS radio
            FROM "Release" r WHERE r."artistId" = $1 ORDER BY r."createdAt" DESC LIMIT 100`, [req.user.id],
       );
       const strikes = (await pool.query(
