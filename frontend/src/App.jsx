@@ -66,6 +66,7 @@ const Support = lazy(() => import('./pages/Support'));
 const SecurityAlert = lazy(() => import('./pages/SecurityAlert'));
 const Settings = lazy(() => import('./pages/Settings'));
 const Checkout = lazy(() => import('./pages/store/Checkout'));
+import SeoManager from './components/SeoManager';
 const Referral = lazy(() => import('./pages/Referral'));
 const AdminAssistant = lazy(() => import('./pages/admin/AdminAssistant'));
 const Certification = lazy(() => import('./pages/Certification'));
@@ -136,6 +137,7 @@ function App() {
        <PlayerProvider>
        <CallProvider>
         <BrowserRouter>
+          <SeoManager />
           <WelcomeGate />
           <ErrorBoundary>
           <Suspense fallback={<div className="min-h-screen bg-[#0d0d0e]" />}>
