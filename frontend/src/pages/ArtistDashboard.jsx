@@ -84,7 +84,17 @@ const ArtistDashboard = () => {
     return <div className="mx-auto max-w-6xl px-4 py-8"><div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-white/5" />)}</div></div>;
   }
 
-  const { totals, daily, songs } = data;
+  const { totals, daily, songs, hours = [] } = data;
+  // Évolution par rapport aux 30 jours d'avant.
+  const trend = (now, before) => {
+    if (!before && !now) return 'Pas encore d’écoutes';
+    if (!before) return 'Nouveau : aucune écoute le mois d’avant';
+    const pct = Math.round(((now - before) / before) * 100);
+    return `${pct >= 0 ? '▲ +' : '▼ '}${pct} % par rapport au mois d’avant`;
+  };
+  const maxH = Math.max(1, ...hours.map((x) => x.n));
+  const bestH = hours.reduce((a, b) => (b.n > a.n ? b : a), { h: 0, n: 0 });
+  const topSong = [...songs].sort((a, b) => b.plays30 - a.plays30)[0];
   const max = Math.max(1, ...daily.map((d) => d.plays));
 
   return (
@@ -101,8 +111,8 @@ const ArtistDashboard = () => {
       </div>
 
       <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi icon={Headphones} label="Écoutes totales" value={totals.plays} hint={`${formatCount(totals.plays30)} ces 30 derniers jours`} />
-        <Kpi icon={Users} label="Auditeurs (30 j)" value={totals.listeners30} hint="Personnes différentes" />
+        <Kpi icon={Headphones} label="Écoutes totales" value={totals.plays} hint={`${formatCount(totals.plays30)} ces 30 jours · ${trend(totals.plays30, totals.playsPrev30)}`} />
+        <Kpi icon={Users} label="Auditeurs (30 j)" value={totals.listeners30} hint={`Personnes différentes · ${trend(totals.listeners30, totals.listenersPrev30)}`} />
         <Kpi icon={Users} label="Abonnés" value={totals.followers} hint={`+${totals.newFollowers30} ce mois-ci`} />
         <Kpi icon={Heart} label="J'aime" value={totals.likes} />
         <Kpi icon={MessageCircle} label="Commentaires" value={totals.comments} />
@@ -128,6 +138,26 @@ const ArtistDashboard = () => {
           <span>Aujourd'hui</span>
         </div>
       </section>
+
+      {hours.some((x) => x.n > 0) && (
+        <section className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+          <div className="flex items-center gap-2"><Clock className="h-5 w-5 text-amber-400" /><h2 className="text-lg font-bold text-white">Quand on t’écoute</h2></div>
+          <p className="mt-1 text-sm text-gray-400">
+            Tes fans écoutent surtout vers <b className="text-white">{bestH.h} h</b> (heure de Mauritanie).
+            {topSong && topSong.plays30 > 0 ? <> Titre du mois : <b className="text-white">{topSong.title}</b> ({formatCount(topSong.plays30)} écoutes).</> : null}
+            {' '}Publie et partage tes sons à ce moment-là pour être plus écouté.
+          </p>
+          <div className="mt-4 flex h-24 items-end gap-[3px]">
+            {hours.map((x) => (
+              <div key={x.h} className="group relative flex-1">
+                <div className={`w-full rounded-t ${x.h === bestH.h ? 'bg-amber-400' : 'bg-amber-500/50'}`} style={{ height: `${Math.max(2, (x.n / maxH) * 90)}px` }} />
+                <div className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-black px-2 py-1 text-[11px] text-white group-hover:block">{x.h} h · {x.n} écoutes</div>
+              </div>
+            ))}
+          </div>
+          <div className="mt-2 flex justify-between text-[11px] text-gray-500"><span>0 h</span><span>12 h</span><span>23 h</span></div>
+        </section>
+      )}
 
       <div className="mt-6"><QuickActions publicUrl={`/artist/${user?.id}`} /></div>
 
