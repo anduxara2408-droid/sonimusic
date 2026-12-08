@@ -49,6 +49,7 @@ export async function makeShareImage({ title, subtitle, cover, link }) {
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d');
   const img = await loadCover(cover);
+  const coverFailed = Boolean(cover) && !img;
 
   const bg = ctx.createLinearGradient(0, 0, W, H);
   bg.addColorStop(0, '#78350f'); bg.addColorStop(0.5, '#1c1917'); bg.addColorStop(1, '#0a0a0a');
@@ -99,7 +100,8 @@ export async function makeShareImage({ title, subtitle, cover, link }) {
   ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.font = '500 30px system-ui, sans-serif';
   ctx.fillText(String(link).replace(/^https?:\/\//, ''), W / 2, 1330);
 
-  return new Promise((resolve, reject) => {
+  const blob = await new Promise((resolve, reject) => {
     try { canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Image impossible'))), 'image/png'); } catch (e) { reject(e); }
   });
+  return { blob, coverFailed };
 }

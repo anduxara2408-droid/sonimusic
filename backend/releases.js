@@ -401,6 +401,21 @@ export function registerReleaseRoutes(app, deps) {
 
   // Pochettes (bucket public) : redirection vers l'adresse publique.
   const coverRedirects = new Map();
+  // Télécharge une image du stockage et la renvoie. Le type est reconnu avec les premiers octets (le stockage ne renvoie pas toujours un bon Content-Type).
+  const relayImage = async (res, url) => {
+    const r = await fetch(url, { signal: AbortSignal.timeout(10000) });
+    if (!r.ok) return res.status(502).end();
+    if (Number(r.headers.get('content-length') || 0) > 8_000_000) return res.status(502).end();
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (buf.length > 8_000_000) return res.status(502).end();
+    const type = buf[0] === 0xff && buf[1] === 0xd8 ? 'image/jpeg'
+      : buf.slice(0, 4).toString('hex') === '89504e47' ? 'image/png'
+        : buf.slice(0, 4).toString() === 'RIFF' && buf.slice(8, 12).toString() === 'WEBP' ? 'image/webp' : null;
+    if (!type) return res.status(502).end();
+    res.set({ 'Content-Type': type, 'Cache-Control': 'public, max-age=86400' });
+    return res.end(buf);
+  };
+
   // Photo ou pochette du stockage public SONIMUSIC, relayée avec les droits CORS pour dessiner l'image de partage.
   // Seules les adresses de notre propre stockage sont acceptées (aucun autre site).
   const imgProxyLimiter = rateLimit({ name: 'img-proxy', windowMs: 60 * 60 * 1000, max: 120 });
@@ -409,11 +424,7 @@ export function registerReleaseRoutes(app, deps) {
       const u = String(req.query.u || '');
       const base = publicUrl('');
       if (!base || u.length > 600 || !u.startsWith(base) || u.includes('..')) return res.status(400).end();
-      const r = await fetch(u, { signal: AbortSignal.timeout(10000) });
-      const type = r.headers.get('content-type') || '';
-      if (!r.ok || !r.body || !/^image\//.test(type) || Number(r.headers.get('content-length') || 0) > 8_000_000) return res.status(502).end();
-      res.set({ 'Content-Type': type, 'Cache-Control': 'public, max-age=86400' });
-      Readable.fromWeb(r.body).on('error', () => res.destroy()).pipe(res);
+      return await relayImage(res, u);
     } catch {
       res.status(500).end();
     }
@@ -432,12 +443,7 @@ export function registerReleaseRoutes(app, deps) {
       );
       const up = rows[0];
       if (!up || up.kind !== 'cover' || up.status === 'DELETED') return res.status(404).end();
-      const r = await fetch(publicUrl(up.thumbKey || up.key), { signal: AbortSignal.timeout(10000) });
-      if (!r.ok || !r.body) return res.status(502).end();
-      const type = r.headers.get('content-type') || 'image/jpeg';
-      if (!/^image\//.test(type)) return res.status(502).end();
-      res.set({ 'Content-Type': type, 'Cache-Control': 'public, max-age=86400' });
-      Readable.fromWeb(r.body).on('error', () => res.destroy()).pipe(res);
+      return await relayImage(res, publicUrl(up.thumbKey || up.key));
     } catch {
       res.status(500).end();
     }
