@@ -11,7 +11,8 @@ export default function ShareImageButton({ title, subtitle, cover, link, classNa
   const click = async () => {
     setBusy(true); setMsg('');
     try {
-      const blob = await makeShareImage({ title, subtitle, cover, link });
+      const { blob, coverFailed } = await makeShareImage({ title, subtitle, cover, link });
+      if (coverFailed) { setMsg('Image créée sans la photo (elle n’a pas pu se charger).'); setTimeout(() => setMsg(''), 6000); }
       const name = `${String(title).replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 40) || 'sonimusic'}.png`;
       const file = new File([blob], name, { type: 'image/png' });
       if (navigator.canShare?.({ files: [file] })) {
