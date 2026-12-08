@@ -401,6 +401,24 @@ export function registerReleaseRoutes(app, deps) {
 
   // Pochettes (bucket public) : redirection vers l'adresse publique.
   const coverRedirects = new Map();
+  // Photo ou pochette du stockage public SONIMUSIC, relayée avec les droits CORS pour dessiner l'image de partage.
+  // Seules les adresses de notre propre stockage sont acceptées (aucun autre site).
+  const imgProxyLimiter = rateLimit({ name: 'img-proxy', windowMs: 60 * 60 * 1000, max: 120 });
+  app.get('/api/img-proxy', imgProxyLimiter, async (req, res) => {
+    try {
+      const u = String(req.query.u || '');
+      const base = publicUrl('');
+      if (!base || u.length > 600 || !u.startsWith(base) || u.includes('..')) return res.status(400).end();
+      const r = await fetch(u, { signal: AbortSignal.timeout(10000) });
+      const type = r.headers.get('content-type') || '';
+      if (!r.ok || !r.body || !/^image\//.test(type) || Number(r.headers.get('content-length') || 0) > 8_000_000) return res.status(502).end();
+      res.set({ 'Content-Type': type, 'Cache-Control': 'public, max-age=86400' });
+      Readable.fromWeb(r.body).on('error', () => res.destroy()).pipe(res);
+    } catch {
+      res.status(500).end();
+    }
+  });
+
   // Pochette servie par l'API (avec les droits CORS) pour dessiner l'image de partage dans le navigateur.
   const coverDataLimiter = rateLimit({ name: 'cover-data', windowMs: 60 * 60 * 1000, max: 120 });
   app.get('/api/media/:id/data', coverDataLimiter, async (req, res) => {

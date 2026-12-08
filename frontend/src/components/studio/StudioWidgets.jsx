@@ -126,6 +126,14 @@ export const Audience = ({ scope }) => {
             ))}
           </ul>
         )}
+        {d.cities?.length > 0 && (
+          <>
+            <p className="mt-5 text-xs font-semibold uppercase tracking-wider text-gray-500">Villes</p>
+            <ul className="mt-2 flex flex-wrap gap-2">
+              {d.cities.map((c) => <li key={c.city} className="rounded-full bg-white/10 px-3 py-1 text-xs text-gray-200">{c.city} <b className="text-amber-300">{c.listeners}</b></li>)}
+            </ul>
+          </>
+        )}
       </div>
       <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
         <h2 className="flex items-center gap-2 font-bold text-white"><Users className="h-5 w-5 text-amber-400" /> Tes fans les plus fidèles</h2>
