@@ -401,6 +401,30 @@ export function registerReleaseRoutes(app, deps) {
 
   // Pochettes (bucket public) : redirection vers l'adresse publique.
   const coverRedirects = new Map();
+  // Pochette servie par l'API (avec les droits CORS) pour dessiner l'image de partage dans le navigateur.
+  const coverDataLimiter = rateLimit({ name: 'cover-data', windowMs: 60 * 60 * 1000, max: 120 });
+  app.get('/api/media/:id/data', coverDataLimiter, async (req, res) => {
+    const id = toInt(req.params.id);
+    if (!id) return res.status(404).end();
+    try {
+      const { rows } = await pool.query(
+        `SELECT u.key, u.kind, u.status,
+                (SELECT t.key FROM "Upload" t WHERE t."parentId" = u.id AND t.kind = 'covthumb' AND t.status = 'ATTACHED' ORDER BY t.id DESC LIMIT 1) AS "thumbKey"
+           FROM "Upload" u WHERE u.id = $1`, [id],
+      );
+      const up = rows[0];
+      if (!up || up.kind !== 'cover' || up.status === 'DELETED') return res.status(404).end();
+      const r = await fetch(publicUrl(up.thumbKey || up.key), { signal: AbortSignal.timeout(10000) });
+      if (!r.ok || !r.body) return res.status(502).end();
+      const type = r.headers.get('content-type') || 'image/jpeg';
+      if (!/^image\//.test(type)) return res.status(502).end();
+      res.set({ 'Content-Type': type, 'Cache-Control': 'public, max-age=86400' });
+      Readable.fromWeb(r.body).on('error', () => res.destroy()).pipe(res);
+    } catch {
+      res.status(500).end();
+    }
+  });
+
   app.get('/api/media/:id', async (req, res) => {
     const id = toInt(req.params.id);
     if (!id) return res.status(404).end();
