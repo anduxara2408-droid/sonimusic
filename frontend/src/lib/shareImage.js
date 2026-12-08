@@ -7,7 +7,7 @@ const H = 1350;
 const loadCover = (src) => new Promise((resolve) => {
   if (!src) return resolve(null);
   const m = String(src).match(/\/api\/media\/(\d+)/);
-  const url = m ? `${API_URL}/api/media/${m[1]}/data` : src;
+  const url = m ? `${API_URL}/api/media/${m[1]}/data` : /^https?:\/\//.test(src) ? `${API_URL}/api/img-proxy?u=${encodeURIComponent(src)}` : src;
   const img = new Image();
   img.crossOrigin = 'anonymous';
   img.onload = () => resolve(img);

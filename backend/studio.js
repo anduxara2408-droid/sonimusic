@@ -151,6 +151,12 @@ export function registerStudioRoutes(app, deps) {
           WHERE s."artistId" = ANY($1::int[]) AND p."createdAt" > NOW() - INTERVAL '90 days'
           GROUP BY 1 ORDER BY listeners DESC LIMIT 8`, [ids],
       )).rows;
+      const cities = (await pool.query(
+        `SELECT TRIM(u.city) AS city, COUNT(DISTINCT p."userId")::int AS listeners
+           FROM "Play" p JOIN "Song" s ON s.id = p."songId" JOIN "User" u ON u.id = p."userId"
+          WHERE s."artistId" = ANY($1::int[]) AND p."createdAt" > NOW() - INTERVAL '90 days' AND COALESCE(TRIM(u.city), '') <> ''
+          GROUP BY 1 ORDER BY listeners DESC LIMIT 8`, [ids],
+      )).rows;
       const fans = (await pool.query(
         `SELECT u.id, u.name, u."profilePic", COUNT(*)::int AS plays
            FROM "Play" p JOIN "Song" s ON s.id = p."songId" JOIN "User" u ON u.id = p."userId"
@@ -169,7 +175,7 @@ export function registerStudioRoutes(app, deps) {
            FROM "Play" p JOIN "Song" s ON s.id = p."songId"
           WHERE s."artistId" = ANY($1::int[]) AND p."createdAt" > NOW() - INTERVAL '90 days'`, [ids],
       )).rows[0];
-      res.json({ countries, fans, byHour, logged: t.logged, total: t.total });
+      res.json({ countries, cities, fans, byHour, logged: t.logged, total: t.total });
     } catch (error) {
       console.error('Erreur audience:', error.message);
       res.status(500).json({ error: 'Erreur serveur' });
