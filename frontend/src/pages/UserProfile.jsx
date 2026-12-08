@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import useSeo from '../lib/useSeo';
 import AskButton from '../components/assistant/AskButton';
 import ShareLink from '../components/ShareLink';
 import { CertifiedInfo, FounderInfo } from '../components/BadgeInfo';
@@ -27,6 +28,8 @@ const UserProfile = () => {
     api.get(`/api/users/${id}`).then(({ data }) => setP(data)).catch(() => setError('Ce compte est introuvable.'));
     api.get(`/api/users/${id}/playlists`).then(({ data }) => setPlaylists(data || [])).catch(() => setPlaylists([]));
   }, [id]);
+
+  useSeo(p ? p.artistName || p.name : '', p ? (p.bio || `Profil de ${p.artistName || p.name} sur SONIMUSIC.`) : '');
 
   if (error) return <div className="mx-auto max-w-xl px-4 py-16 text-center text-gray-300">{error} <Link to="/search?tab=comptes" className="text-amber-400 hover:underline">Rechercher un compte</Link></div>;
   if (!p) return <div className="mx-auto max-w-4xl px-4 py-10"><div className="h-48 animate-pulse rounded-3xl bg-white/5" /></div>;
