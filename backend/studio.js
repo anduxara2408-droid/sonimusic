@@ -185,6 +185,8 @@ export function registerStudioRoutes(app, deps) {
         `SELECT
            (SELECT COALESCE(SUM(plays),0) FROM "Song" WHERE "artistId" = $1 AND status = 'ACCEPTED') AS plays,
            (SELECT COUNT(*) FROM "Play" p JOIN "Song" s ON s.id = p."songId" WHERE s."artistId" = $1 AND p."createdAt" > NOW() - interval '30 days') AS "plays30",
+           (SELECT COUNT(*) FROM "Play" p JOIN "Song" s ON s.id = p."songId" WHERE s."artistId" = $1 AND p."createdAt" > NOW() - interval '60 days' AND p."createdAt" <= NOW() - interval '30 days') AS "playsPrev30",
+           (SELECT COUNT(DISTINCT p."listenerKey") FROM "Play" p JOIN "Song" s ON s.id = p."songId" WHERE s."artistId" = $1 AND p."createdAt" > NOW() - interval '60 days' AND p."createdAt" <= NOW() - interval '30 days') AS "listenersPrev30",
            (SELECT COUNT(DISTINCT p."listenerKey") FROM "Play" p JOIN "Song" s ON s.id = p."songId" WHERE s."artistId" = $1 AND p."createdAt" > NOW() - interval '30 days') AS "listeners30",
            (SELECT COUNT(*) FROM "Favorite" f JOIN "Song" s ON s.id = f."songId" WHERE s."artistId" = $1) AS likes,
            (SELECT COUNT(*) FROM "Comment" c JOIN "Song" s ON s.id = c."songId" WHERE s."artistId" = $1) AS comments,
@@ -205,6 +207,15 @@ export function registerStudioRoutes(app, deps) {
         [me]
       );
 
+      // Heures d'écoute des 30 derniers jours (heure de Mauritanie = GMT).
+      const hoursRes = await pool.query(
+        `SELECT EXTRACT(HOUR FROM p."createdAt" AT TIME ZONE 'UTC')::int AS h, COUNT(*)::int AS n
+           FROM "Play" p JOIN "Song" s ON s.id = p."songId"
+          WHERE s."artistId" = $1 AND p."createdAt" > NOW() - interval '30 days' GROUP BY 1`,
+        [me]
+      );
+      const hours = Array.from({ length: 24 }, (_, h) => ({ h, n: hoursRes.rows.find((r) => r.h === h)?.n || 0 }));
+
       const songs = await pool.query(
         `SELECT s.id, s.title, s.status, s.plays, s."coverArt", s."rejectionReason", s."createdAt", s.duration,
            (SELECT COUNT(*) FROM "Favorite" f WHERE f."songId" = s.id) AS likes,
@@ -219,13 +230,14 @@ export function registerStudioRoutes(app, deps) {
       const num = (v) => Number(v) || 0;
       res.json({
         totals: {
-          plays: num(t.plays), plays30: num(t.plays30), listeners30: num(t.listeners30), likes: num(t.likes),
+          plays: num(t.plays), plays30: num(t.plays30), playsPrev30: num(t.playsPrev30), listeners30: num(t.listeners30), listenersPrev30: num(t.listenersPrev30), likes: num(t.likes),
           comments: num(t.comments), shares: num(t.shares), followers: num(t.followers), newFollowers30: num(t.newFollowers30),
           songs: songs.rows.length,
           published: songs.rows.filter((s) => s.status === 'ACCEPTED').length,
           pending: songs.rows.filter((s) => s.status === 'PENDING').length,
         },
         daily: daily.rows.map((d) => ({ day: d.day, plays: num(d.plays) })),
+        hours,
         songs: songs.rows.map((s) => ({
           ...s, plays: num(s.plays), likes: num(s.likes), comments: num(s.comments), shares: num(s.shares), plays30: num(s.plays30),
         })),
