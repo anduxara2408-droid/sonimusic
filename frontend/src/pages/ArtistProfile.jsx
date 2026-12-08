@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import useSeo from '../lib/useSeo';
 import ShareLink from '../components/ShareLink';
 import AskButton from '../components/assistant/AskButton';
 import AdSlot from '../components/ads/AdSlot';
@@ -32,6 +33,7 @@ const ArtistProfile = () => {
     api.get(`/api/artists/${id}/label`).then(({ data }) => setLabel(data || null)).catch(() => setLabel(null));
   }, [id]);
 
+  useSeo(artist ? artist.artistName || artist.name : '', artist ? (artist.bio || `Écoute ${artist.artistName || artist.name} sur SONIMUSIC : titres, sorties et profil.`) : '');
   if (error) return <div className="px-4 py-20 text-center text-gray-400">{error} <Link to="/artists" className="text-amber-400">Voir les artistes</Link></div>;
   if (!artist) return <div className="mx-auto max-w-5xl px-4 py-10"><div className="h-56 animate-pulse rounded-3xl bg-white/5" /></div>;
 

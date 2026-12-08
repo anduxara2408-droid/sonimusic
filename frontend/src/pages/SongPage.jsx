@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import useSeo from '../lib/useSeo';
 import ReportLink from '../components/ReportLink';
 import AskButton from '../components/assistant/AskButton';
 import { Link, useParams } from 'react-router-dom';
@@ -29,6 +30,7 @@ const SongPage = () => {
     api.get(`/api/songs/${id}/stats`).then(({ data }) => setStats(data)).catch(() => {});
   }, [id]);
 
+  useSeo(song ? `${song.title} - ${artistNameOf(song)}` : '', song ? `Écoute « ${song.title} » de ${artistNameOf(song)} sur SONIMUSIC.` : '');
   if (error) return <div className="px-4 py-20 text-center text-gray-400">{error} <Link to="/discover" className="text-amber-400">Voir tous les titres</Link></div>;
   if (!song) return <div className="mx-auto max-w-5xl px-4 py-10"><div className="h-56 animate-pulse rounded-3xl bg-white/5" /></div>;
 
