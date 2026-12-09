@@ -20,6 +20,7 @@ import { registerKycRoutes, KYC_SCHEMA_SQL } from './kyc.js';
 import { registerPaymentRoutes, PAYMENTS_SCHEMA_SQL } from './payments.js';
 import { registerCallRoutes } from './calls.js';
 import { registerPasskeyRoutes, PASSKEY_SCHEMA_SQL } from './passkeys.js';
+import { registerOAuthRoutes } from './oauth.js';
 import { registerBackupRoutes, BACKUP_SCHEMA_SQL } from './backup.js';
 import { registerAssistantRoutes, ASSISTANT_SCHEMA_SQL } from './assistant.js';
 import { registerReferralRoutes, REFERRAL_SCHEMA_SQL, linkReferral } from './referral.js';
@@ -1184,6 +1185,7 @@ registerBeatRoutes(app, { pool, authenticateToken, optionalAuth, rateLimit, send
 registerCallRoutes(app, { pool, authenticateToken, rateLimit });
 registerPasskeyRoutes(app, { pool, authenticateToken, rateLimit, signToken, securityApi, accountDeps, frontendUrl: FRONTEND_URL });
 registerAssistantRoutes(app, { pool, authenticateToken, rateLimit, requireAdmin: adminApi.requireAdmin });
+registerOAuthRoutes(app, { pool, rateLimit, signToken, securityApi, accountDeps, assignHandle, recordSignup, linkReferral, normalizeEmail, frontendUrl: FRONTEND_URL, jwtSecret: JWT_SECRET });
 registerBackupRoutes(app, { pool, authenticateToken, requireAdmin: adminApi.requireAdmin, disableJobs: process.env.DISABLE_JOBS === '1' });
 registerReferralRoutes(app, { pool, authenticateToken, frontendUrl: FRONTEND_URL });
 registerBadgeRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, disableJobs: process.env.DISABLE_JOBS === '1' });

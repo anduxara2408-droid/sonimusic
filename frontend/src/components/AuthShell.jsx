@@ -2,31 +2,41 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Headphones, ShieldCheck, Sparkles } from 'lucide-react';
 
-// Mise en page commune des écrans de connexion / inscription / mot de passe.
+// Logo SONIMUSIC (le S) + nom écrit.
+export const BrandMark = ({ size = 40, className = '' }) => (
+  <Link to="/" className={`inline-flex items-center gap-2.5 ${className}`} aria-label="SONIMUSIC, accueil">
+    <img src="/images/logo-mark-96.png" alt="" width={Math.round(size * 0.8)} height={size} style={{ height: size, width: 'auto' }} />
+    <span className="text-xl font-black tracking-tight text-white">SONI<span className="text-amber-400">MUSIC</span></span>
+  </Link>
+);
+
+// Mise en page commune des écrans de connexion / inscription / mot de passe :
+// ordinateur = panneau de marque à gauche + formulaire à droite ; téléphone = logo en haut puis formulaire.
 export const AuthShell = ({ title, subtitle, children, footer }) => (
-  <div className="mx-auto grid min-h-[calc(100vh-8rem)] w-full max-w-6xl items-center gap-10 px-4 py-8 sm:px-6 lg:grid-cols-2">
-    <div className="relative hidden h-full min-h-[520px] overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-amber-500/30 via-orange-700/10 to-fuchsia-800/40 p-10 lg:flex lg:flex-col lg:justify-between">
-      <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-amber-400/20 blur-3xl" />
-      <div className="absolute -bottom-24 -left-16 h-72 w-72 rounded-full bg-fuchsia-600/20 blur-3xl" />
-      <Link to="/" className="relative text-2xl font-black tracking-tight text-white">SONI<span className="text-amber-400">MUSIC</span></Link>
-      <div className="relative">
-        <h2 className="text-4xl font-black leading-tight text-white">La musique d'Afrique de l'Ouest, d'abord ici.</h2>
-        <ul className="mt-8 space-y-4 text-sm text-gray-200">
-          <li className="flex items-center gap-3"><Headphones className="h-5 w-5 text-amber-400" /> Écoute gratuite, radio 24h/24</li>
-          <li className="flex items-center gap-3"><Sparkles className="h-5 w-5 text-amber-400" /> Artistes : publie, suis tes statistiques, vends tes projets</li>
-          <li className="flex items-center gap-3"><ShieldCheck className="h-5 w-5 text-amber-400" /> Compte protégé, e-mail vérifié</li>
+  <div className="mx-auto flex min-h-[calc(100vh-8rem)] w-full max-w-5xl items-center px-3 py-6 sm:px-6 sm:py-10">
+    <div className="grid w-full overflow-hidden rounded-3xl border border-white/10 bg-[#101010] shadow-2xl lg:grid-cols-[0.9fr_1.1fr]">
+      <div className="relative hidden min-h-[560px] flex-col justify-between overflow-hidden bg-[#0a0d0e] p-10 lg:flex">
+        <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_0%_0%,rgba(63,169,178,0.28),transparent_60%),radial-gradient(90%_70%_at_100%_100%,rgba(212,175,99,0.20),transparent_60%)]" />
+        <BrandMark size={44} className="relative" />
+        <div className="relative">
+          <img src="/images/logo-mark-192.png" alt="" width="96" height="120" className="mb-6 h-28 w-auto opacity-95" />
+          <h2 className="text-3xl font-black leading-tight text-white">La musique d'Afrique de l'Ouest, d'abord ici.</h2>
+          <p className="mt-3 max-w-sm text-sm text-gray-300">Écoute, découvre et soutiens les artistes soninké, mauritaniens et africains.</p>
+        </div>
+        <ul className="relative space-y-3 text-sm text-gray-200">
+          <li className="flex items-center gap-3"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10"><Headphones className="h-4 w-4 text-amber-400" /></span> Écoute gratuite, radio 24h/24</li>
+          <li className="flex items-center gap-3"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10"><Sparkles className="h-4 w-4 text-amber-400" /></span> Artistes : publie, vends, suis tes statistiques</li>
+          <li className="flex items-center gap-3"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10"><ShieldCheck className="h-4 w-4 text-amber-400" /></span> Compte protégé, e-mail vérifié</li>
         </ul>
       </div>
-      <p className="relative text-xs text-gray-400">© {new Date().getFullYear()} SONIMUSIC</p>
-    </div>
 
-    <div className="mx-auto w-full max-w-md">
-      <div className="rounded-3xl border border-white/10 bg-[#121212] p-6 shadow-2xl sm:p-8">
+      <div className="px-5 py-7 sm:px-10 sm:py-10">
+        <BrandMark size={34} className="mb-6 lg:hidden" />
         <h1 className="text-2xl font-black text-white sm:text-3xl">{title}</h1>
         {subtitle && <p className="mt-2 text-sm text-gray-400">{subtitle}</p>}
         <div className="mt-6">{children}</div>
+        {footer && <div className="mt-6 text-center text-sm text-gray-400">{footer}</div>}
       </div>
-      {footer && <div className="mt-5 text-center text-sm text-gray-400">{footer}</div>}
     </div>
   </div>
 );

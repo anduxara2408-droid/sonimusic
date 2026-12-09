@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import api from '../lib/api';
 import PasswordInput from '../components/PasswordInput';
 import { loginWithPasskey, passkeysSupported } from '../lib/passkeys';
+import SocialButtons from '../components/SocialButtons';
 import { Alert, AuthShell, Field, inputClass, SubmitButton } from '../components/AuthShell';
 
 const homeOf = (role) => ({ ARTIST: '/artist-dashboard', LABEL: '/label-dashboard', ADMIN: '/admin' }[role] || '/dashboard');
@@ -16,7 +17,13 @@ const Login = () => {
   const [params] = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const OAUTH_ERRORS = {
+    annule: 'Connexion annulée.', etat: 'La connexion a expiré. Réessaie.', echec: 'La connexion avec ce service a échoué. Réessaie ou utilise ton mot de passe.',
+    email: "Ce service ne nous a pas donné d'adresse e-mail vérifiée. Utilise l'inscription par e-mail.",
+    deuxetapes: 'Ce compte est protégé par la double vérification : connecte-toi avec ton e-mail et ton mot de passe.',
+    bloque: 'Ce compte est suspendu. Contacte le service client.', indisponible: "Cette connexion n'est pas encore disponible.",
+  };
+  const [error, setError] = useState(OAUTH_ERRORS[params.get('oauth_error')] || '');
   const [info, setInfo] = useState(params.get('session') === 'expiree' ? 'Ta session a été fermée (appareil déconnecté ou mot de passe changé). Reconnecte-toi.' : '');
   const [loading, setLoading] = useState(false);
   const [challenge, setChallenge] = useState(null);
@@ -110,6 +117,7 @@ const Login = () => {
         </div>
         <SubmitButton loading={loading}>Se connecter</SubmitButton>
       </form>
+      <SocialButtons />
       {passkeysSupported() && (
         <div className="mt-4 border-t border-white/10 pt-4 text-center">
           <button type="button" onClick={withPasskey} disabled={loading} className="w-full rounded-full border border-sky-500/40 px-5 py-2.5 text-sm font-semibold text-sky-300 hover:bg-sky-500/10 disabled:opacity-60">

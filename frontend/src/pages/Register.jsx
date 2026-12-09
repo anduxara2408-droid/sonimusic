@@ -4,6 +4,7 @@ import { Building2, Headphones, Mic2, MailCheck, Music } from 'lucide-react';
 import api from '../lib/api';
 import PasswordInput from '../components/PasswordInput';
 import NameCheck from '../components/identity/NameCheck';
+import SocialButtons from '../components/SocialButtons';
 import { Alert, AuthShell, Field, inputClass, SubmitButton } from '../components/AuthShell';
 
 const roles = [
@@ -158,6 +159,8 @@ const Register = () => {
 
         <SubmitButton loading={loading}>Créer mon compte</SubmitButton>
       </form>
+      <SocialButtons refCode={refCode} />
+      <p className="mt-3 text-center text-xs text-gray-500">Google et Facebook créent un compte auditeur. Pour un compte artiste, beatmaker ou label, utilise le formulaire ci-dessus.</p>
     </AuthShell>
   );
 };

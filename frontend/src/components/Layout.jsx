@@ -156,7 +156,10 @@ const SiteLayout = ({ children }) => {
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0b0b0b]/90 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-screen-2xl items-center gap-3 px-4 md:h-16 md:px-6">
           <button onClick={() => setMenuOpen(true)} className="text-gray-300 md:hidden" aria-label="Menu"><Menu className="h-6 w-6" /></button>
-          <Link to="/" className="flex-shrink-0 text-lg font-black tracking-tight md:w-56 md:text-xl">SONI<span className="text-amber-400">MUSIC</span></Link>
+          <Link to="/" className="flex flex-shrink-0 items-center gap-2 md:w-56" aria-label="SONIMUSIC, accueil">
+            <img src="/images/logo-mark-96.png" alt="" width="27" height="34" className="h-8 w-auto md:h-9" />
+            <span className="text-lg font-black tracking-tight md:text-xl">SONI<span className="text-amber-400">MUSIC</span></span>
+          </Link>
           <form onSubmit={submitSearch} className="hidden max-w-xl flex-1 md:block">
             <div className="relative">
               <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
@@ -206,7 +209,7 @@ const SiteLayout = ({ children }) => {
           <div className="absolute inset-0 bg-black/70" onClick={() => setMenuOpen(false)} />
           <div className="absolute inset-y-0 left-0 flex w-[82%] max-w-xs flex-col overflow-y-auto bg-[#111] px-3 py-4">
             <div className="mb-4 flex items-center justify-between px-2">
-              <span className="text-lg font-black">SONI<span className="text-amber-400">MUSIC</span></span>
+              <Link to="/" className="flex items-center gap-2"><img src="/images/logo-mark-96.png" alt="" width="27" height="34" className="h-8 w-auto" /><span className="text-lg font-black">SONI<span className="text-amber-400">MUSIC</span></span></Link>
               <button onClick={() => setMenuOpen(false)} aria-label="Fermer"><X className="h-6 w-6 text-gray-300" /></button>
             </div>
             <nav className="space-y-6">{navSections(() => setMenuOpen(false))}</nav>

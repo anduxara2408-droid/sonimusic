@@ -34,9 +34,12 @@ const AdminLayout = ({ children }) => {
   return (
     <div className="flex min-h-screen bg-[#0a0a0a] text-white">
       <aside className="sticky top-0 hidden h-screen w-64 flex-shrink-0 flex-col border-r border-white/10 lg:flex">
-        <Link to="/admin" className="p-6">
-          <p className="bg-gradient-to-r from-orange-500 to-yellow-500 bg-clip-text text-2xl font-black text-transparent">SONIMUSIC</p>
-          <p className="mt-1 text-xs text-gray-500">Administration</p>
+        <Link to="/admin" className="flex items-center gap-3 p-6">
+          <img src="/images/logo-mark-96.png" alt="" width="34" height="42" className="h-10 w-auto" />
+          <span>
+            <span className="block bg-gradient-to-r from-orange-500 to-yellow-500 bg-clip-text text-xl font-black text-transparent">SONIMUSIC</span>
+            <span className="block text-xs text-gray-500">Administration</span>
+          </span>
         </Link>
         <nav className="flex-1 space-y-1 overflow-y-auto px-3">
           {ADMIN_NAV.map((i) => (
