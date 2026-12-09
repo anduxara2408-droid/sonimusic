@@ -3,6 +3,6 @@
   <ShortName>SONIMUSIC</ShortName>
   <Description>Recherche sur SONIMUSIC</Description>
   <InputEncoding>UTF-8</InputEncoding>
-  <Image width="16" height="16">https://sonimusic.online/favicon.svg</Image>
+  <Image width="16" height="16">https://sonimusic.online/favicon.png</Image>
   <Url type="text/html" method="get" template="https://sonimusic.online/search?q={searchTerms}"/>
 </OpenSearchDescription>
