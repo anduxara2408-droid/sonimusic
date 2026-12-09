@@ -3,6 +3,8 @@ import { Play, Trophy } from 'lucide-react';
 import api from '../lib/api';
 import { usePlayer } from '../context/PlayerContext';
 import { ArtistCard, SectionTitle, SongRow } from '../components/SongItems';
+import CoverTile from '../components/CoverTile';
+import { formatMRU } from '../lib/money';
 
 const periods = [
   { id: 'day', label: "Aujourd'hui" },
@@ -16,11 +18,13 @@ const Top = () => {
   const [period, setPeriod] = useState('week');
   const [songs, setSongs] = useState(null);
   const [artists, setArtists] = useState([]);
+  const [sellers, setSellers] = useState([]);
 
   useEffect(() => {
     setSongs(null);
     api.get('/api/charts/top-songs', { params: { period, limit: 50 } }).then(({ data }) => setSongs(data.songs || [])).catch(() => setSongs([]));
     api.get('/api/charts/artists', { params: { period: period === 'all' ? 'month' : period, limit: 12 } }).then(({ data }) => setArtists(data.artists || [])).catch(() => setArtists([]));
+    api.get('/api/charts/best-sellers', { params: { period, limit: 10 } }).then(({ data }) => setSellers(data.releases || [])).catch(() => setSellers([]));
   }, [period]);
 
   return (
@@ -44,6 +48,20 @@ const Top = () => {
           <SectionTitle title="Top artistes" />
           <div className="grid grid-cols-3 gap-4 sm:grid-cols-4 lg:grid-cols-6">
             {artists.map((a, i) => <ArtistCard key={a.id} artist={a} badge={`#${i + 1} · ${a.plays} écoutes`} />)}
+          </div>
+        </section>
+      )}
+
+      {sellers.length > 0 && (
+        <section className="mt-8">
+          <SectionTitle title="Meilleures ventes" />
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+            {sellers.map((r, i) => (
+              <CoverTile key={r.id} to={`/release/${r.id}`} cover={r.coverUrl} title={r.title}
+                subtitle={r.primaryArtist || r.artistName} subtitleTo={r.artistId ? `/artist/${r.artistId}` : undefined} type={`#${i + 1}`}>
+                <p className="mt-1 text-xs font-black text-amber-400">{r.sales} vente{r.sales > 1 ? 's' : ''} <span className="font-medium text-gray-500">· {formatMRU(r.price)}</span></p>
+              </CoverTile>
+            ))}
           </div>
         </section>
       )}

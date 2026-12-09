@@ -328,6 +328,30 @@ export function registerFeatureRoutes(app, deps) {
     }
   });
 
+  // Meilleures ventes : projets les plus achetés (commandes payées) sur la période. Aucun montant n'est exposé.
+  app.get('/api/charts/best-sellers', async (req, res) => {
+    try {
+      const period = req.query.period === 'all' ? 'all' : periodOf(req.query.period);
+      const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 10, 1), 30);
+      const interval = period === 'all' ? null : PERIOD_INTERVALS[period];
+      const { rows } = await pool.query(
+        `SELECT r.id, r.kind, r.title, r."primaryArtist", r."coverUrl", r.price, r."artistId",
+                COALESCE(u."artistName", u.name) AS "artistName", x.sales
+           FROM (SELECT "releaseId", COUNT(*)::int AS sales FROM "Order"
+                  WHERE status = 'PAID' AND "releaseId" IS NOT NULL
+                    AND ($1::text IS NULL OR "paidAt" > NOW() - ($1::text)::interval)
+                  GROUP BY "releaseId") x
+           JOIN "Release" r ON r.id = x."releaseId" AND r.status = 'PUBLISHED' AND r.mode = 'SALE'
+           JOIN "User" u ON u.id = r."artistId"
+          ORDER BY x.sales DESC, r.id DESC LIMIT $2`, [interval, limit],
+      );
+      res.json({ period, releases: rows });
+    } catch (error) {
+      console.error('Erreur meilleures ventes:', error.message);
+      res.status(500).json({ error: 'Erreur serveur' });
+    }
+  });
+
   // Score d'un artiste sur la période : écoutes + 3 x j'aime + 5 x nouveaux abonnés + 2 x partages.
   const artistScores = async (period, limit) => {
     const interval = PERIOD_INTERVALS[period];
