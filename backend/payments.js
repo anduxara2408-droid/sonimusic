@@ -73,6 +73,10 @@ CREATE TABLE IF NOT EXISTS "Payout" (
   "decidedAt" TIMESTAMPTZ,
   "decidedBy" INTEGER
 );
+DO $$ BEGIN
+  CREATE UNIQUE INDEX IF NOT EXISTS "Payout_one_open_idx" ON "Payout" ("artistId") WHERE status = 'REQUESTED';
+EXCEPTION WHEN OTHERS THEN NULL;
+END $$;
 CREATE TABLE IF NOT EXISTS "SmsInbox" (
   id           SERIAL PRIMARY KEY,
   sender       TEXT,
@@ -610,6 +614,7 @@ export function registerPaymentRoutes(app, deps) {
       if (supportEmail) mail(supportEmail, `[Versement à faire] ${amount} MRU · ${u.artistName || u.name}`, { badge: 'Admin', title: 'Versement demandé', bodyHtml: para(`Demande n° ${p.id}.`), cta: { label: 'Ouvrir les paiements', url: `${frontendUrl}/admin/payments` } });
       res.status(201).json({ success: true });
     } catch (e) {
+      if (e.code === '23505') return res.status(400).json({ error: 'Tu as déjà une demande de versement en cours.' });
       console.error('Erreur demande versement:', e.message);
       res.status(500).json({ error: 'Erreur serveur' });
     }
