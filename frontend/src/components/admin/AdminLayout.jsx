@@ -21,6 +21,7 @@ export const ADMIN_NAV = [
   { to: '/admin/monetisation', icon: TrendingUp, label: 'Pubs, annonces et revenus' },
   { to: '/admin/reseaux', icon: Share2, label: 'Réseaux sociaux' },
   { to: '/admin/assistant', icon: MessageCircle, label: 'Assistant IA' },
+  { to: '/admin/sauvegarde', icon: ShieldCheck, label: 'Sauvegarde' },
   { to: '/admin/audit', icon: List, label: 'Archives et journal' },
 ];
 
