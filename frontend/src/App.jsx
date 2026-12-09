@@ -68,6 +68,7 @@ const Settings = lazy(() => import('./pages/Settings'));
 const Checkout = lazy(() => import('./pages/store/Checkout'));
 import SeoManager from './components/SeoManager';
 const Referral = lazy(() => import('./pages/Referral'));
+const OAuthCallback = lazy(() => import('./pages/OAuthCallback'));
 const AdminBackup = lazy(() => import('./pages/admin/AdminBackup'));
 const AdminAssistant = lazy(() => import('./pages/admin/AdminAssistant'));
 const Certification = lazy(() => import('./pages/Certification'));
@@ -170,6 +171,7 @@ function App() {
             <Route path="/cgu" element={<Layout><Cgu /></Layout>} />
             <Route path="/mentions" element={<Layout><Mentions /></Layout>} />
             <Route path="/artists" element={<Layout><Artists /></Layout>} />
+            <Route path="/auth/callback" element={<Layout><OAuthCallback /></Layout>} />
             <Route path="/securite/alerte" element={<Layout><SecurityAlert /></Layout>} />
             <Route path="/soutenir" element={<Layout><Support /></Layout>} />
             <Route path="/contact" element={<Layout><Contact /></Layout>} />
