@@ -14,6 +14,7 @@ import NotificationsDropdown from './NotificationsDropdown';
 import ChatIcon from './chat/ChatIcon';
 import Avatar from './Avatar';
 import AdminLayout from './admin/AdminLayout';
+import InstallApp from './InstallApp';
 
 const linkClass = ({ isActive }) =>
   `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
@@ -189,7 +190,7 @@ const SiteLayout = ({ children }) => {
       <div className="mx-auto flex max-w-screen-2xl">
         {/* Menu latéral (ordinateur) */}
         <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-60 flex-shrink-0 flex-col justify-between overflow-y-auto border-r border-white/10 px-3 py-5 md:flex">
-          <nav className="space-y-6">{navSections()}</nav>
+          <nav className="space-y-6">{navSections()}<InstallApp variant="menu" /></nav>
           {isAuthenticated && (
             <button onClick={handleLogout} className="mt-6 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-gray-400 hover:bg-white/5 hover:text-red-400">
               <LogOut className="h-5 w-5" /> Déconnexion
@@ -212,7 +213,7 @@ const SiteLayout = ({ children }) => {
               <Link to="/" className="flex items-center gap-2"><img src="/images/logo-mark-96.png" alt="" width="27" height="34" className="h-8 w-auto" /><span className="text-lg font-black">SONI<span className="text-amber-400">MUSIC</span></span></Link>
               <button onClick={() => setMenuOpen(false)} aria-label="Fermer"><X className="h-6 w-6 text-gray-300" /></button>
             </div>
-            <nav className="space-y-6">{navSections(() => setMenuOpen(false))}</nav>
+            <nav className="space-y-6">{navSections(() => setMenuOpen(false))}<InstallApp variant="menu" onOpen={() => setMenuOpen(false)} /></nav>
             <div className="mt-6 border-t border-white/10 pt-4">
               {isAuthenticated ? (
                 <button onClick={handleLogout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-red-400 hover:bg-white/5">
