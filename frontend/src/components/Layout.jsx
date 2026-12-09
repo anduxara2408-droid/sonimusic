@@ -178,8 +178,8 @@ const SiteLayout = ({ children }) => {
               </>
             ) : (
               <>
-                <Link to="/login" className="rounded-full px-3 py-2 text-sm font-semibold text-gray-200 hover:text-white">Connexion</Link>
-                <Link to="/register" className="rounded-full bg-amber-500 px-4 py-2 text-sm font-bold text-black hover:bg-amber-400">Créer un compte</Link>
+                <Link to="/login" className="hidden whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold text-gray-200 hover:text-white sm:inline">Connexion</Link>
+                <Link to="/register" className="whitespace-nowrap rounded-full bg-amber-500 px-4 py-2 text-sm font-bold text-black hover:bg-amber-400"><span className="sm:hidden">S'inscrire</span><span className="hidden sm:inline">Créer un compte</span></Link>
               </>
             )}
           </div>

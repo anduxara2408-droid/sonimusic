@@ -1,23 +1,14 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
 import { Headphones, ShieldCheck, Sparkles } from 'lucide-react';
 
-// Logo SONIMUSIC (le S) + nom écrit.
-export const BrandMark = ({ size = 40, className = '' }) => (
-  <Link to="/" className={`inline-flex items-center gap-2.5 ${className}`} aria-label="SONIMUSIC, accueil">
-    <img src="/images/logo-mark-96.png" alt="" width={Math.round(size * 0.8)} height={size} style={{ height: size, width: 'auto' }} />
-    <span className="text-xl font-black tracking-tight text-white">SONI<span className="text-amber-400">MUSIC</span></span>
-  </Link>
-);
-
 // Mise en page commune des écrans de connexion / inscription / mot de passe :
-// ordinateur = panneau de marque à gauche + formulaire à droite ; téléphone = logo en haut puis formulaire.
+// ordinateur = panneau de marque à gauche + formulaire à droite ; téléphone = formulaire seul (le logo est déjà dans l’en-tête du site).
 export const AuthShell = ({ title, subtitle, children, footer }) => (
   <div className="mx-auto flex min-h-[calc(100vh-8rem)] w-full max-w-5xl items-center px-3 py-6 sm:px-6 sm:py-10">
     <div className="grid w-full overflow-hidden rounded-3xl border border-white/10 bg-[#101010] shadow-2xl lg:grid-cols-[0.9fr_1.1fr]">
       <div className="relative hidden min-h-[560px] flex-col justify-between overflow-hidden bg-[#0a0d0e] p-10 lg:flex">
         <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_0%_0%,rgba(63,169,178,0.28),transparent_60%),radial-gradient(90%_70%_at_100%_100%,rgba(212,175,99,0.20),transparent_60%)]" />
-        <BrandMark size={44} className="relative" />
+        <span />
         <div className="relative">
           <img src="/images/logo-mark-192.png" alt="" width="96" height="120" className="mb-6 h-28 w-auto opacity-95" />
           <h2 className="text-3xl font-black leading-tight text-white">La musique d'Afrique de l'Ouest, d'abord ici.</h2>
@@ -31,7 +22,6 @@ export const AuthShell = ({ title, subtitle, children, footer }) => (
       </div>
 
       <div className="px-5 py-7 sm:px-10 sm:py-10">
-        <BrandMark size={34} className="mb-6 lg:hidden" />
         <h1 className="text-2xl font-black text-white sm:text-3xl">{title}</h1>
         {subtitle && <p className="mt-2 text-sm text-gray-400">{subtitle}</p>}
         <div className="mt-6">{children}</div>
