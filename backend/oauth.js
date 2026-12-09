@@ -77,6 +77,9 @@ export function registerOAuthRoutes(app, deps) {
     const p = req.params.provider;
     if (!PROVIDERS[p]) return res.status(404).end();
     if (!enabled(p)) return toLogin(res, 'indisponible');
+    // Le cookie anti-falsification doit être posé sur la même adresse que celle où Google nous ramène.
+    const want = new URL(apiBase()).host;
+    if (String(req.headers.host || '').toLowerCase() !== want.toLowerCase()) return res.redirect(302, `${apiBase()}${req.originalUrl}`);
     const nonce = crypto.randomBytes(16).toString('hex');
     const ref = /^[A-Za-z0-9_-]{3,40}$/.test(String(req.query.ref || '')) ? String(req.query.ref) : '';
     const payload = Buffer.from(JSON.stringify({ p, n: nonce, r: ref, e: Date.now() + 10 * 60 * 1000 })).toString('base64url');
