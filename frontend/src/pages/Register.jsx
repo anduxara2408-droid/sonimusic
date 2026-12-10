@@ -29,7 +29,7 @@ const strengthColor = ['bg-red-500', 'bg-red-500', 'bg-amber-500', 'bg-lime-500'
 const Register = () => {
   const [sp] = useSearchParams();
   const refCode = (sp.get('ref') || '').trim().slice(0, 20);
-  const [form, setForm] = useState({ name: '', email: '', password: '', role: 'LISTENER', artistName: '', country: '' });
+  const [form, setForm] = useState({ name: '', email: '', password: '', role: ['LISTENER', 'ARTIST', 'BEATMAKER', 'LABEL'].includes(sp.get('role')) ? sp.get('role') : 'LISTENER', artistName: '', country: '' });
   const [accept, setAccept] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
