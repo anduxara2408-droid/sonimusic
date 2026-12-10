@@ -1,15 +1,62 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, ChevronRight, LayoutDashboard, Loader } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ChevronRight, Loader, RefreshCw } from 'lucide-react';
 import api, { formatCount } from '../../lib/api';
 import Avatar from '../../components/Avatar';
 import AdminProgram from './AdminProgram';
-import { Badge, MiniBars, PageTitle, Stat, fmtDate } from './ui';
+import { Badge, MiniBars, Stat, fmtDate, fmtDateTime } from './ui';
 
 const ROLE = { LISTENER: ['Auditeur', 'gray'], ARTIST: ['Artiste', 'amber'], LABEL: ['Label', 'violet'], ADMIN: ['Admin', 'blue'] };
 const REASONS = {
   pause: 'Faire une pause', notifications: 'Trop de notifications', other_account: 'Autre compte', privacy: 'Vie privée',
   not_useful: 'Ne trouve pas ce qu’il cherche', bugs: 'Le site fonctionne mal', other: 'Autre raison',
+};
+
+const trend = (cur, prev) => {
+  if (!prev) return cur ? `+${cur} (nouveau)` : 'stable';
+  const p = Math.round(((cur - prev) / prev) * 100);
+  return `${p >= 0 ? '+' : ''}${p} % vs semaine passée`;
+};
+const BAR = { green: 'bg-emerald-500', amber: 'bg-amber-500', red: 'bg-red-500' };
+const fmtN = (n) => Number(n || 0).toLocaleString('fr-FR');
+
+const Health = () => {
+  const [h, setH] = useState(null);
+  const [err, setErr] = useState(false);
+  const load = () => { setErr(false); api.get('/api/admin/health').then(({ data }) => setH(data)).catch(() => setErr(true)); };
+  useEffect(load, []);
+  if (err) return <p className="mb-6 text-sm text-red-300">Santé du site indisponible. <button onClick={load} className="underline">Réessayer</button></p>;
+  if (!h) return <div className="mb-6 h-24 animate-pulse rounded-2xl bg-white/5" />;
+  return (
+    <section className="mb-6 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 font-bold">
+          {h.ok ? <CheckCircle2 className="h-5 w-5 text-emerald-400" /> : <AlertCircle className="h-5 w-5 text-red-400" />}
+          Santé du site
+          <Badge tone={h.ok ? 'green' : 'red'}>{h.ok ? 'Tout va bien' : 'Action nécessaire'}</Badge>
+        </h2>
+        <button onClick={load} className="rounded-lg bg-white/5 p-2 text-gray-300 hover:bg-white/10" aria-label="Actualiser"><RefreshCw className="h-4 w-4" /></button>
+      </div>
+      {h.alerts.length > 0 && (
+        <ul className="mb-3 space-y-1.5">
+          {h.alerts.map((a) => <li key={a.key} className={`rounded-lg px-3 py-2 text-sm ${a.level === 'red' ? 'bg-red-500/15 text-red-200' : 'bg-amber-500/15 text-amber-200'}`}>{a.text}</li>)}
+        </ul>
+      )}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {h.meters.map((m) => (
+          <div key={m.label} title={m.hint}>
+            <div className="flex items-baseline justify-between text-sm"><span className="text-gray-300">{m.label}</span><b>{fmtN(m.used)} / {fmtN(m.limit)} {m.unit}</b></div>
+            <div className="mt-1 h-2 overflow-hidden rounded-full bg-white/10"><div className={`h-full ${BAR[m.level]}`} style={{ width: `${Math.min(100, m.pct)}%` }} /></div>
+            <p className="mt-0.5 text-[11px] text-gray-500">{m.pct} % · {m.hint}</p>
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 text-xs text-gray-500">
+        Base : réponse en {h.dbPing} ms · Erreurs serveur : {h.errors.today} aujourd’hui, {h.errors.week} sur 7 jours ·{' '}
+        Sauvegarde : {h.backup ? fmtDateTime(h.backup.finishedAt) : 'aucune'} · <Link to="/admin/sauvegarde" className="text-amber-400 hover:underline">détails</Link>
+      </p>
+    </section>
+  );
 };
 
 const AdminOverview = () => {
@@ -32,7 +79,13 @@ const AdminOverview = () => {
 
   return (
     <div>
-      <PageTitle icon={LayoutDashboard} title="Vue d'ensemble">Tout ce qui se passe sur SONIMUSIC, et ce qui attend ton action.</PageTitle>
+      <div className="mb-6 flex items-center gap-4 rounded-2xl border border-amber-500/20 bg-gradient-to-r from-amber-500/10 via-transparent to-transparent p-4">
+        <img src="/images/logo-mark-192.png" alt="" width="48" height="60" className="h-14 w-auto" />
+        <div>
+          <h1 className="text-2xl font-black text-white">Tableau de bord</h1>
+          <p className="text-sm text-gray-400">Tout ce qui se passe sur SONIMUSIC, et ce qui attend ton action.</p>
+        </div>
+      </div>
 
       <div className="mb-6 rounded-2xl border border-amber-500/20 bg-amber-500/[0.06] p-4">
         <p className="text-sm font-bold text-white">À faire maintenant</p>
@@ -47,13 +100,21 @@ const AdminOverview = () => {
         )}
       </div>
 
+      <Health />
+
+      <div className="mb-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Stat label="Ventes (30 j)" value={`${fmtN(t.sales30)} MRU`} hint={`${t.orders30} commande(s)`} tone="text-emerald-300" />
+        <Stat label="Part SONIMUSIC (30 j)" value={`${fmtN(t.platform30)} MRU`} hint="ce que garde la plateforme" tone="text-amber-400" />
+        <Stat label="Actifs (7 j)" value={formatCount(t.active7)} hint="comptes connectés cette semaine" />
+        <Stat label="Écoutes (7 j)" value={formatCount(t.plays7)} hint={trend(t.plays7, t.playsPrev7)} tone="text-emerald-300" />
+      </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Comptes" value={formatCount(t.users)} hint={`+${t.newUsers7} cette semaine`} />
+        <Stat label="Comptes" value={formatCount(t.users)} hint={`+${t.newUsers7} cette semaine · ${trend(t.newUsers7, t.newUsersPrev7)}`} />
         <Stat label="Auditeurs" value={formatCount(t.listeners)} />
         <Stat label="Artistes" value={formatCount(t.artists)} tone="text-amber-400" />
         <Stat label="Labels" value={formatCount(t.labels)} tone="text-violet-300" />
         <Stat label="Titres en ligne" value={formatCount(t.songs)} hint={`${t.forSale} en vente`} />
-        <Stat label="Écoutes (7 j)" value={formatCount(t.plays7)} hint={`${formatCount(t.listeners7)} auditeurs uniques`} tone="text-emerald-300" />
+        <Stat label="Auditeurs uniques (7 j)" value={formatCount(t.listeners7)} />
         <Stat label="Comptes fermés" value={t.closedAccounts} hint="désactivés, en suppression ou suspendus" />
         <Stat label="Service client" value={t.openTickets} hint="demandes ouvertes" tone={t.openTickets ? 'text-sky-300' : 'text-white'} />
       </div>
@@ -61,6 +122,7 @@ const AdminOverview = () => {
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <MiniBars data={d.daily} valueKey="signups" label="Inscriptions par jour" color="bg-amber-500" />
         <MiniBars data={d.daily} valueKey="plays" label="Écoutes par jour" color="bg-emerald-500" />
+        <MiniBars data={d.daily} valueKey="sales" label="Ventes par jour (MRU)" color="bg-sky-500" />
       </div>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-3">

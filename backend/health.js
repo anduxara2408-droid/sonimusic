@@ -1,0 +1,112 @@
+// Santé du site : base de données, stockage, e-mails, IA, erreurs, sauvegarde.
+// Objectif : prévenir l'admin AVANT qu'une limite gratuite soit atteinte.
+import { everyAligned } from './jobs.js';
+import { notifyAdmins } from './notify.js';
+import { listAll } from './backup.js';
+import { buckets, storageConfigured } from './s3.js';
+
+export const HEALTH_SCHEMA_SQL = `
+CREATE TABLE IF NOT EXISTS "DailyCounter" (
+  day  DATE NOT NULL DEFAULT (NOW() AT TIME ZONE 'UTC')::date,
+  key  TEXT NOT NULL,
+  n    INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, key)
+);
+`;
+
+// Compteur simple par jour (e-mails envoyés, erreurs 5xx...). Ne casse jamais l'appelant.
+export const bump = (pool, key, by = 1) => pool.query(
+  `INSERT INTO "DailyCounter" (day, key, n) VALUES ((NOW() AT TIME ZONE 'UTC')::date, $1, $2)
+   ON CONFLICT (day, key) DO UPDATE SET n = "DailyCounter".n + EXCLUDED.n`,
+  [key, by],
+).catch(() => {});
+
+const num = (v, d) => (Number(v) > 0 ? Number(v) : d);
+export const limits = () => ({
+  dbMb: num(process.env.DB_LIMIT_MB, 512),
+  storageMb: num(process.env.STORAGE_LIMIT_MB, 1024),
+  emailDay: num(process.env.EMAIL_DAY_LIMIT, 100),
+  emailMonth: num(process.env.EMAIL_MONTH_LIMIT, 3000),
+  aiDay: num(process.env.AI_DAY_LIMIT, 1000),
+});
+
+const level = (pct) => (pct >= 95 ? 'red' : pct >= 80 ? 'amber' : 'green');
+const meter = (label, used, limit, unit, hint) => {
+  const pct = limit ? Math.min(999, Math.round((used / limit) * 100)) : 0;
+  return { label, used, limit, unit, pct, level: level(pct), hint };
+};
+
+let storageCache = { at: 0, bytes: 0, files: 0 };
+async function storageUsage() {
+  if (!storageConfigured()) return null;
+  if (Date.now() - storageCache.at < 15 * 60 * 1000) return storageCache;
+  const b = buckets();
+  let bytes = 0; let files = 0;
+  for (const name of [b.private, b.public]) {
+    if (!name) continue;
+    for (const size of (await listAll(name)).values()) { bytes += size; files += 1; }
+  }
+  storageCache = { at: Date.now(), bytes, files };
+  return storageCache;
+}
+
+export async function computeHealth(pool) {
+  const L = limits();
+  const t0 = Date.now();
+  await pool.query('SELECT 1');
+  const dbPing = Date.now() - t0;
+  const dbBytes = Number((await pool.query('SELECT pg_database_size(current_database()) AS s')).rows[0].s);
+  const c = (await pool.query(`SELECT
+      COALESCE((SELECT n FROM "DailyCounter" WHERE day = (NOW() AT TIME ZONE 'UTC')::date AND key = 'email'), 0)::int AS "emailDay",
+      COALESCE((SELECT SUM(n) FROM "DailyCounter" WHERE key = 'email' AND day >= date_trunc('month', NOW() AT TIME ZONE 'UTC')::date), 0)::int AS "emailMonth",
+      COALESCE((SELECT n FROM "DailyCounter" WHERE day = (NOW() AT TIME ZONE 'UTC')::date AND key = 'http5xx'), 0)::int AS err1,
+      COALESCE((SELECT SUM(n) FROM "DailyCounter" WHERE key = 'http5xx' AND day > (NOW() AT TIME ZONE 'UTC')::date - 7), 0)::int AS err7,
+      (SELECT COUNT(*) FROM "AssistantLog" WHERE day = (NOW() AT TIME ZONE 'UTC')::date)::int AS "aiDay"`)).rows[0];
+  const backup = (await pool.query(`SELECT "finishedAt", failed, remaining, error FROM "BackupRun" WHERE "finishedAt" IS NOT NULL ORDER BY id DESC LIMIT 1`).catch(() => ({ rows: [] }))).rows[0] || null;
+  let storage = null;
+  try { storage = await storageUsage(); } catch (e) { console.error('Santé stockage:', e.message); }
+
+  const meters = [
+    meter('Base de données', Math.round(dbBytes / 1048576), L.dbMb, 'Mo', 'Limite gratuite Neon (modifiable : DB_LIMIT_MB)'),
+    storage && meter('Stockage fichiers', Math.round(storage.bytes / 1048576), L.storageMb, 'Mo', `${storage.files} fichiers (musiques, pochettes, photos)`),
+    meter('E-mails aujourd’hui', c.emailDay, L.emailDay, '', 'Limite gratuite Resend : 100 par jour'),
+    meter('E-mails ce mois', c.emailMonth, L.emailMonth, '', 'Limite gratuite Resend : 3 000 par mois'),
+    meter('Assistant IA aujourd’hui', c.aiDay, L.aiDay, 'questions', 'Estimation du quota gratuit Gemini/Groq'),
+  ].filter(Boolean);
+
+  const alerts = [];
+  for (const m of meters) {
+    if (m.level !== 'green') alerts.push({ level: m.level, key: `quota:${m.label}`, text: `${m.label} : ${m.pct} % de la limite gratuite (${m.used}/${m.limit}${m.unit ? ` ${m.unit}` : ''}).` });
+  }
+  if (c.err1 >= 10) alerts.push({ level: c.err1 >= 50 ? 'red' : 'amber', key: 'errors', text: `${c.err1} erreurs serveur aujourd’hui.` });
+  if (!backup) alerts.push({ level: 'amber', key: 'backup', text: 'Aucune sauvegarde terminée pour l’instant.' });
+  else if (Date.now() - new Date(backup.finishedAt).getTime() > 36 * 3600 * 1000) alerts.push({ level: 'red', key: 'backup', text: 'La dernière sauvegarde date de plus de 36 heures.' });
+  else if (backup.failed > 0) alerts.push({ level: 'amber', key: 'backup', text: `${backup.failed} fichier(s) n’ont pas pu être sauvegardés.` });
+  if (dbPing > 2000) alerts.push({ level: 'amber', key: 'ping', text: `La base répond lentement (${dbPing} ms).` });
+
+  return { ok: !alerts.some((a) => a.level === 'red'), dbPing, meters, alerts, errors: { today: c.err1, week: c.err7 }, backup, uptimeH: Math.round(process.uptime() / 3600) };
+}
+
+export function registerHealthRoutes(app, { pool, authenticateToken, requireAdmin, disableJobs }) {
+  app.get('/api/admin/health', authenticateToken, requireAdmin, async (req, res) => {
+    try { res.json(await computeHealth(pool)); } catch (e) {
+      console.error('Santé:', e.message);
+      res.status(500).json({ error: 'Erreur serveur' });
+    }
+  });
+  // Public et sans donnée sensible : sert aux sondes de surveillance externes.
+  app.get('/api/health', async (req, res) => {
+    try { await pool.query('SELECT 1'); res.json({ ok: true }); } catch { res.status(503).json({ ok: false }); }
+  });
+  if (!disableJobs) {
+    everyAligned(async () => {
+      try {
+        const h = await computeHealth(pool);
+        const day = new Date().toISOString().slice(0, 10);
+        for (const a of h.alerts) {
+          await notifyAdmins(pool, { type: 'health', title: a.level === 'red' ? '🔴 Alerte site' : '🟠 À surveiller', message: a.text, link: '/admin', dedupeKey: `health:${a.key}:${day}` });
+        }
+      } catch (e) { console.error('Alertes santé:', e.message); }
+    });
+  }
+}
