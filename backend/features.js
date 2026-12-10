@@ -37,11 +37,23 @@ CREATE TABLE IF NOT EXISTS "Share" (
 );
 CREATE INDEX IF NOT EXISTS "Share_song_idx" ON "Share" ("songId", "createdAt");
 CREATE INDEX IF NOT EXISTS "Favorite_song_created_idx" ON "Favorite" ("songId", "createdAt");
+-- Écoutes refusées car suspectes (répétitions anormales). Jamais comptées dans les écoutes, classements ni revenus.
+CREATE TABLE IF NOT EXISTS "PlayFlag" (
+  id          BIGSERIAL PRIMARY KEY,
+  "songId"    INTEGER NOT NULL REFERENCES "Song"(id) ON DELETE CASCADE,
+  "listenerKey" TEXT NOT NULL,
+  reason      TEXT NOT NULL,
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS "PlayFlag_created_idx" ON "PlayFlag" ("createdAt" DESC);
 `;
 
 const PERIOD_INTERVALS = { day: '1 day', week: '7 days', month: '30 days' };
 const SHARE_CHANNELS = ['whatsapp', 'facebook', 'x', 'telegram', 'copy', 'native', 'other'];
 const PLAY_DEDUP_MINUTES = 30;
+// Seuils anti-fraude : un vrai auditeur ne dépasse pas ces chiffres.
+const MAX_SAME_SONG_PER_DAY = 8;
+const MAX_PLAYS_PER_DAY = 200;
 
 export function registerFeatureRoutes(app, deps) {
   const { pool, authenticateToken, optionalAuth, rateLimit, SONG_SELECT, withArtist, jwtSecret } = deps;
@@ -83,6 +95,15 @@ export function registerFeatureRoutes(app, deps) {
         [key, songId, String(PLAY_DEDUP_MINUTES)]
       );
       if (recent.rows.length > 0) {
+        return res.json({ success: true, counted: false });
+      }
+      const day = (await pool.query(
+        `SELECT COUNT(*) FILTER (WHERE "songId" = $2)::int AS same, COUNT(*)::int AS total
+           FROM "Play" WHERE "listenerKey" = $1 AND "createdAt" > NOW() - INTERVAL '24 hours'`, [key, songId],
+      )).rows[0];
+      const reason = day.same >= MAX_SAME_SONG_PER_DAY ? 'repetition' : day.total >= MAX_PLAYS_PER_DAY ? 'volume' : null;
+      if (reason) {
+        await pool.query(`INSERT INTO "PlayFlag" ("songId", "listenerKey", reason) VALUES ($1, $2, $3)`, [songId, key, reason]);
         return res.json({ success: true, counted: false });
       }
       await pool.query(

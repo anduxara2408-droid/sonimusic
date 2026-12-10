@@ -62,6 +62,7 @@ export async function computeHealth(pool) {
       COALESCE((SELECT n FROM "DailyCounter" WHERE day = (NOW() AT TIME ZONE 'UTC')::date AND key = 'http5xx'), 0)::int AS err1,
       COALESCE((SELECT SUM(n) FROM "DailyCounter" WHERE key = 'http5xx' AND day > (NOW() AT TIME ZONE 'UTC')::date - 7), 0)::int AS err7,
       (SELECT COUNT(*) FROM "AssistantLog" WHERE day = (NOW() AT TIME ZONE 'UTC')::date)::int AS "aiDay"`)).rows[0];
+  const fake = (await pool.query(`SELECT COUNT(*)::int AS n FROM "PlayFlag" WHERE "createdAt" > NOW() - INTERVAL '24 hours'`).catch(() => ({ rows: [{ n: 0 }] }))).rows[0].n;
   const backup = (await pool.query(`SELECT "finishedAt", failed, remaining, error FROM "BackupRun" WHERE "finishedAt" IS NOT NULL ORDER BY id DESC LIMIT 1`).catch(() => ({ rows: [] }))).rows[0] || null;
   let storage = null;
   try { storage = await storageUsage(); } catch (e) { console.error('Santé stockage:', e.message); }
@@ -79,12 +80,13 @@ export async function computeHealth(pool) {
     if (m.level !== 'green') alerts.push({ level: m.level, key: `quota:${m.label}`, text: `${m.label} : ${m.pct} % de la limite gratuite (${m.used}/${m.limit}${m.unit ? ` ${m.unit}` : ''}).` });
   }
   if (c.err1 >= 10) alerts.push({ level: c.err1 >= 50 ? 'red' : 'amber', key: 'errors', text: `${c.err1} erreurs serveur aujourd’hui.` });
+  if (fake >= 20) alerts.push({ level: 'amber', key: 'fakeplays', text: `${fake} écoutes suspectes refusées ces dernières 24 h. Voir « Écoutes suspectes » sur le tableau de bord.` });
   if (!backup) alerts.push({ level: 'amber', key: 'backup', text: 'Aucune sauvegarde terminée pour l’instant.' });
   else if (Date.now() - new Date(backup.finishedAt).getTime() > 36 * 3600 * 1000) alerts.push({ level: 'red', key: 'backup', text: 'La dernière sauvegarde date de plus de 36 heures.' });
   else if (backup.failed > 0) alerts.push({ level: 'amber', key: 'backup', text: `${backup.failed} fichier(s) n’ont pas pu être sauvegardés.` });
   if (dbPing > 2000) alerts.push({ level: 'amber', key: 'ping', text: `La base répond lentement (${dbPing} ms).` });
 
-  return { ok: !alerts.some((a) => a.level === 'red'), dbPing, meters, alerts, errors: { today: c.err1, week: c.err7 }, backup, uptimeH: Math.round(process.uptime() / 3600) };
+  return { ok: !alerts.some((a) => a.level === 'red'), dbPing, meters, alerts, errors: { today: c.err1, week: c.err7 }, fakePlays24: fake, backup, uptimeH: Math.round(process.uptime() / 3600) };
 }
 
 export function registerHealthRoutes(app, { pool, authenticateToken, requireAdmin, disableJobs }) {
@@ -93,6 +95,17 @@ export function registerHealthRoutes(app, { pool, authenticateToken, requireAdmi
       console.error('Santé:', e.message);
       res.status(500).json({ error: 'Erreur serveur' });
     }
+  });
+  // Écoutes refusées (suspectes) des 7 derniers jours : par morceau et par auditeur anonymisé.
+  app.get('/api/admin/fake-plays', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+      const total = (await pool.query(`SELECT COUNT(*)::int AS n FROM "PlayFlag" WHERE "createdAt" > NOW() - INTERVAL '7 days'`)).rows[0].n;
+      const songs = (await pool.query(`SELECT s.id, s.title, COALESCE(u."artistName", u.name) AS artist, COUNT(*)::int AS n, COUNT(DISTINCT f."listenerKey")::int AS listeners,
+          MODE() WITHIN GROUP (ORDER BY f.reason) AS reason
+        FROM "PlayFlag" f JOIN "Song" s ON s.id = f."songId" LEFT JOIN "User" u ON u.id = s."artistId"
+        WHERE f."createdAt" > NOW() - INTERVAL '7 days' GROUP BY s.id, s.title, u."artistName", u.name ORDER BY n DESC LIMIT 10`)).rows;
+      res.json({ total, songs });
+    } catch (e) { console.error('Fausses écoutes:', e.message); res.status(500).json({ error: 'Erreur serveur' }); }
   });
   // Public et sans donnée sensible : sert aux sondes de surveillance externes.
   app.get('/api/health', async (req, res) => {

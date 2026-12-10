@@ -59,6 +59,31 @@ const Health = () => {
   );
 };
 
+const FakePlays = () => {
+  const [f, setF] = useState(null);
+  useEffect(() => { api.get('/api/admin/fake-plays').then(({ data }) => setF(data)).catch(() => {}); }, []);
+  if (!f) return null;
+  return (
+    <section className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+      <h2 className="font-bold">Écoutes suspectes</h2>
+      <p className="mb-3 text-xs text-gray-500">Écoutes répétées de façon anormale : elles sont refusées automatiquement (jamais comptées dans les écoutes, classements ni revenus). 7 derniers jours.</p>
+      {f.total === 0 ? <p className="text-sm text-emerald-300">Aucune écoute suspecte. 👍</p> : (
+        <>
+          <p className="mb-2 text-sm text-gray-300"><b>{f.total}</b> écoute(s) refusée(s)</p>
+          <ul className="space-y-2 text-sm">
+            {f.songs.map((s) => (
+              <li key={s.id} className="flex items-center justify-between gap-2">
+                <Link to={`/song/${s.id}`} className="min-w-0 flex-1 truncate hover:text-amber-400">{s.title} <span className="text-gray-500">· {s.artist}</span></Link>
+                <span className="flex items-center gap-2"><Badge tone="amber">{s.reason === 'volume' ? 'Trop d’écoutes' : 'Répétition'}</Badge><b>{s.n}</b></span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+};
+
 const AdminOverview = () => {
   const [d, setD] = useState(null);
   const [error, setError] = useState('');
@@ -170,6 +195,7 @@ const AdminOverview = () => {
           </ul>
         </section>
       </div>
+      <FakePlays />
       <AdminProgram />
     </div>
   );
