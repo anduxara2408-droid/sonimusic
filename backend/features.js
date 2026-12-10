@@ -381,6 +381,18 @@ export function registerFeatureRoutes(app, deps) {
   });
 
   // Meilleures ventes : projets les plus achetés (commandes payées) sur la période. Aucun montant n'est exposé.
+  // Compte officiel SONIMUSIC (identifiant @sonimusic) : sert au bouton « Suivre SONIMUSIC ».
+  app.get('/api/official', authenticateToken, async (req, res) => {
+    try {
+      const o = (await pool.query(
+        `SELECT u.id, COALESCE(u."artistName", u.name) AS name, u."profilePic",
+                EXISTS (SELECT 1 FROM "Follow" f WHERE f."followerId" = $1 AND f."artistId" = u.id) AS following
+           FROM "User" u WHERE u.handle = 'sonimusic' AND u.role = 'LABEL' AND u."accountStatus" = 'ACTIVE'`, [req.user.id],
+      )).rows[0];
+      res.json(o || null);
+    } catch (e) { console.error('Compte officiel:', e.message); res.status(500).json({ error: 'Erreur serveur' }); }
+  });
+
   app.get('/api/charts/best-sellers', async (req, res) => {
     try {
       const period = req.query.period === 'all' ? 'all' : periodOf(req.query.period);
