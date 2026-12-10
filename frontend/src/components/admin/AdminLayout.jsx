@@ -64,9 +64,13 @@ const AdminLayout = ({ children }) => {
         {/* Navigation mobile : bandeau défilant */}
         <div className="sticky top-0 z-20 border-b border-white/10 bg-[#0a0a0a]/95 backdrop-blur lg:hidden">
           <div className="flex items-center justify-between px-4 py-3">
-            <Link to="/admin" className="font-black text-amber-400">SONIMUSIC <span className="text-xs font-normal text-gray-500">Admin</span></Link>
+            <Link to="/admin" className="flex items-center gap-2 font-black text-amber-400">
+              <img src="/images/logo-mark-96.png" alt="" width="26" height="32" className="h-8 w-auto" />
+              <span>SONIMUSIC <span className="text-xs font-normal text-gray-500">Admin</span></span>
+            </Link>
             <div className="flex items-center gap-3">
               <NotificationsDropdown />
+              <Link to="/settings" aria-label="Paramètres et sécurité" className="text-gray-400 hover:text-white"><Settings className="h-5 w-5" /></Link>
               <button onClick={() => { logout(); navigate('/login'); }} aria-label="Déconnexion" className="text-gray-400 hover:text-white"><LogOut className="h-5 w-5" /></button>
             </div>
           </div>
