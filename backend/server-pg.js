@@ -1189,6 +1189,12 @@ registerPasskeyRoutes(app, { pool, authenticateToken, rateLimit, signToken, secu
 registerAssistantRoutes(app, { pool, authenticateToken, rateLimit, requireAdmin: adminApi.requireAdmin });
 registerOAuthRoutes(app, { pool, rateLimit, signToken, securityApi, accountDeps, assignHandle, recordSignup, linkReferral, normalizeEmail, frontendUrl: FRONTEND_URL, jwtSecret: JWT_SECRET });
 registerBackupRoutes(app, { pool, authenticateToken, requireAdmin: adminApi.requireAdmin, disableJobs: process.env.DISABLE_JOBS === '1' });
+app.get('/api/admin/newsletter', authenticateToken, adminApi.requireAdmin, async (req, res) => {
+  try { res.json(await accountApi.newsStats()); } catch (e) { console.error('Newsletter:', e.message); res.status(500).json({ error: 'Erreur serveur' }); }
+});
+app.post('/api/admin/newsletter/test', authenticateToken, adminApi.requireAdmin, rateLimit({ name: 'news-test', windowMs: 60 * 60 * 1000, max: 5 }), async (req, res) => {
+  try { res.json(await accountApi.newsTest(req.user.id)); } catch (e) { console.error('Newsletter essai:', e.message); res.status(500).json({ error: 'Erreur serveur' }); }
+});
 registerHealthRoutes(app, { pool, authenticateToken, requireAdmin: adminApi.requireAdmin, disableJobs: process.env.DISABLE_JOBS === '1' });
 registerReferralRoutes(app, { pool, authenticateToken, frontendUrl: FRONTEND_URL });
 registerBadgeRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, disableJobs: process.env.DISABLE_JOBS === '1' });
