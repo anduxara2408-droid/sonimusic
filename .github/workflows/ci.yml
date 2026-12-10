@@ -37,7 +37,8 @@ jobs:
           cache-dependency-path: backend/package-lock.json
       - name: Installer
         working-directory: backend
-        run: npm ci
+        # Le fichier de verrouillage du serveur n'est pas à jour : Render fait aussi « npm install ».
+        run: npm install --no-audit --no-fund
       - name: Code lisible (tous les fichiers)
         working-directory: backend
         run: for f in *.js; do node --check "$f" || exit 1; done
