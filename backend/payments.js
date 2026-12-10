@@ -221,6 +221,42 @@ export function registerPaymentRoutes(app, deps) {
     }
   });
 
+  // ---------- Pourboires : un fan soutient un artiste avec un petit montant ----------
+  const TIP_MIN = 50;
+  const TIP_MAX = 50000;
+  R.post('/api/tips', authenticateToken, orderLimiter, async (req, res) => {
+    try {
+      const buyer = await getUser(req.user.id);
+      if (!buyer || buyer.accountStatus !== 'ACTIVE') return res.status(403).json({ error: 'Compte indisponible' });
+      const artistId = Number(req.body?.artistId);
+      const amount = Number(req.body?.amount);
+      if (!Number.isInteger(amount) || amount < TIP_MIN || amount > TIP_MAX) return res.status(400).json({ error: `Choisis un montant entre ${TIP_MIN} et ${TIP_MAX} MRU.` });
+      const artist = Number.isInteger(artistId) ? (await pool.query(`SELECT id, name, "artistName", role, "accountStatus" FROM "User" WHERE id = $1`, [artistId])).rows[0] : null;
+      if (!artist || artist.role !== 'ARTIST' || artist.accountStatus !== 'ACTIVE') return res.status(404).json({ error: 'Artiste introuvable' });
+      if (artist.id === buyer.id) return res.status(400).json({ error: 'Tu ne peux pas t’envoyer un pourboire.' });
+      if (!(await methods()).some((m) => m.enabled)) return res.status(503).json({ error: 'Le paiement n’est pas encore ouvert. Réessaie bientôt.' });
+      const open = (await pool.query(
+        `SELECT ref FROM "Order" WHERE "buyerId" = $1 AND kind = 'TIP' AND "artistId" = $2 AND amount = $3 AND (status = 'SUBMITTED' OR (status = 'PENDING' AND "expiresAt" > NOW())) ORDER BY id DESC LIMIT 1`,
+        [buyer.id, artist.id, amount],
+      )).rows[0];
+      if (open) return res.json({ ref: open.ref, existing: true });
+      const pending = Number((await pool.query(`SELECT COUNT(*) FROM "Order" WHERE "buyerId" = $1 AND status = 'PENDING' AND "expiresAt" > NOW()`, [buyer.id])).rows[0].count);
+      if (pending >= 5) return res.status(429).json({ error: 'Tu as déjà plusieurs commandes en attente. Termine-les ou attends 30 minutes.' });
+      let o;
+      for (let i = 0; i < 5 && !o; i += 1) {
+        o = (await pool.query(
+          `INSERT INTO "Order" (ref, "buyerId", "artistId", title, amount, kind, "expiresAt")
+           VALUES ($1,$2,$3,$4,$5,'TIP', NOW() + make_interval(mins => $6)) ON CONFLICT (ref) DO NOTHING RETURNING ref`,
+          [newRef(), buyer.id, artist.id, `Pourboire pour ${artist.artistName || artist.name}`, amount, PAY_WINDOW_MIN],
+        )).rows[0];
+      }
+      res.status(201).json({ ref: o.ref });
+    } catch (e) {
+      console.error('Erreur pourboire:', e.message);
+      res.status(500).json({ error: 'Impossible de créer le pourboire' });
+    }
+  });
+
   const myOrder = async (req) => (await pool.query('SELECT * FROM "Order" WHERE ref = $1 AND "buyerId" = $2', [String(req.params.ref || '').toUpperCase(), req.user.id])).rows[0];
 
   R.get('/api/orders/:ref', authenticateToken, async (req, res) => {
@@ -367,7 +403,10 @@ export function registerPaymentRoutes(app, deps) {
       if (!o || o.status !== 'SUBMITTED') { await client.query('ROLLBACK'); return null; }
       const pct = await artistPercent();
       const isBadge = o.kind === 'BADGE';
-      const artistShare = isBadge ? 0 : Math.floor((o.amount * pct) / 100);
+      const isTip = o.kind === 'TIP';
+      // Pourboire : l'artiste garde la plus grande part (90 % par défaut, réglable : Setting tipArtistPercent).
+      const tipPct = Math.min(100, Math.max(50, Number(await setting('tipArtistPercent', 90)) || 90));
+      const artistShare = isBadge ? 0 : Math.floor((o.amount * (isTip ? tipPct : pct)) / 100);
       await client.query(
         `UPDATE "Order" SET status = 'PAID', "paidAt" = NOW(), "decidedBy" = $1, "smsId" = $2, "artistShare" = $3, "platformShare" = $4 WHERE id = $5`,
         [by, smsId, artistShare, o.amount - artistShare, o.id],
@@ -383,8 +422,8 @@ export function registerPaymentRoutes(app, deps) {
       const preorder = preRel?.status === 'PREORDER';
       if (o.artistId && !preorder) {
         await client.query(
-          `INSERT INTO "LedgerEntry" ("artistId", "orderId", type, amount, note) VALUES ($1,$2,'SALE',$3,$4) ON CONFLICT DO NOTHING`,
-          [o.artistId, o.id, artistShare, `Vente ${o.ref} : ${o.title} (${pct} % de ${o.amount} MRU)`],
+          `INSERT INTO "LedgerEntry" ("artistId", "orderId", type, amount, note) VALUES ($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`,
+          [o.artistId, o.id, isTip ? 'TIP' : 'SALE', artistShare, isTip ? `Pourboire ${o.ref} (${tipPct} % de ${o.amount} MRU)` : `Vente ${o.ref} : ${o.title} (${pct} % de ${o.amount} MRU)`],
         );
       }
       await client.query('COMMIT');
@@ -411,6 +450,14 @@ export function registerPaymentRoutes(app, deps) {
           + para('Nous t’enverrons un rappel avant la fin pour que tu puisses renouveler à temps. Besoin d’aide ? Réponds simplement à ce message.'),
         cta: { label: 'Voir ma certification', url: `${frontendUrl}/certification` },
       });
+    } else if (buyer && o.kind === 'TIP') {
+      notify(buyer.id, 'Pourboire envoyé', `Merci ! Ton pourboire de ${o.amount} MRU a bien été reçu.`, o.artistId ? `/artist/${o.artistId}` : '/');
+      mail(buyer.email, `Reçu SONIMUSIC : ${o.title} (${o.ref})`, {
+        badge: 'Reçu', title: 'Merci de soutenir l’artiste', accent: 'green',
+        bodyHtml: hello(buyer.name) + para(`Ton pourboire est bien reçu. Presque tout va directement à l’artiste.`)
+          + box([`Référence : <b>${o.ref}</b>`, esc(o.title), `Montant : ${o.amount.toLocaleString('fr-FR')} MRU`, `Date : ${fmtDate(new Date())}`].join('<br>')),
+        cta: { label: 'Retourner sur SONIMUSIC', url: `${frontendUrl}${o.artistId ? `/artist/${o.artistId}` : ''}` },
+      });
     } else if (buyer) {
       const when = o.releaseDate ? new Date(o.releaseDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
       notify(buyer.id, o.preorder ? 'Précommande confirmée' : 'Achat confirmé', o.preorder ? `« ${o.title} » sera disponible le ${when} dans Mes achats.` : `« ${o.title} » est disponible dans Mes achats.`, '/achats');
@@ -427,7 +474,15 @@ export function registerPaymentRoutes(app, deps) {
       });
     }
     const artist = o.artistId && (await getUser(o.artistId));
-    if (artist) {
+    if (artist && o.kind === 'TIP') {
+      notify(artist.id, 'Pourboire reçu', `Un fan t’a envoyé un pourboire : +${o.artistShare} MRU sur ton solde.`, '/revenus');
+      mail(artist.email, 'Tu as reçu un pourboire sur SONIMUSIC', {
+        badge: 'Pourboire', title: 'Un fan te soutient', accent: 'gold',
+        bodyHtml: hello(artist.artistName || artist.name) + para(`Un fan vient de t’envoyer un pourboire : <b>+${o.artistShare.toLocaleString('fr-FR')} MRU</b> ont été ajoutés à ton solde.`)
+          + para(`Tu peux demander un versement depuis ton espace dès ${PAYOUT_MIN} MRU de solde.`),
+        cta: { label: 'Voir mes revenus', url: `${frontendUrl}/revenus` },
+      });
+    } else if (artist) {
       notify(artist.id, o.preorder ? 'Nouvelle précommande' : 'Nouvelle vente', o.preorder ? `« ${o.title} » précommandé : +${o.artistShare} MRU seront ajoutés à ton solde à la sortie.` : `« ${o.title} » vendu : +${o.artistShare} MRU sur ton solde.`, '/revenus');
       mail(artist.email, `Nouvelle vente : ${o.title}`, {
         badge: 'Ventes', title: 'Tu as fait une vente', accent: 'gold',

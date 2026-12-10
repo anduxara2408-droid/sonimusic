@@ -13,6 +13,7 @@ import { usePlayer } from '../context/PlayerContext';
 import { Cover, SectionTitle, SongCard, SongRow } from '../components/SongItems';
 import Discography from '../components/artist/Discography';
 import MessageButton from '../components/chat/MessageButton';
+import TipButton from '../components/artist/TipButton';
 import FollowButton from '../components/social/FollowButton';
 import { Contacts, SocialStats, useSocial } from '../components/social/ProfileSocial';
 
@@ -77,6 +78,7 @@ const ArtistProfile = () => {
               onChange={(d) => setSocial((x) => (x ? { ...x, isFollowing: d.following, followers: d.followers } : x))} />
           )}
           {!isMe && <MessageButton userId={Number(id)} role={artist.role} />}
+          {!isMe && artist.role === 'ARTIST' && <TipButton artistId={artist.id} name={name} />}
         </div>
       </section>
 
