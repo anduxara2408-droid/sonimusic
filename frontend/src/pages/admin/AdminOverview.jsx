@@ -84,6 +84,35 @@ const FakePlays = () => {
   );
 };
 
+const Newsletter = () => {
+  const [n, setN] = useState(null);
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { api.get('/api/admin/newsletter').then(({ data }) => setN(data)).catch(() => {}); }, []);
+  if (!n) return null;
+  const test = async () => {
+    setBusy(true); setMsg('');
+    try { const { data } = await api.post('/api/admin/newsletter/test'); setMsg(data.sent ? 'Essai envoyé sur ton e-mail.' : data.reason); } catch { setMsg('Envoi impossible pour l’instant.'); }
+    setBusy(false);
+  };
+  return (
+    <section className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+      <h2 className="font-bold">E-mail « Les nouveautés de la semaine »</h2>
+      <p className="mb-3 text-xs text-gray-500">Envoyé automatiquement chaque vendredi aux inscrits, seulement s’il y a des nouvelles sorties. Lien de désinscription dans chaque e-mail.</p>
+      <div className="grid grid-cols-3 gap-3 text-center">
+        <div><p className="text-2xl font-black">{n.subscribers}</p><p className="text-xs text-gray-400">abonnés</p></div>
+        <div><p className="text-2xl font-black text-emerald-300">{n.sentWeek}</p><p className="text-xs text-gray-400">servis cette semaine</p></div>
+        <div><p className="text-2xl font-black text-amber-400">{n.items}</p><p className="text-xs text-gray-400">sorties à annoncer</p></div>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <button onClick={test} disabled={busy} className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-bold text-black hover:bg-amber-400 disabled:opacity-50">{busy ? 'Envoi…' : 'M’envoyer un essai'}</button>
+        {msg && <span className="text-sm text-gray-300">{msg}</span>}
+        {n.lastSendAt && <span className="text-xs text-gray-500">Dernier envoi : {fmtDateTime(n.lastSendAt)}</span>}
+      </div>
+    </section>
+  );
+};
+
 const AdminOverview = () => {
   const [d, setD] = useState(null);
   const [error, setError] = useState('');
@@ -196,6 +225,7 @@ const AdminOverview = () => {
         </section>
       </div>
       <FakePlays />
+      <Newsletter />
       <AdminProgram />
     </div>
   );

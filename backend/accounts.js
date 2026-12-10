@@ -8,6 +8,7 @@ import {
 } from './emails.js';
 import { buckets, deleteObject, storageConfigured } from './s3.js';
 import { everyAligned } from './jobs.js';
+import { limits } from './health.js';
 
 export const ACCOUNTS_SCHEMA_SQL = `
 ALTER TABLE "User" ADD COLUMN IF NOT EXISTS whatsapp TEXT;
@@ -410,15 +411,37 @@ export function registerAccountRoutes(app, deps) {
     const since = new Date(Date.now() - 7 * DAY);
     const items = await latestNews(since, 6);
     if (!items.length) return;
+    // On garde toujours 30 e-mails de réserve par jour pour les messages importants (vérification, mot de passe oublié...).
+    const sent = (await pool.query(`SELECT COALESCE(n, 0)::int AS n FROM (SELECT 1) x LEFT JOIN "DailyCounter" ON day = (NOW() AT TIME ZONE 'UTC')::date AND key = 'email'`)).rows[0].n;
+    const room = Math.min(80, limits().emailDay - 30 - sent);
+    if (room <= 0) return;
     const { rows } = await pool.query(
       `SELECT id, email, name FROM "User" WHERE "emailNews" = true AND "emailVerified" = true AND "accountStatus" = 'ACTIVE'
-         AND ("lastNewsAt" IS NULL OR "lastNewsAt" < NOW() - INTERVAL '7 days') ORDER BY id LIMIT 80`,
+         AND ("lastNewsAt" IS NULL OR "lastNewsAt" < NOW() - INTERVAL '7 days') ORDER BY id LIMIT $1`, [room],
     );
     for (const u of rows) {
       await pool.query('UPDATE "User" SET "lastNewsAt" = NOW() WHERE id = $1', [u.id]);
       await sendEmail({ to: u.email, ...newsTpl({ name: u.name, to: u.email, items, unsubscribeUrl: unsubUrl(u.id, publicApi) }) }).catch(() => {});
       await new Promise((r) => setTimeout(r, 600)); // ménage la limite d'envoi
     }
+  };
+
+  // Pour l'administration : combien d'abonnés, combien déjà servis cette semaine, et envoi d'un essai à l'admin.
+  const newsStats = async () => {
+    const s = (await pool.query(`SELECT
+        COUNT(*) FILTER (WHERE "emailNews" AND "emailVerified" AND "accountStatus" = 'ACTIVE')::int AS subscribers,
+        COUNT(*) FILTER (WHERE "emailNews" AND "emailVerified" AND "accountStatus" = 'ACTIVE' AND "lastNewsAt" > NOW() - INTERVAL '7 days')::int AS "sentWeek",
+        MAX("lastNewsAt") AS "lastSendAt"
+      FROM "User"`)).rows[0];
+    const items = await latestNews(new Date(Date.now() - 7 * DAY), 6);
+    return { ...s, items: items.length };
+  };
+  const newsTest = async (adminId) => {
+    const u = (await pool.query('SELECT id, email, name FROM "User" WHERE id = $1', [adminId])).rows[0];
+    const items = await latestNews(new Date(Date.now() - 7 * DAY), 6);
+    if (!u || !items.length) return { sent: false, reason: 'Aucune sortie cette semaine : rien à envoyer.' };
+    const ok = await sendEmail({ to: u.email, ...newsTpl({ name: u.name, to: u.email, items, unsubscribeUrl: unsubUrl(u.id, publicApi) }) });
+    return { sent: Boolean(ok), reason: ok ? '' : 'L’envoi a échoué (voir les journaux).' };
   };
 
   if (!deps.disableJobs) {
@@ -429,5 +452,5 @@ export function registerAccountRoutes(app, deps) {
     everyAligned(() => { if (new Date().getUTCDay() === 5 && new Date().getUTCHours() % 6 === 0) run(newsTick, 'nouveautés'); });
   }
 
-  return { lifecycleTick, newsTick, purge, publicUser };
+  return { lifecycleTick, newsTick, newsStats, newsTest, purge, publicUser };
 }
