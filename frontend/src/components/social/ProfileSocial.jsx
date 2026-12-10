@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { EyeOff, Headphones, Heart, MessageCircle, Music, Search, Share2, Users, UserCheck, X } from 'lucide-react';
+import { EyeOff, Headphones, Heart, Mail, MessageCircle, Music, Search, Share2, Users, UserCheck, X } from 'lucide-react';
+import SocialIcon from './SocialIcon';
 import api, { formatCount } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { SOCIAL_NETWORKS, whatsappLink } from '../../lib/socials';
@@ -151,25 +152,31 @@ export const Contacts = ({ contacts, name }) => {
   if (!contacts) return null;
   const socials = SOCIAL_NETWORKS.filter((n) => contacts.socials?.[n.key]);
   const wa = whatsappLink(contacts.whatsapp, `Bonjour ${name || ''}, je vous contacte depuis SONIMUSIC.`);
-  if (!socials.length && !wa && !contacts.website) return null;
+  if (!socials.length && !wa && !contacts.website && !contacts.contactEmail) return null;
   return (
-    <div className="mt-3 flex flex-wrap gap-2">
+    <div className="mt-4 flex flex-wrap items-center gap-2">
       {wa && (
-        <a href={wa} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-full bg-[#25d366] px-3 py-1.5 text-xs font-bold text-black hover:brightness-110">
-          <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
-        </a>
-      )}
-      {contacts.website && (
-        <a href={contacts.website} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/15">
-          <Share2 className="h-3.5 w-3.5" /> {contacts.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '').slice(0, 32)}
+        <a href={wa} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" title="WhatsApp"
+          className="flex h-11 w-11 items-center justify-center rounded-full bg-[#25d366] text-white shadow-lg shadow-black/30 transition hover:scale-110">
+          <SocialIcon name="whatsapp" className="h-6 w-6" />
         </a>
       )}
       {socials.map((n) => (
-        <a key={n.key} href={contacts.socials[n.key]} target="_blank" rel="noopener noreferrer nofollow" title={n.label}
-          className="inline-flex items-center gap-1.5 rounded-full bg-white/5 py-1 pl-1 pr-3 text-xs font-semibold text-gray-200 hover:bg-white/10">
-          <span className={`flex h-6 w-6 items-center justify-center rounded-full text-[9px] font-black text-white ${n.color}`}>{n.short}</span>{n.label}
+        <a key={n.key} href={contacts.socials[n.key]} target="_blank" rel="noopener noreferrer nofollow me" aria-label={n.label} title={n.label}
+          className={`flex h-11 w-11 items-center justify-center rounded-full text-white shadow-lg shadow-black/30 transition hover:scale-110 ${n.color}`}>
+          <SocialIcon name={n.key} className="h-5 w-5" />
         </a>
       ))}
+      {contacts.contactEmail && (
+        <a href={`mailto:${contacts.contactEmail}`} className="inline-flex h-11 items-center gap-2 rounded-full bg-white/10 px-4 text-xs font-semibold text-white hover:bg-white/15">
+          <Mail className="h-4 w-4" /> {contacts.contactEmail}
+        </a>
+      )}
+      {contacts.website && (
+        <a href={contacts.website} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex h-11 items-center gap-2 rounded-full bg-white/10 px-4 text-xs font-semibold text-white hover:bg-white/15">
+          <Share2 className="h-4 w-4" /> {contacts.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '').slice(0, 32)}
+        </a>
+      )}
     </div>
   );
 };

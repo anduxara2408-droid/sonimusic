@@ -9,6 +9,7 @@ import Avatar from '../components/Avatar';
 import PasswordInput from '../components/PasswordInput';
 import { cropToSquare } from '../lib/image';
 import { SOCIAL_NETWORKS } from '../lib/socials';
+import SocialIcon from '../components/social/SocialIcon';
 import SecurityPanel from '../components/security/SecurityPanel';
 import ChatSettings from '../components/chat/ChatSettings';
 
@@ -145,6 +146,7 @@ const SocialTab = ({ data, onSaved }) => {
   const [whatsapp, setWhatsapp] = useState(u.whatsapp || '');
   const [whatsappPublic, setWhatsappPublic] = useState(Boolean(u.whatsappPublic));
   const [website, setWebsite] = useState(u.website || '');
+  const [contactEmail, setContactEmail] = useState(u.contactEmail || '');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
 
@@ -153,10 +155,11 @@ const SocialTab = ({ data, onSaved }) => {
     setBusy(true);
     setMsg(null);
     try {
-      const { data: r } = await api.put('/api/users/profile', { socials, whatsapp, whatsappPublic, website });
+      const { data: r } = await api.put('/api/users/profile', { socials, whatsapp, whatsappPublic, website, contactEmail });
       onSaved(r.user);
       setSocials(Object.fromEntries(SOCIAL_NETWORKS.map((n) => [n.key, r.user.socials?.[n.key] || ''])));
       setWhatsapp(r.user.whatsapp || '');
+      setContactEmail(r.user.contactEmail || '');
       setMsg({ ok: true, text: 'Enregistré.' });
     } catch (err) {
       setMsg({ ok: false, text: err.response?.data?.error || 'Enregistrement impossible.' });
@@ -179,6 +182,11 @@ const SocialTab = ({ data, onSaved }) => {
         <p className="mt-1 text-xs text-gray-500">S’il n’est pas affiché, ton numéro reste privé et sert uniquement à l’équipe SONIMUSIC (paiements, sécurité).</p>
       </div>
       <div>
+        <label className={label} htmlFor="s-mail">E-mail de contact (public)</label>
+        <input id="s-mail" type="email" className={input} value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} placeholder="contact@monsite.com" maxLength={120} />
+        <p className="mt-1 text-xs text-gray-500">Affiché sur ton profil pour que les gens puissent t’écrire. Ce n’est pas l’adresse de connexion : laisse vide pour ne rien montrer.</p>
+      </div>
+      <div>
         <label className={label} htmlFor="s-web">Site web</label>
         <input id="s-web" className={input} value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="https://…" maxLength={200} />
       </div>
@@ -188,7 +196,7 @@ const SocialTab = ({ data, onSaved }) => {
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           {SOCIAL_NETWORKS.map((n) => (
             <div key={n.key} className="flex items-center gap-3">
-              <span className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl text-xs font-black text-white ${n.color}`}>{n.short}</span>
+              <span className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl text-white ${n.color}`}><SocialIcon name={n.key} className="h-5 w-5" /></span>
               <div className="min-w-0 flex-1">
                 <label className="sr-only" htmlFor={`so-${n.key}`}>{n.label}</label>
                 <input id={`so-${n.key}`} className={input} value={socials[n.key]} placeholder={`${n.label} : ${n.placeholder}`} maxLength={200}
