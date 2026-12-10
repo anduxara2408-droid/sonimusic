@@ -20,9 +20,13 @@ const Search = () => {
   const [more, setMore] = useState(false);
   const [loading, setLoading] = useState(false);
   const [latest, setLatest] = useState([]);
+  const genre = params.get('genre') || '';
+  const language = params.get('language') || '';
+  const sort = params.get('sort') === 'recent' ? 'recent' : '';
+  const [facets, setFacets] = useState({ genres: [], languages: [] });
 
   const setParam = (patch) => {
-    const next = { q: query.trim(), tab, role, ...patch };
+    const next = { q: query.trim(), tab, role, genre, language, sort, ...patch };
     setParams(Object.fromEntries(Object.entries(next).filter(([k, v]) => v && !(k === 'tab' && v === 'tout'))), { replace: true });
   };
 
@@ -30,19 +34,21 @@ const Search = () => {
   const urlQ = params.get('q') || '';
   useEffect(() => { setQuery((cur) => (cur.trim() === urlQ ? cur : urlQ)); }, [urlQ]);
 
+  useEffect(() => { api.get('/api/search/facets').then(({ data }) => setFacets(data)).catch(() => {}); }, []);
   useEffect(() => { api.get('/api/charts/new').then(({ data }) => setLatest(data || [])).catch(() => {}); }, []);
 
   const q = query.trim();
   useEffect(() => {
-    const wantSongs = tab !== 'comptes' && q.length >= 2;
-    const wantAccounts = tab === 'comptes' || q.length >= 2;
+    const filtered = Boolean(genre || language);
+    const wantSongs = tab !== 'comptes' && (q.length >= 2 || filtered);
+    const wantAccounts = tab === 'comptes' || (q.length >= 2 && !filtered);
     if (!wantSongs) setSongs(null);
     if (!wantAccounts) setAccounts(null);
     if (!wantSongs && !wantAccounts) return undefined;
     setLoading(true);
     const t = setTimeout(() => {
       const jobs = [];
-      if (wantSongs) jobs.push(api.get('/api/search', { params: { q } }).then(({ data }) => setSongs(data.songs || [])).catch(() => setSongs([])));
+      if (wantSongs) jobs.push(api.get('/api/search', { params: { q: q || undefined, genre: genre || undefined, language: language || undefined, sort: sort || undefined } }).then(({ data }) => setSongs(data.songs || [])).catch(() => setSongs([])));
       if (wantAccounts) {
         jobs.push(api.get('/api/accounts/search', { params: { q: q || undefined, role: role || undefined } })
           .then(({ data }) => { setAccounts(data.accounts); setMore(data.more); })
@@ -53,7 +59,7 @@ const Search = () => {
     }, 300);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, tab, role]);
+  }, [q, tab, role, genre, language, sort]);
 
   const loadMore = async () => {
     const { data } = await api.get('/api/accounts/search', { params: { q: q || undefined, role: role || undefined, offset: accounts.length } }).catch(() => ({ data: null }));
@@ -68,10 +74,21 @@ const Search = () => {
       ))}
     </div>
   );
+  const chipRow = (label, items, current, onPick) => (items.length === 0 ? null : (
+    <div className="flex items-center gap-2 text-xs">
+      <span className="w-14 flex-shrink-0 font-semibold text-gray-500">{label}</span>
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        {items.map((it) => (
+          <button key={it.name} type="button" onClick={() => onPick(current.toLowerCase() === it.name.toLowerCase() ? '' : it.name)}
+            className={`whitespace-nowrap rounded-full px-3 py-1.5 font-semibold ${current.toLowerCase() === it.name.toLowerCase() ? 'bg-amber-500 text-black' : 'bg-white/5 text-gray-300 hover:bg-white/10'}`}>{it.name} <span className="opacity-60">{it.n}</span></button>
+        ))}
+      </div>
+    </div>
+  ));
   const accountList = (list, max) => (
     <ul className="divide-y divide-white/5">{list.slice(0, max).map((a) => <AccountRow key={a.id} a={a} showMessage />)}</ul>
   );
-  const nothing = songs !== null && accounts !== null && !songs.length && !accounts.length;
+  const nothing = songs !== null && !loading && !songs.length && (accounts === null || !accounts.length);
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
@@ -91,6 +108,20 @@ const Search = () => {
         ))}
       </div>
 
+      {tab !== 'comptes' && (facets.genres.length > 0 || facets.languages.length > 0) && (
+        <div className="mt-4 space-y-2">
+          {chipRow('Genre', facets.genres, genre, (v) => setParam({ genre: v }))}
+          {chipRow('Langue', facets.languages, language, (v) => setParam({ language: v }))}
+          <div className="flex items-center gap-2 text-xs">
+            <span className="w-14 flex-shrink-0 font-semibold text-gray-500">Trier</span>
+            {[['', 'Plus écoutés'], ['recent', 'Plus récents']].map(([k, l]) => (
+              <button key={k || 'plays'} type="button" onClick={() => setParam({ sort: k })}
+                className={`whitespace-nowrap rounded-full px-3 py-1.5 font-semibold ${sort === k ? 'bg-amber-500 text-black' : 'bg-white/5 text-gray-300 hover:bg-white/10'}`}>{l}</button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {tab === 'comptes' ? (
         <section className="mt-2">
           {roleChips}
@@ -104,7 +135,7 @@ const Search = () => {
                 </>
               )}
         </section>
-      ) : q.length < 2 ? (
+      ) : q.length < 2 && !genre && !language ? (
         <section className="mt-8">
           <SectionTitle title="Derniers titres" subtitle="Tape au moins 2 lettres pour rechercher" />
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
@@ -114,7 +145,7 @@ const Search = () => {
       ) : loading && songs === null ? (
         <p className="mt-8 text-sm text-gray-500">Recherche…</p>
       ) : (tab === 'titres' ? songs && !songs.length : nothing) ? (
-        <p className="mt-10 text-center text-gray-400">Aucun résultat pour « {q} ».</p>
+        <p className="mt-10 text-center text-gray-400">{q ? `Aucun résultat pour « ${q} ».` : 'Aucun titre avec ces filtres.'}</p>
       ) : (
         <>
           {tab === 'tout' && accounts?.length > 0 && (
