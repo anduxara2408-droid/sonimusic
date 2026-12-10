@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import api from '../lib/api';
 import { SOCIAL_NETWORKS } from '../lib/socials';
+import SocialIcon from './social/SocialIcon';
 
 const ORDER = ['facebook', 'instagram', 'tiktok', 'youtube', 'x'];
 
@@ -26,9 +27,9 @@ export default function BrandSocials({ className = '' }) {
               rel="noopener noreferrer me"
               aria-label={`SONIMUSIC sur ${l.label}`}
               title={l.label}
-              className={`flex h-9 min-w-9 items-center justify-center rounded-full px-2 text-xs font-extrabold text-white transition hover:scale-105 ${meta?.color || 'bg-white/10'}`}
+              className={`flex h-9 w-9 items-center justify-center rounded-full text-white transition hover:scale-110 ${meta?.color || 'bg-white/10'}`}
             >
-              {meta?.short || l.label.slice(0, 2)}
+              <SocialIcon name={l.key} className="h-4 w-4" />
             </a>
           </li>
         );

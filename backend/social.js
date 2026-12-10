@@ -34,7 +34,7 @@ export function registerSocialRoutes(app, { pool, authenticateToken, optionalAut
   const viewer = (req) => toId(req.user?.id) || 0;
   const isAdmin = async (id) => id && (await pool.query('SELECT role FROM "User" WHERE id = $1', [id])).rows[0]?.role === 'ADMIN';
   const target = async (id) => (await pool.query(
-    `SELECT id, role, "hideFollowing", socials, website, CASE WHEN "whatsappPublic" THEN whatsapp END AS whatsapp FROM "User" WHERE id = $1 AND "accountStatus" = 'ACTIVE' AND role <> 'ADMIN'`, [id],
+    `SELECT id, role, "hideFollowing", socials, website, "contactEmail", CASE WHEN "whatsappPublic" THEN whatsapp END AS whatsapp FROM "User" WHERE id = $1 AND "accountStatus" = 'ACTIVE' AND role <> 'ADMIN'`, [id],
   )).rows[0];
 
   // Recherche de comptes. Sans texte : les comptes les plus suivis.
@@ -77,7 +77,7 @@ export function registerSocialRoutes(app, { pool, authenticateToken, optionalAut
     )).rows[0];
     res.json({
       ...s, plays: Number(s.plays), following: canSeeFollowing ? s.following : null, followingHidden: Boolean(t.hideFollowing),
-      contacts: { socials: t.socials || {}, website: t.website || null, whatsapp: t.whatsapp || null },
+      contacts: { socials: t.socials || {}, website: t.website || null, whatsapp: t.whatsapp || null, contactEmail: t.contactEmail || null },
     });
   }));
 

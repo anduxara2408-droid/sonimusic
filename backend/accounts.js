@@ -13,6 +13,7 @@ import { limits } from './health.js';
 export const ACCOUNTS_SCHEMA_SQL = `
 ALTER TABLE "User" ADD COLUMN IF NOT EXISTS whatsapp TEXT;
 ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "whatsappPublic" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "contactEmail" TEXT;
 ALTER TABLE "User" ADD COLUMN IF NOT EXISTS website TEXT;
 ALTER TABLE "User" ADD COLUMN IF NOT EXISTS city TEXT;
 ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "pinnedSongIds" INTEGER[] NOT NULL DEFAULT '{}';
@@ -117,7 +118,7 @@ export function registerAccountRoutes(app, deps) {
 
   const publicUser = (u) => ({
     id: u.id, email: u.email, name: u.name, role: u.role, artistName: u.artistName, bio: u.bio, country: u.country,
-    city: u.city, profilePic: u.profilePic, socials: u.socials || {}, whatsapp: u.whatsapp, whatsappPublic: u.whatsappPublic,
+    city: u.city, profilePic: u.profilePic, socials: u.socials || {}, whatsapp: u.whatsapp, whatsappPublic: u.whatsappPublic, contactEmail: u.contactEmail || '',
     website: u.website, pinnedSongIds: u.pinnedSongIds || [], emailNews: u.emailNews, emailVerified: u.emailVerified,
     pendingEmail: u.pendingEmail && u.pendingEmailExpiry > new Date() ? u.pendingEmail : null,
     labelVerified: u.labelVerified, createdAt: u.createdAt,
@@ -163,6 +164,12 @@ export function registerAccountRoutes(app, deps) {
       const city = text(b.city, 100, 'Ville');
       const whatsapp = b.whatsapp === undefined ? undefined : normalizePhone(b.whatsapp);
       const website = b.website === undefined ? undefined : normalizeWebsite(b.website);
+      let contactEmail;
+      if (b.contactEmail !== undefined) {
+        const v = String(b.contactEmail || '').trim().toLowerCase();
+        if (v && (v.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v))) throw new Error('E-mail de contact invalide');
+        contactEmail = v || null;
+      }
       let socials;
       if (b.socials !== undefined) {
         if (typeof b.socials !== 'object' || b.socials === null) throw new Error('Réseaux sociaux invalides');
@@ -185,6 +192,7 @@ export function registerAccountRoutes(app, deps) {
       add('whatsapp', whatsapp);
       add('whatsappPublic', whatsappPublic);
       add('website', website);
+      add('contactEmail', contactEmail);
       if (socials !== undefined) { vals.push(JSON.stringify(socials)); sets.push(`socials = $${vals.length}::jsonb`); }
       if (!sets.length) return res.json({ success: true, user: publicUser(u) });
       vals.push(u.id);
