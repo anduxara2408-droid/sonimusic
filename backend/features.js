@@ -266,24 +266,55 @@ export function registerFeatureRoutes(app, deps) {
   });
 
   // ---------- Recherche ----------
+  // Genres et langues réellement présents dans le catalogue (pour les filtres de la recherche).
+  app.get('/api/search/facets', searchLimiter, async (req, res) => {
+    try {
+      const g = await pool.query(
+        `SELECT MIN(TRIM(genre)) AS name, COUNT(*)::int AS n FROM "Song"
+          WHERE status = 'ACCEPTED' AND genre IS NOT NULL AND TRIM(genre) <> ''
+          GROUP BY LOWER(TRIM(genre)) ORDER BY n DESC, name LIMIT 20`);
+      const l = await pool.query(
+        `SELECT MIN(TRIM(r.language)) AS name, COUNT(*)::int AS n FROM "Song" s JOIN "Release" r ON r.id = s."releaseId"
+          WHERE s.status = 'ACCEPTED' AND r.language IS NOT NULL AND TRIM(r.language) <> ''
+          GROUP BY LOWER(TRIM(r.language)) ORDER BY n DESC, name LIMIT 20`);
+      res.json({ genres: g.rows, languages: l.rows });
+    } catch (error) {
+      console.error('Erreur filtres recherche:', error.message);
+      res.status(500).json({ error: 'Erreur serveur' });
+    }
+  });
+
+  // Recherche de titres : texte libre, et/ou filtres genre / langue, tri par écoutes ou par date.
   app.get('/api/search', searchLimiter, async (req, res) => {
     try {
-      const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
-      if (q.length < 2) return res.json({ songs: [], artists: [] });
-      const like = `%${q.replace(/[\\%_]/g, (m) => '\\' + m)}%`;
+      const clean = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+      const q = clean(req.query.q, 100);
+      const genre = clean(req.query.genre, 50);
+      const language = clean(req.query.language, 40);
+      const sort = req.query.sort === 'recent' ? 'recent' : 'plays';
+      if (q.length < 2 && !genre && !language) return res.json({ songs: [], artists: [] });
+      const esc = (v) => `%${v.replace(/[\\%_]/g, (m) => '\\' + m)}%`;
+      const where = [`s.status = 'ACCEPTED'`];
+      const params = [];
+      if (q.length >= 2) {
+        params.push(esc(q));
+        where.push(`(s.title ILIKE $${params.length} OR u."artistName" ILIKE $${params.length} OR u.name ILIKE $${params.length} OR s.genre ILIKE $${params.length})`);
+      }
+      if (genre) { params.push(genre); where.push(`LOWER(TRIM(s.genre)) = LOWER($${params.length})`); }
+      if (language) { params.push(language); where.push(`s."releaseId" IN (SELECT id FROM "Release" WHERE LOWER(TRIM(language)) = LOWER($${params.length}))`); }
       const songs = await pool.query(
-        `${SONG_SELECT}
-         WHERE s.status = 'ACCEPTED' AND (s.title ILIKE $1 OR u."artistName" ILIKE $1 OR u.name ILIKE $1 OR s.genre ILIKE $1)
-         ORDER BY s.plays DESC, s.id DESC LIMIT 30`,
-        [like]
+        `${SONG_SELECT} WHERE ${where.join(' AND ')}
+         ORDER BY ${sort === 'recent' ? 's."createdAt" DESC, s.id DESC' : 's.plays DESC, s.id DESC'} LIMIT 40`,
+        params
       );
-      const artists = await pool.query(
-        `SELECT id, name, "artistName", handle, role, "profilePic", country FROM "User"
-         WHERE role IN ('ARTIST', 'LABEL') AND "accountStatus" = 'ACTIVE' AND ("artistName" ILIKE $1 OR name ILIKE $1 OR handle ILIKE $1)
-         ORDER BY id LIMIT 20`,
-        [like]
-      );
-      res.json({ songs: songs.rows.map(withArtist), artists: artists.rows });
+      let artists = [];
+      if (q.length >= 2 && !genre && !language) {
+        artists = (await pool.query(
+          `SELECT id, name, "artistName", handle, role, "profilePic", country FROM "User"
+           WHERE role IN ('ARTIST', 'LABEL') AND "accountStatus" = 'ACTIVE' AND ("artistName" ILIKE $1 OR name ILIKE $1 OR handle ILIKE $1)
+           ORDER BY id LIMIT 20`, [esc(q)])).rows;
+      }
+      res.json({ songs: songs.rows.map(withArtist), artists });
     } catch (error) {
       console.error('Erreur recherche:', error.message);
       res.status(500).json({ error: 'Erreur serveur' });
