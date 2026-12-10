@@ -1,6 +1,7 @@
 // Administration unique : vue d'ensemble, comptes, titres, service client, journal.
 // Le rôle ADMIN est toujours vérifié en base, et chaque action est journalisée.
 import { notify as pushNotify, notifyAdmins, notifyFollowers } from './notify.js';
+import { adminPolicyError } from './adminGuard.js';
 import { simpleTpl, para, box, fmtDate, escapeHtmlEmail } from './emails.js';
 import { TICKET_CATEGORIES } from './support.js';
 
@@ -38,6 +39,8 @@ export function registerAdminRoutes(app, deps) {
     try {
       const r = await pool.query('SELECT role FROM "User" WHERE id = $1', [req.user?.id]);
       if (r.rows[0]?.role !== 'ADMIN') return res.status(403).json({ error: 'Accès réservé aux administrateurs' });
+      const blocked = await adminPolicyError(pool, req);
+      if (blocked) return res.status(blocked.status).json(blocked.body);
       next();
     } catch {
       res.status(500).json({ error: 'Erreur serveur' });
