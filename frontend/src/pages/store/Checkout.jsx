@@ -89,7 +89,12 @@ const Checkout = () => {
         <div className="mt-6 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5 text-center">
           <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-400" />
           <p className="mt-2 text-lg font-bold text-white">Paiement confirmé</p>
-          {o.kind === 'BADGE' ? (
+          {o.kind === 'TIP' ? (
+            <>
+              <p className="text-sm text-gray-300">Merci pour ton soutien ! Ton reçu a été envoyé par e-mail et l’artiste a été prévenu.</p>
+              <Link to="/" className="mt-4 inline-block rounded-full bg-emerald-500 px-6 py-3 text-sm font-bold text-black">Retour à SONIMUSIC</Link>
+            </>
+          ) : o.kind === 'BADGE' ? (
             <>
               <p className="text-sm text-gray-300">Ton reçu a été envoyé par e-mail. Ton badge et les fonctions certifiées s’ouvrent dans environ 30 minutes.</p>
               <Link to="/certification" className="mt-4 inline-block rounded-full bg-sky-500 px-6 py-3 text-sm font-bold text-black">Voir ma certification</Link>
@@ -119,6 +124,7 @@ const Checkout = () => {
         <div className="mt-6 rounded-2xl border border-white/10 bg-white/5 p-5 text-sm text-gray-300">
           Cette commande n’est plus active{o.status === 'EXPIRED' ? ' (délai de 30 minutes dépassé)' : ''}.
           {o.beatId && <Link to={`/beat/${o.beatId}`} className="ml-1 font-semibold text-amber-400">Relancer l’achat</Link>}
+          {o.kind === 'TIP' && <Link to="/artists" className="ml-1 font-semibold text-amber-400">Retrouver les artistes</Link>}
           {o.releaseId && <Link to={`/release/${o.releaseId}`} className="ml-1 font-semibold text-amber-400">Relancer l’achat</Link>}
           <p className="mt-2 text-xs text-gray-500">Si tu as déjà payé, contacte le service client avec l’identifiant de transaction : nous retrouverons ton paiement.</p>
         </div>
