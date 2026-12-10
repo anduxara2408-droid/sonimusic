@@ -6,6 +6,7 @@ import CoverOptimizer from './CoverOptimizer';
 
 const TABS = [
   ['PENDING_REVIEW', 'À vérifier'],
+  ['PREORDER', 'Précommandes'],
   ['PUBLISHED', 'En ligne'],
   ['REJECTED', 'Refusées'],
   ['TAKEN_DOWN', 'Retirées'],
@@ -203,7 +204,7 @@ export const AdminReleaseDetail = () => {
               <div className="mt-4 grid gap-2">
                 {['PENDING_REVIEW', 'TAKEN_DOWN'].includes(r.status) && <button onClick={() => decide('approve')} disabled={busy} className="rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-black hover:bg-emerald-400 disabled:opacity-50">{r.status === 'TAKEN_DOWN' ? 'Remettre en ligne' : 'Valider et publier'}</button>}
                 {r.status === 'PENDING_REVIEW' && <button onClick={() => setAction('reject')} className="rounded-xl border border-red-500/50 px-4 py-3 text-sm font-bold text-red-300 hover:bg-red-500/10">Refuser</button>}
-                {r.status === 'PUBLISHED' && <button onClick={() => setAction('takedown')} className="rounded-xl border border-red-500/50 px-4 py-3 text-sm font-bold text-red-300 hover:bg-red-500/10">Retirer du site</button>}
+                {(r.status === 'PUBLISHED' || r.status === 'PREORDER') && <button onClick={() => setAction('takedown')} className="rounded-xl border border-red-500/50 px-4 py-3 text-sm font-bold text-red-300 hover:bg-red-500/10">Retirer du site</button>}
                 {r.status === 'REJECTED' && <p className="text-sm text-gray-400">Sortie refusée le {fmtDate(r.reviewedAt)}. L’artiste peut la soumettre à nouveau.</p>}
               </div>
             )}

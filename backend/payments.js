@@ -192,7 +192,7 @@ export function registerPaymentRoutes(app, deps) {
         rel = { id: null, title: beat.title, price: beat.price, artistId: beat.artistId };
       } else {
         rel = (await pool.query(`SELECT id, title, price, "artistId", mode, status FROM "Release" WHERE id = $1`, [releaseId])).rows[0];
-        if (!rel || rel.status !== 'PUBLISHED' || rel.mode !== 'SALE' || !(rel.price > 0)) return res.status(404).json({ error: 'Ce projet n’est pas en vente.' });
+        if (!rel || !['PUBLISHED', 'PREORDER'].includes(rel.status) || rel.mode !== 'SALE' || !(rel.price > 0)) return res.status(404).json({ error: 'Ce projet n’est pas en vente.' });
         if (rel.artistId === buyer.id) return res.status(400).json({ error: 'Tu ne peux pas acheter ton propre projet.' });
         const owned = await pool.query('SELECT 1 FROM "Entitlement" WHERE "userId" = $1 AND "releaseId" = $2', [buyer.id, rel.id]);
         if (owned.rows.length) return res.status(409).json({ error: 'Tu as déjà acheté ce projet. Retrouve-le dans « Mes achats ».', owned: true });
@@ -296,7 +296,7 @@ export function registerPaymentRoutes(app, deps) {
   R.get('/api/me/purchases', authenticateToken, async (req, res) => {
     try {
       const owned = (await pool.query(
-        `SELECT e."releaseId", e."createdAt" AS "boughtAt", r.title, r.kind, r."coverUrl", r."downloadAt", COALESCE(u."artistName", u.name) AS artist, r."artistId",
+        `SELECT e."releaseId", e."createdAt" AS "boughtAt", r.status, r."releaseDate", r.title, r.kind, r."coverUrl", r."downloadAt", COALESCE(u."artistName", u.name) AS artist, r."artistId",
                 o.ref, o.amount, o."payAmount", o."payCurrency", o.method
            FROM "Entitlement" e JOIN "Release" r ON r.id = e."releaseId" JOIN "User" u ON u.id = r."artistId"
            LEFT JOIN "Order" o ON o.id = e."orderId"
@@ -319,11 +319,12 @@ export function registerPaymentRoutes(app, deps) {
       const releaseId = Number(req.params.releaseId);
       const ok = await pool.query('SELECT 1 FROM "Entitlement" WHERE "userId" = $1 AND "releaseId" = $2', [req.user.id, releaseId]);
       if (!ok.rows.length) return res.status(403).json({ error: 'Tu n’as pas acheté ce projet.' });
-      const rel = (await pool.query(`SELECT r.id, r.title, r.kind, r."coverUrl", r."downloadAt", COALESCE(u."artistName", u.name) AS artist FROM "Release" r JOIN "User" u ON u.id = r."artistId" WHERE r.id = $1`, [releaseId])).rows[0];
+      const rel = (await pool.query(`SELECT r.id, r.title, r.kind, r.status, r."releaseDate", r."coverUrl", r."downloadAt", COALESCE(u."artistName", u.name) AS artist FROM "Release" r JOIN "User" u ON u.id = r."artistId" WHERE r.id = $1`, [releaseId])).rows[0];
       const rows = (await pool.query(
         `SELECT t.position, t.title, t.duration, up.bucket, up.key, up.mime
            FROM "ReleaseTrack" t JOIN "Upload" up ON up.id = t."audioUploadId" WHERE t."releaseId" = $1 ORDER BY t.position`, [releaseId],
       )).rows;
+      if (rel?.status === 'PREORDER') return res.status(403).json({ error: 'Cette précommande sera disponible le jour de la sortie.', preorder: true, releaseDate: rel.releaseDate });
       const storage = storageConfigured();
       // Avant la date choisie par l'artiste : écoute seulement (liens courts), pas de téléchargement.
       const locked = rel?.downloadAt && new Date(rel.downloadAt) > new Date();
@@ -377,14 +378,17 @@ export function registerPaymentRoutes(app, deps) {
       if (o.buyerId && o.releaseId) {
         await client.query(`INSERT INTO "Entitlement" ("userId", "releaseId", "orderId") VALUES ($1,$2,$3) ON CONFLICT ("userId", "releaseId") DO NOTHING`, [o.buyerId, o.releaseId, o.id]);
       }
-      if (o.artistId) {
+      // Précommande : l'argent n'est ajouté au solde de l'artiste qu'à la sortie du projet (voir releases.js).
+      const preRel = o.releaseId ? (await client.query(`SELECT status, "releaseDate" FROM "Release" WHERE id = $1`, [o.releaseId])).rows[0] : null;
+      const preorder = preRel?.status === 'PREORDER';
+      if (o.artistId && !preorder) {
         await client.query(
           `INSERT INTO "LedgerEntry" ("artistId", "orderId", type, amount, note) VALUES ($1,$2,'SALE',$3,$4) ON CONFLICT DO NOTHING`,
           [o.artistId, o.id, artistShare, `Vente ${o.ref} : ${o.title} (${pct} % de ${o.amount} MRU)`],
         );
       }
       await client.query('COMMIT');
-      o = { ...o, artistShare, status: 'PAID', badge };
+      o = { ...o, artistShare, status: 'PAID', badge, preorder, releaseDate: preRel?.releaseDate || null };
     } catch (e) {
       await client.query('ROLLBACK').catch(() => {});
       throw e;
@@ -408,10 +412,11 @@ export function registerPaymentRoutes(app, deps) {
         cta: { label: 'Voir ma certification', url: `${frontendUrl}/certification` },
       });
     } else if (buyer) {
-      notify(buyer.id, 'Achat confirmé', `« ${o.title} » est disponible dans Mes achats.`, '/achats');
+      const when = o.releaseDate ? new Date(o.releaseDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
+      notify(buyer.id, o.preorder ? 'Précommande confirmée' : 'Achat confirmé', o.preorder ? `« ${o.title} » sera disponible le ${when} dans Mes achats.` : `« ${o.title} » est disponible dans Mes achats.`, '/achats');
       mail(buyer.email, `Reçu SONIMUSIC : ${o.title} (${o.ref})`, {
         badge: 'Reçu', title: 'Merci pour ton achat', accent: 'green',
-        bodyHtml: hello(buyer.name) + para(o.beatLicenseId ? `Ton paiement est confirmé. <b>${esc(o.title)}</b> : fichiers et contrat de licence sont dans « Mes achats ».` : `Ton paiement est confirmé. « <b>${esc(o.title)}</b> » est à toi : écoute complète et téléchargement dans « Mes achats ».`)
+        bodyHtml: hello(buyer.name) + para(o.preorder ? `Ta précommande est confirmée. « <b>${esc(o.title)}</b> » sortira le <b>${when}</b> : tu seras prévenu(e) et pourras l’écouter et la télécharger dans « Mes achats » dès ce jour-là. Si la sortie est annulée, tu es remboursé(e).` : o.beatLicenseId ? `Ton paiement est confirmé. <b>${esc(o.title)}</b> : fichiers et contrat de licence sont dans « Mes achats ».` : `Ton paiement est confirmé. « <b>${esc(o.title)}</b> » est à toi : écoute complète et téléchargement dans « Mes achats ».`)
           + box([
             `Référence : <b>${o.ref}</b>`, `Projet : ${esc(o.title)}`, `Prix : ${o.amount.toLocaleString('fr-FR')} MRU`,
             `Payé : ${Number(o.payAmount || o.amount).toLocaleString('fr-FR')} ${o.payCurrency || 'MRU'} par ${METHOD_CATALOG[o.method]?.name || o.method}`,
@@ -423,10 +428,10 @@ export function registerPaymentRoutes(app, deps) {
     }
     const artist = o.artistId && (await getUser(o.artistId));
     if (artist) {
-      notify(artist.id, 'Nouvelle vente', `« ${o.title} » vendu : +${o.artistShare} MRU sur ton solde.`, '/revenus');
+      notify(artist.id, o.preorder ? 'Nouvelle précommande' : 'Nouvelle vente', o.preorder ? `« ${o.title} » précommandé : +${o.artistShare} MRU seront ajoutés à ton solde à la sortie.` : `« ${o.title} » vendu : +${o.artistShare} MRU sur ton solde.`, '/revenus');
       mail(artist.email, `Nouvelle vente : ${o.title}`, {
         badge: 'Ventes', title: 'Tu as fait une vente', accent: 'gold',
-        bodyHtml: hello(artist.artistName || artist.name) + para(`Un fan vient d’acheter « <b>${esc(o.title)}</b> ». <b>+${o.artistShare.toLocaleString('fr-FR')} MRU</b> ont été ajoutés à ton solde.`)
+        bodyHtml: hello(artist.artistName || artist.name) + para(o.preorder ? `Un fan vient de précommander « <b>${esc(o.title)}</b> ». <b>+${o.artistShare.toLocaleString('fr-FR')} MRU</b> seront ajoutés à ton solde le jour de la sortie (${when}).` : `Un fan vient d’acheter « <b>${esc(o.title)}</b> ». <b>+${o.artistShare.toLocaleString('fr-FR')} MRU</b> ont été ajoutés à ton solde.`)
           + para(`Tu peux demander un versement depuis ton espace dès ${PAYOUT_MIN} MRU de solde.`),
         cta: { label: 'Voir mes revenus', url: `${frontendUrl}/revenus` },
       });

@@ -68,6 +68,7 @@ const Store = () => {
           <CoverTile key={r.id} to={`/release/${r.id}`} cover={r.coverUrl} title={r.title}
             subtitle={r.primaryArtist || r.artistName} subtitleTo={r.artistId ? `/artist/${r.artistId}` : undefined}
             age={ageLabel(r.reviewedAt || r.createdAt)} type={KIND[r.kind]}>
+            {r.status === 'PREORDER' && <p className="mt-1 text-[11px] font-bold uppercase text-sky-300">Précommande · sortie le {new Date(r.releaseDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' })}</p>}
             <p className="mt-1 text-sm font-black text-amber-400">{formatMRU(r.price)} <span className="text-[11px] font-medium text-gray-500">· {r.tracks} titre{r.tracks > 1 ? 's' : ''}</span></p>
             <p className="truncate text-[11px] text-gray-500">≈ {conversions(r.price, rates).slice(0, 2).join(' · ')}</p>
           </CoverTile>

@@ -27,6 +27,7 @@ export const KIND_LABEL = { SINGLE: 'Single', EP: 'EP', MIXTAPE: 'Mixtape', ALBU
 
 const STATUS = {
   PUBLISHED: { text: 'En ligne', cls: 'bg-emerald-500/15 text-emerald-400', Icon: CheckCircle2 },
+  PREORDER: { text: 'Précommande ouverte', cls: 'bg-sky-500/15 text-sky-400', Icon: Clock },
   PENDING_REVIEW: { text: 'En vérification', cls: 'bg-amber-500/15 text-amber-400', Icon: Clock },
   SCHEDULED: { text: 'Programmée', cls: 'bg-sky-500/15 text-sky-400', Icon: Clock },
   REJECTED: { text: 'Refusée', cls: 'bg-red-500/15 text-red-400', Icon: XCircle },
@@ -83,7 +84,7 @@ const Drafts = () => {
   );
 };
 
-const FILTERS = [['all', 'Tout'], ['PUBLISHED', 'En ligne'], ['PENDING_REVIEW', 'En vérification'], ['REJECTED', 'Refusées']];
+const FILTERS = [['all', 'Tout'], ['PUBLISHED', 'En ligne'], ['PREORDER', 'Précommandes'], ['PENDING_REVIEW', 'En vérification'], ['REJECTED', 'Refusées']];
 
 export default function MySongs() {
   const [data, setData] = useState(null);
@@ -170,7 +171,7 @@ export default function MySongs() {
                     </div>
                   </div>
                 );
-                return <li key={r.id}>{r.status === 'PUBLISHED' ? <Link to={`/release/${r.id}`}>{inner}</Link> : inner}</li>;
+                return <li key={r.id}>{r.status === 'PUBLISHED' || r.status === 'PREORDER' ? <Link to={`/release/${r.id}`}>{inner}</Link> : inner}</li>;
               })}
             </ul>
           )}

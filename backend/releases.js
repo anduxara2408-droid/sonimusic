@@ -81,6 +81,7 @@ CREATE TABLE IF NOT EXISTS "Release" (
 );
 CREATE INDEX IF NOT EXISTS "Release_artist_idx" ON "Release" ("artistId");
 CREATE INDEX IF NOT EXISTS "Release_status_idx" ON "Release" (status);
+ALTER TABLE "Release" ADD COLUMN IF NOT EXISTS preorder BOOLEAN NOT NULL DEFAULT false;
 
 CREATE TABLE IF NOT EXISTS "ReleaseTrack" (
   id                SERIAL PRIMARY KEY,
@@ -510,6 +511,15 @@ export function registerReleaseRoutes(app, deps) {
         if (Number.isNaN(d.getTime())) return res.status(400).json({ error: 'Date de sortie invalide.' });
         releaseDate = d.toISOString().slice(0, 10);
       }
+      // Précommande : projet payant avec une date de sortie dans le futur (60 jours maximum).
+      let preorder = false;
+      if (b.preorder === true) {
+        if (mode !== 'SALE') return res.status(400).json({ error: 'La précommande est réservée aux projets payants.' });
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const days = releaseDate ? (new Date(`${releaseDate}T00:00:00Z`) - new Date(`${todayStr}T00:00:00Z`)) / 86400000 : 0;
+        if (!(days > 0 && days <= 60)) return res.status(400).json({ error: 'Pour une précommande, choisis une date de sortie dans le futur (60 jours maximum).' });
+        preorder = true;
+      }
       const upc = str(b.upc, 13).replace(/\s/g, '');
       if (upc && !isValidGtin(upc)) return res.status(400).json({ error: 'Code UPC/EAN invalide (vérifie les chiffres).' });
 
@@ -635,8 +645,8 @@ export function registerReleaseRoutes(app, deps) {
         release = r.rows[0];
         const ref = `SM-${new Date().getFullYear()}-${String(release.id).padStart(6, '0')}`;
         await client.query(
-          'UPDATE "Release" SET ref = $1, "featuringIds" = $2, "labelId" = $3, "labelAccess" = $4, "labelStatus" = $5, "downloadAt" = $6 WHERE id = $7',
-          [ref, feat.ids, lab.labelId, lab.labelAccess, lab.labelStatus, dl.downloadAt, release.id],
+          'UPDATE "Release" SET ref = $1, "featuringIds" = $2, "labelId" = $3, "labelAccess" = $4, "labelStatus" = $5, "downloadAt" = $6, preorder = $8 WHERE id = $7',
+          [ref, feat.ids, lab.labelId, lab.labelAccess, lab.labelStatus, dl.downloadAt, release.id, preorder],
         );
         release.ref = ref;
 
@@ -825,7 +835,7 @@ export function registerReleaseRoutes(app, deps) {
   // ------------------------------------------------------------
   app.get('/api/admin/releases', authenticateToken, requireAdmin, async (req, res) => {
     try {
-      const status = ['PENDING_REVIEW', 'PUBLISHED', 'REJECTED', 'TAKEN_DOWN'].includes(req.query.status) ? req.query.status : 'PENDING_REVIEW';
+      const status = ['PENDING_REVIEW', 'PREORDER', 'PUBLISHED', 'REJECTED', 'TAKEN_DOWN'].includes(req.query.status) ? req.query.status : 'PENDING_REVIEW';
       const { rows } = await pool.query(
         `SELECT r.id, r.ref, r.mode, r.kind, r.title, r.status, r."coverUrl", r.price, r."reviewReasons", r."createdAt",
                 u.id AS "artistId", COALESCE(u."artistName", u.name) AS "artistName", u.email AS "artistEmail",
@@ -885,18 +895,20 @@ export function registerReleaseRoutes(app, deps) {
         `SELECT r.*, u.email, COALESCE(u."artistName", u.name) AS who FROM "Release" r JOIN "User" u ON u.id = r."artistId" WHERE r.id = $1`, [id],
       )).rows[0];
       if (!r) return res.status(404).json({ error: 'Sortie introuvable' });
-      const allowed = { approve: ['PENDING_REVIEW', 'TAKEN_DOWN'], reject: ['PENDING_REVIEW'], takedown: ['PUBLISHED'] };
+      const allowed = { approve: ['PENDING_REVIEW', 'TAKEN_DOWN'], reject: ['PENDING_REVIEW'], takedown: ['PUBLISHED', 'PREORDER'] };
       if (!allowed[action].includes(r.status)) return res.status(409).json({ error: 'Cette sortie a déjà été traitée.' });
 
-      const newStatus = { approve: 'PUBLISHED', reject: 'REJECTED', takedown: 'TAKEN_DOWN' }[action];
-      const songStatus = action === 'approve' ? 'ACCEPTED' : 'REJECTED';
+      // Précommande validée : visible et achetable, mais les titres restent cachés jusqu'à la date de sortie.
+      const toPreorder = action === 'approve' && r.preorder && r.releaseDate && new Date(r.releaseDate).toISOString().slice(0, 10) > new Date().toISOString().slice(0, 10);
+      const newStatus = toPreorder ? 'PREORDER' : { approve: 'PUBLISHED', reject: 'REJECTED', takedown: 'TAKEN_DOWN' }[action];
+      const songStatus = toPreorder ? 'PENDING' : action === 'approve' ? 'ACCEPTED' : 'REJECTED';
       await pool.query(
         `UPDATE "Release" SET status = $1, "rejectionReason" = $2, "reviewedBy" = $3, "reviewedAt" = NOW(), "updatedAt" = NOW() WHERE id = $4`,
         [newStatus, action === 'approve' ? null : reason, req.admin.id, id],
       );
       await pool.query(
         `UPDATE "Song" SET status = $1, "isVerified" = $2, "rejectionReason" = $3, "updatedAt" = NOW() WHERE "releaseId" = $4`,
-        [songStatus, action === 'approve', action === 'approve' ? null : reason, id],
+        [songStatus, action === 'approve' && !toPreorder, action === 'approve' ? null : reason, id],
       );
       if (action === 'reject') {
         // Fichiers d'une sortie refusée : conservés 14 jours (litige éventuel), puis supprimés.
@@ -920,14 +932,34 @@ export function registerReleaseRoutes(app, deps) {
         reject: { subject: `« ${r.title} » n'a pas été validée`, title: 'Sortie non validée', body: `<p>Bonjour ${escapeHtml(r.who)},</p><p>« <b>${t}</b> » (réf. ${r.ref}) n'a pas pu être validée pour la raison suivante :</p><blockquote style="border-left:3px solid #b45309;padding-left:12px;color:#333">${escapeHtml(reason).replace(/\n/g, '<br>')}</blockquote>${strikeHtml}<p>Tu peux corriger et soumettre à nouveau. Une question ? <a href="${frontendUrl}/contact">Service client</a>.</p>` },
         takedown: { subject: `« ${r.title} » a été retirée`, title: 'Sortie retirée', body: `<p>Bonjour ${escapeHtml(r.who)},</p><p>« <b>${t}</b> » (réf. ${r.ref}) a été retirée de SONIMUSIC pour la raison suivante :</p><blockquote style="border-left:3px solid #b45309;padding-left:12px;color:#333">${escapeHtml(reason).replace(/\n/g, '<br>')}</blockquote>${strikeHtml}<p>Si tu penses qu'il s'agit d'une erreur, réponds via le <a href="${frontendUrl}/contact?type=droits">service client</a> avec tes preuves.</p>` },
       }[action];
+      if (toPreorder) {
+        const when = frenchDate(r.releaseDate);
+        mail.subject = `La précommande de « ${r.title} » est ouverte`;
+        mail.title = 'Précommande ouverte';
+        mail.body = `<p>Bonjour ${escapeHtml(r.who)},</p><p>« <b>${t}</b> » (réf. ${r.ref}) est validée : la <b>précommande est ouverte</b>. Les fans peuvent l'acheter dès maintenant. Les titres seront publiés automatiquement le <b>${when}</b>, et tes ventes seront ajoutées à ton solde à cette date.</p>`;
+      }
+      if (action === 'takedown' && r.status === 'PREORDER') await cancelPreorder(id, r);
       sendEmail({ to: r.email, subject: mail.subject, html: emailLayout(mail.title, mail.body) }).catch(() => {});
-      notify(r.artistId, mail.title, action === 'approve' ? `« ${r.title} » est en ligne.` : `« ${r.title} » : ${reason.slice(0, 180)}`);
-      if (action === 'approve') announceCredits(pool, id, { sendEmail, frontendUrl, published: true }).catch(() => {});
-      if (action === 'approve') notifyFollowers(pool, r.artistId, { title: 'Nouvelle sortie', message: `${r.who} a publié « ${r.title} ».`, link: `/release/${id}`, dedupeKey: `release:${id}` });
+      notify(r.artistId, mail.title, toPreorder ? `Précommande ouverte : « ${r.title} » sort le ${frenchDate(r.releaseDate)}.` : action === 'approve' ? `« ${r.title} » est en ligne.` : `« ${r.title} » : ${reason.slice(0, 180)}`);
+      if (action === 'approve' && !toPreorder) announceCredits(pool, id, { sendEmail, frontendUrl, published: true }).catch(() => {});
+      if (action === 'approve') notifyFollowers(pool, r.artistId, { title: toPreorder ? 'Précommande ouverte' : 'Nouvelle sortie', message: toPreorder ? `${r.who} ouvre la précommande de « ${r.title} » (sortie le ${frenchDate(r.releaseDate)}).` : `${r.who} a publié « ${r.title} ».`, link: `/release/${id}`, dedupeKey: `release:${id}` });
       res.json({ success: true, status: newStatus, strikes });
     } catch (e) {
       console.error('Erreur décision sortie:', e.message);
       res.status(500).json({ error: 'Erreur serveur' });
+    }
+  };
+
+  const frenchDate = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+  // Précommande retirée : les acheteurs sont prévenus et perdent l'accès ; le remboursement est fait par l'équipe (service client).
+  const cancelPreorder = async (releaseId, r) => {
+    const buyers = (await pool.query(
+      `SELECT DISTINCT o."buyerId", o.ref FROM "Order" o WHERE o."releaseId" = $1 AND o.status = 'PAID' AND o."buyerId" IS NOT NULL`, [releaseId],
+    )).rows;
+    await pool.query('DELETE FROM "Entitlement" WHERE "releaseId" = $1', [releaseId]);
+    for (const b of buyers) {
+      pushNotify(pool, b.buyerId, { type: 'purchase', title: 'Précommande annulée', message: `« ${r.title} » ne sortira pas. Tu seras remboursé(e) : écris au service client avec la référence ${b.ref}.`, link: '/contact?type=paiement', dedupeKey: `preorder-cancel:${releaseId}:${b.buyerId}` }).catch(() => {});
     }
   };
 
@@ -1017,4 +1049,44 @@ export function registerReleaseRoutes(app, deps) {
   };
   setTimeout(cleanup, 60 * 1000);
   everyAligned(cleanup);
+
+  // Jour J : les précommandes dont la date est arrivée deviennent publiques ; les ventes sont ajoutées au solde de l'artiste.
+  const publishDuePreorders = async () => {
+    try {
+      const due = (await pool.query(
+        `SELECT r.id, r.title, r."artistId", COALESCE(u."artistName", u.name) AS who FROM "Release" r JOIN "User" u ON u.id = r."artistId"
+          WHERE r.status = 'PREORDER' AND r."releaseDate" <= (NOW() AT TIME ZONE 'UTC')::date`,
+      )).rows;
+      for (const r of due) {
+        const client = await pool.connect();
+        try {
+          await client.query('BEGIN');
+          const up = await client.query(`UPDATE "Release" SET status = 'PUBLISHED', "reviewedAt" = NOW(), "updatedAt" = NOW() WHERE id = $1 AND status = 'PREORDER' RETURNING id`, [r.id]);
+          if (!up.rows.length) { await client.query('ROLLBACK'); continue; }
+          await client.query(`UPDATE "Song" SET status = 'ACCEPTED', "isVerified" = true, "updatedAt" = NOW() WHERE "releaseId" = $1`, [r.id]);
+          await client.query(
+            `INSERT INTO "LedgerEntry" ("artistId", "orderId", type, amount, note)
+             SELECT o."artistId", o.id, 'SALE', o."artistShare", 'Précommande ' || o.ref || ' : ' || o.title || ' (sortie du projet)'
+               FROM "Order" o WHERE o."releaseId" = $1 AND o.status = 'PAID' AND o."artistId" IS NOT NULL AND COALESCE(o."artistShare", 0) > 0
+             ON CONFLICT DO NOTHING`, [r.id],
+          );
+          await client.query('COMMIT');
+        } catch (e) {
+          await client.query('ROLLBACK').catch(() => {});
+          console.error('Sortie précommande:', e.message);
+          continue;
+        } finally { client.release(); }
+        const buyers = (await pool.query('SELECT "userId" FROM "Entitlement" WHERE "releaseId" = $1', [r.id])).rows;
+        for (const b of buyers) pushNotify(pool, b.userId, { type: 'purchase', title: 'Ta précommande est disponible', message: `« ${r.title} » vient de sortir : écoute-la dans Mes achats.`, link: '/achats', dedupeKey: `preorder-live:${r.id}` }).catch(() => {});
+        notify(r.artistId, 'Ta précommande est sortie', `« ${r.title} » est publiée. Tes ventes ont été ajoutées à ton solde.`, '/revenus');
+        notifyFollowers(pool, r.artistId, { title: 'Nouvelle sortie', message: `${r.who} a publié « ${r.title} ».`, link: `/release/${r.id}`, dedupeKey: `release:${r.id}` });
+        announceCredits(pool, r.id, { sendEmail, frontendUrl, published: true }).catch(() => {});
+        console.log(`🎵 Précommande publiée : ${r.title}`);
+      }
+    } catch (e) {
+      console.error('Précommandes du jour:', e.message);
+    }
+  };
+  setTimeout(publishDuePreorders, 45 * 1000);
+  everyAligned(publishDuePreorders);
 }
