@@ -328,11 +328,11 @@ export function registerLabelRoutes(app, deps) {
       const q = String(req.query.q || '').trim().slice(0, 60).replace(/[%_]/g, '');
       const sort = req.query.sort === 'price' ? 'r.price ASC' : req.query.sort === 'price-desc' ? 'r.price DESC' : 'r."reviewedAt" DESC NULLS LAST, r.id DESC';
       const { rows } = await pool.query(
-        `SELECT r.id, r.kind, r.title, r."primaryArtist", r."coverUrl", r.price, r.genre, r."artistId",
+        `SELECT r.id, r.kind, r.title, r."primaryArtist", r."coverUrl", r.price, r.genre, r."artistId", r.status, r."releaseDate",
                 COALESCE(u."artistName", u.name) AS "artistName",
                 (SELECT COUNT(*)::int FROM "ReleaseTrack" rt WHERE rt."releaseId" = r.id) AS tracks
            FROM "Release" r JOIN "User" u ON u.id = r."artistId"
-          WHERE r.status = 'PUBLISHED' AND r.mode = 'SALE'
+          WHERE r.status IN ('PUBLISHED', 'PREORDER') AND r.mode = 'SALE'
             AND ($1::text IS NULL OR r.kind = $1)
             AND ($2 = '' OR r.title ILIKE '%' || $2 || '%' OR r."primaryArtist" ILIKE '%' || $2 || '%' OR u."artistName" ILIKE '%' || $2 || '%')
           ORDER BY ${sort} LIMIT 120`, [kind, q],
@@ -350,11 +350,11 @@ export function registerLabelRoutes(app, deps) {
       const id = toInt(req.params.id);
       const r = (await pool.query(
         `SELECT r.id, r.mode, r.kind, r.title, r."primaryArtist", r.featuring, r.genre, r.language, r."releaseDate", r.description,
-                r.explicit, r."coverUrl", r.price, r."artistId", r."downloadAt", r."featuringIds", u."profilePic" AS "artistPic",
+                r.explicit, r."coverUrl", r.price, r.status, r."artistId", r."downloadAt", r."featuringIds", u."profilePic" AS "artistPic",
                 COALESCE(u."artistName", u.name) AS "artistName", u.handle AS "artistHandle",
                 CASE WHEN r."labelStatus" = 'CONFIRMED' THEN r."labelId" END AS "labelId",
                 CASE WHEN r."labelStatus" = 'CONFIRMED' THEN (SELECT COALESCE(l."artistName", l.name) FROM "User" l WHERE l.id = r."labelId") END AS "labelName"
-           FROM "Release" r JOIN "User" u ON u.id = r."artistId" WHERE r.id = $1 AND r.status = 'PUBLISHED'`, [id],
+           FROM "Release" r JOIN "User" u ON u.id = r."artistId" WHERE r.id = $1 AND r.status IN ('PUBLISHED', 'PREORDER')`, [id],
       )).rows[0];
       if (!r) return res.status(404).json({ error: 'Projet introuvable' });
       // Artistes en featuring inscrits sur le site (liens vers leur profil).
@@ -365,7 +365,10 @@ export function registerLabelRoutes(app, deps) {
       const tracks = (await pool.query(
         `${SONG_SELECT} JOIN "ReleaseTrack" rt ON rt."songId" = s.id WHERE rt."releaseId" = $1 AND s.status = 'ACCEPTED' ORDER BY rt.position`, [id],
       )).rows.map(withArtist);
-      res.json({ release: r, tracks, rates: await getRates() });
+      // Précommande : on montre la liste des titres (sans les écouter) jusqu'à la sortie.
+      const preTracks = r.status === 'PREORDER'
+        ? (await pool.query('SELECT position, title, duration FROM "ReleaseTrack" WHERE "releaseId" = $1 ORDER BY position', [id])).rows : [];
+      res.json({ release: r, tracks, preorderTracks: preTracks, rates: await getRates() });
     } catch (e) {
       console.error('Erreur fiche projet:', e.message);
       res.status(500).json({ error: 'Erreur serveur' });

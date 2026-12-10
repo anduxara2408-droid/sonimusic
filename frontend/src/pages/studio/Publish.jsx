@@ -92,7 +92,7 @@ const Publish = () => {
   const [info, setInfo] = useState({
     title: '', primaryArtist: user?.artistName || user?.name || '', featuring: [], genre: '', language: 'Français',
     label: null, labelAccess: 'STATS', downloadAt: '',
-    releaseDate: new Date().toISOString().slice(0, 10), description: '', explicit: false, upc: '',
+    releaseDate: new Date().toISOString().slice(0, 10), preorder: false, description: '', explicit: false, upc: '',
     price: '', beatSource: '', beatProducer: '', beatLicense: '',
   });
   const [proofs, setProofs] = useState([]);
@@ -417,7 +417,7 @@ const Publish = () => {
     setBusy(true); setError(''); setBusyText('Publication…');
     try {
       const { data } = await api.post('/api/releases', {
-        mode, kind, ...info, label: undefined, labelId: info.label?.id || null, labelAccess: info.labelAccess,
+        mode, kind, ...info, preorder: mode === 'SALE' && info.preorder === true, label: undefined, labelId: info.label?.id || null, labelAccess: info.labelAccess,
         featuring: info.featuring.map((f) => ({ id: f.id, name: f.name })),
         downloadAt: mode === 'SALE' && info.downloadAt ? new Date(info.downloadAt).toISOString() : null, draftId: draft?.id,
         price: mode === 'SALE' ? Number(info.price) : undefined, upc: info.upc.replace(/\s/g, ''),
@@ -668,7 +668,13 @@ const Publish = () => {
                   <select id="r-genre" className={input} value={info.genre} onChange={setI('genre')}><option value="">Choisir…</option>{GENRES.map((g) => <option key={g}>{g}</option>)}</select></div>
                 <div><label className={label} htmlFor="r-lang">Langue principale</label>
                   <select id="r-lang" className={input} value={info.language} onChange={setI('language')}>{LANGUAGES.map((g) => <option key={g}>{g}</option>)}</select></div>
-                <div><label className={label} htmlFor="r-date">Date de sortie</label><input id="r-date" type="date" className={input} value={info.releaseDate} onChange={setI('releaseDate')} /></div>
+                <div><label className={label} htmlFor="r-date">Date de sortie</label><input id="r-date" type="date" className={input} value={info.releaseDate} min={info.preorder ? new Date(Date.now() + 86400000).toISOString().slice(0, 10) : undefined} max={info.preorder ? new Date(Date.now() + 60 * 86400000).toISOString().slice(0, 10) : undefined} onChange={setI('releaseDate')} /></div>
+                {mode === 'SALE' && (
+                  <label className="flex items-start gap-3 rounded-xl border border-sky-500/30 bg-sky-500/5 p-3 text-sm text-gray-200 sm:col-span-2">
+                    <input type="checkbox" checked={info.preorder} onChange={(e) => setInfo((s) => ({ ...s, preorder: e.target.checked, releaseDate: e.target.checked && s.releaseDate <= new Date().toISOString().slice(0, 10) ? new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10) : s.releaseDate }))} className="mt-0.5 h-4 w-4 accent-amber-500" />
+                    <span><b className="text-white">Ouvrir la précommande</b><br /><span className="text-xs text-gray-400">Les fans achètent dès la validation, et les titres sortent à la date choisie (dans 60 jours maximum). Ton argent est ajouté à ton solde le jour de la sortie. Si tu annules la sortie, les fans sont remboursés.</span></span>
+                  </label>
+                )}
                 <div><label className={label} htmlFor="r-upc">Code UPC/EAN (facultatif)</label><input id="r-upc" inputMode="numeric" className={input} maxLength={14} value={info.upc} onChange={setI('upc')} placeholder="Si tu en as déjà un" /></div>
                 <div className="sm:col-span-2"><label className={label} htmlFor="r-desc">Description (facultatif)</label><textarea id="r-desc" rows={3} className={`${input} resize-y`} maxLength={2000} value={info.description} onChange={setI('description')} placeholder="L’histoire du projet, les remerciements…" /></div>
                 <label className="flex items-center gap-3 text-sm text-gray-300 sm:col-span-2"><input type="checkbox" checked={info.explicit} onChange={setI('explicit')} className="h-4 w-4 accent-amber-500" />Contenu explicite (langage cru, violence…)</label>

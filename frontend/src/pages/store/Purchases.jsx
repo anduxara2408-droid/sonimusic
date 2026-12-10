@@ -45,7 +45,8 @@ const Owned = ({ p }) => {
   const [playing, setPlaying] = useState(null);
   const audio = useRef(null);
   const load = () => api.get(`/api/me/purchases/${p.releaseId}`).then(({ data }) => setD({ ...data, at: Date.now() })).catch((e) => setErr(e.response?.data?.error || 'Indisponible'));
-  const toggle = () => { setOpen((o) => !o); if (!d) load(); };
+  const toggle = () => { setOpen((o) => !o); if (!d && p.status !== 'PREORDER') load(); };
+  const soon = p.status === 'PREORDER' ? new Date(p.releaseDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
   const fresh = () => (d && Date.now() - d.at > 25 * 60 * 1000 ? load() : Promise.resolve());
 
   const play = async (t) => {
@@ -63,7 +64,7 @@ const Owned = ({ p }) => {
         <span className="min-w-0 flex-1">
           <span className="block truncate font-bold text-white">{p.title}</span>
           <span className="block truncate text-sm text-gray-400">{p.artist}</span>
-          <span className="text-xs text-gray-500">Acheté le {new Date(p.boughtAt).toLocaleDateString('fr-FR')}{p.ref ? ` · ${p.ref}` : ''}</span>
+          <span className="text-xs text-gray-500">{soon ? <b className="text-sky-300">Précommande · disponible le {soon}</b> : 'Acheté le ' + new Date(p.boughtAt).toLocaleDateString('fr-FR')}{p.ref ? ` · ${p.ref}` : ''}</span>
         </span>
         <ChevronRight className={`h-5 w-5 text-gray-500 transition ${open ? 'rotate-90' : ''}`} />
       </button>

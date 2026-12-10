@@ -9,6 +9,7 @@ import { Cover } from '../SongItems';
 
 const releaseStatus = {
   PUBLISHED: ['En ligne', 'bg-emerald-500/15 text-emerald-400'],
+  PREORDER: ['Précommande', 'bg-sky-500/15 text-sky-400'],
   PENDING_REVIEW: ['En vérification', 'bg-amber-500/15 text-amber-400'],
   REJECTED: ['Refusée', 'bg-red-500/15 text-red-400'],
   TAKEN_DOWN: ['Retirée', 'bg-red-500/15 text-red-400'],
@@ -191,7 +192,7 @@ export const MyReleases = ({ title = 'Mes sorties' }) => {
                 <div key={r.id} className="flex gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
                   <Cover src={r.coverUrl} alt={r.title} className="h-16 w-16 flex-shrink-0 rounded-xl" />
                   <div className="min-w-0">
-                    {r.status === 'PUBLISHED' ? <Link to={`/release/${r.id}`} className="block truncate font-semibold text-white hover:text-amber-400">{r.title}</Link> : <p className="truncate font-semibold text-white">{r.title}</p>}
+                    {r.status === 'PUBLISHED' || r.status === 'PREORDER' ? <Link to={`/release/${r.id}`} className="block truncate font-semibold text-white hover:text-amber-400">{r.title}</Link> : <p className="truncate font-semibold text-white">{r.title}</p>}
                     <p className="text-xs text-gray-400">{r.kind === 'SINGLE' ? 'Single' : r.kind === 'EP' ? 'EP' : 'Album'} · {r.tracks} titre{r.tracks > 1 ? 's' : ''} · {r.mode === 'SALE' ? `${Number(r.price).toLocaleString('fr-FR')} MRU` : 'Gratuit'} · {r.ref}</p>
                     <span className={`mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${cls}`}>{r.status === 'PUBLISHED' && <CheckCircle2 className="h-3 w-3" />}{text}</span>
                     {r.rejectionReason && <p className="mt-1 text-xs text-red-300">Motif : {r.rejectionReason}</p>}

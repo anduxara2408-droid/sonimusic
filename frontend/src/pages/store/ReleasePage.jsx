@@ -62,8 +62,12 @@ const ReleasePage = () => {
   if (!data) return <div className="flex justify-center py-20"><div className="h-10 w-10 animate-spin rounded-full border-t-2 border-amber-500" /></div>;
 
   const { release: r, tracks, rates } = data;
+  const pre = r.status === 'PREORDER';
+  const preTracks = data.preorderTracks || [];
+  const listLen = pre ? preTracks.length : tracks.length;
+  const when = r.releaseDate ? new Date(r.releaseDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
   const forSale = r.mode === 'SALE';
-  const total = tracks.reduce((n, t) => n + (Number(t.duration) || 0), 0);
+  const total = (pre ? preTracks : tracks).reduce((n, t) => n + (Number(t.duration) || 0), 0);
   const playing = tracks.some((t) => t.id === current?.id) && isPlaying;
 
   return (
@@ -73,7 +77,7 @@ const ReleasePage = () => {
         <div className="flex min-w-0 flex-col justify-end">
           <p className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-widest text-amber-400">
             <span className="rounded-md bg-amber-500/15 px-2 py-0.5">{KIND[r.kind] || 'Projet'}</span>
-            <span className="text-gray-400">{r.mode === 'SALE' ? 'À vendre' : 'Gratuit'}</span>
+            {pre ? <span className="rounded-md bg-sky-500/20 px-2 py-0.5 text-sky-300">Précommande · sortie le {when}</span> : <span className="text-gray-400">{r.mode === 'SALE' ? 'À vendre' : 'Gratuit'}</span>}
             {r.explicit && <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-gray-300">Explicite</span>}
           </p>
           <h1 className="mt-2 break-words text-3xl font-black text-white sm:text-5xl">{r.title}</h1>
@@ -95,7 +99,7 @@ const ReleasePage = () => {
           </div>
           {r.labelName && <p className="mt-1 text-sm text-gray-400">Label : <Link to={`/label/${r.labelId}`} className="font-semibold text-gray-200 hover:text-amber-300">{r.labelName}</Link></p>}
           <p className="mt-2 text-sm text-gray-400">
-            {[r.genre, r.releaseDate && new Date(r.releaseDate).getFullYear(), `${tracks.length} titre${tracks.length > 1 ? 's' : ''}`, total ? formatDuration(total) : null].filter(Boolean).join(' · ')}
+            {[r.genre, r.releaseDate && new Date(r.releaseDate).getFullYear(), `${listLen} titre${listLen > 1 ? 's' : ''}`, total ? formatDuration(total) : null].filter(Boolean).join(' · ')}
           </p>
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -113,18 +117,18 @@ const ReleasePage = () => {
         <section className="mt-8 rounded-3xl border border-amber-500/30 bg-gradient-to-br from-amber-500/10 to-transparent p-5 sm:p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm text-gray-300">Prix {r.kind === 'SINGLE' ? 'du titre' : 'du projet complet'}</p>
+              <p className="text-sm text-gray-300">{pre ? 'Précommande · ' : ''}Prix {r.kind === 'SINGLE' ? 'du titre' : 'du projet complet'}</p>
               <p className="text-3xl font-black text-white">{formatMRU(r.price)}</p>
               <p className="mt-1 text-xs text-gray-400">≈ {conversions(r.price, rates).join(' · ')} (indicatif, paiement en MRU)</p>
             </div>
             <div className="sm:text-right">
               {owned ? (
                 <Link to="/achats" className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-emerald-500 px-6 py-3.5 text-sm font-extrabold text-black hover:bg-emerald-400 sm:w-auto">
-                  <Album className="h-5 w-5" /> Déjà acheté · écouter
+                  <Album className="h-5 w-5" /> {pre ? `Précommandé · sortie le ${when}` : 'Déjà acheté · écouter'}
                 </Link>
               ) : (
                 <button onClick={buy} disabled={buying || user?.id === r.artistId} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-amber-500 px-6 py-3.5 text-sm font-extrabold text-black hover:bg-amber-400 disabled:opacity-50 sm:w-auto">
-                  {buying ? <Loader className="h-5 w-5 animate-spin" /> : <CreditCard className="h-5 w-5" />} Acheter
+                  {buying ? <Loader className="h-5 w-5 animate-spin" /> : <CreditCard className="h-5 w-5" />} {pre ? 'Précommander' : 'Acheter'}
                 </button>
               )}
               {buyError && <p className="mt-2 text-xs text-red-300">{buyError}</p>}
@@ -132,7 +136,7 @@ const ReleasePage = () => {
             </div>
           </div>
           <ul className="mt-5 grid gap-2 text-xs text-gray-300 sm:grid-cols-3">
-            <li className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-emerald-400" /> Téléchargement en haute qualité</li>
+            <li className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-emerald-400" /> {pre ? `Disponible le ${when}, remboursé si la sortie est annulée` : 'Téléchargement en haute qualité'}</li>
             <li className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-emerald-400" /> 60 % du prix reversé à l'artiste</li>
             <li className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-emerald-400" /> Reçu et accès dans « Mes achats »</li>
           </ul>
@@ -148,8 +152,20 @@ const ReleasePage = () => {
 
       <section className="mt-8">
         <h2 className="text-lg font-bold text-white">Titres</h2>
-        {forSale && <p className="mt-1 text-xs text-gray-500">Chaque titre se découvre par un extrait gratuit d'environ 45 secondes.</p>}
-        <div className="mt-3 divide-y divide-white/5 rounded-2xl border border-white/10 bg-white/[0.02]">
+        {pre && <p className="mt-1 text-xs text-gray-500">Les titres seront écoutables le {when}. Précommande ouverte maintenant.</p>}
+        {forSale && !pre && <p className="mt-1 text-xs text-gray-500">Chaque titre se découvre par un extrait gratuit d'environ 45 secondes.</p>}
+        {pre && (
+          <ol className="mt-3 divide-y divide-white/5 rounded-2xl border border-white/10 bg-white/[0.02]">
+            {preTracks.map((t, i) => (
+              <li key={t.position} className="flex items-center gap-3 px-4 py-3">
+                <span className="w-6 text-center text-sm tabular-nums text-gray-500">{i + 1}</span>
+                <span className="min-w-0 flex-1 truncate text-sm font-semibold text-white">{t.title}</span>
+                {t.duration ? <span className="flex items-center gap-1 text-xs tabular-nums text-gray-500"><Clock className="h-3 w-3" />{formatDuration(t.duration)}</span> : null}
+              </li>
+            ))}
+          </ol>
+        )}
+        <div className={`mt-3 divide-y divide-white/5 rounded-2xl border border-white/10 bg-white/[0.02] ${pre ? 'hidden' : ''}`}>
           {tracks.map((t, i) => {
             const active = current?.id === t.id;
             return (
