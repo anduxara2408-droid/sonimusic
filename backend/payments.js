@@ -3,6 +3,7 @@
 // seulement si l'équipe valide (après avoir vu l'argent arriver) ou si un SMS de confirmation
 // reçu sur le téléphone marchand correspond exactement (référence + montant).
 import { notify as pushNotify, notifyAdmins } from './notify.js';
+import { adminPolicyError } from './adminGuard.js';
 import crypto from 'crypto';
 import { featureOff, FEATURE_OFF_MSG } from './program.js';
 import { presign, storageConfigured } from './s3.js';
@@ -143,6 +144,8 @@ export function registerPaymentRoutes(app, deps) {
   const requireAdmin = async (req, res, next) => {
     const u = await getUser(req.user?.id).catch(() => null);
     if (u?.role !== 'ADMIN') return res.status(403).json({ error: 'Accès réservé aux administrateurs' });
+    const blocked = await adminPolicyError(pool, req);
+    if (blocked) return res.status(blocked.status).json(blocked.body);
     req.admin = u;
     next();
   };

@@ -1,4 +1,5 @@
 import { notify as pushNotify, notifyAdmins, notifyFollowers } from './notify.js';
+import { adminPolicyError } from './adminGuard.js';
 import { layout } from './emails.js';
 import { certSql, isCertified } from './badge.js';
 // Espace label : un label invite des artistes, qui acceptent ou refusent.
@@ -265,6 +266,8 @@ export function registerLabelRoutes(app, deps) {
   const requireAdmin = async (req, res, next) => {
     const u = await getUser(req.user?.id).catch(() => null);
     if (u?.role !== 'ADMIN') return res.status(403).json({ error: 'Accès réservé aux administrateurs' });
+    const blocked = await adminPolicyError(pool, req);
+    if (blocked) return res.status(blocked.status).json(blocked.body);
     next();
   };
 

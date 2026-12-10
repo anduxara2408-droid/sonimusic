@@ -1,6 +1,7 @@
 // Publication de musique : envois sécurisés, contrôles automatiques,
 // validation par l'équipe, avertissements et diffusion protégée.
 import { rewardReferrer } from './referral.js';
+import { adminPolicyError } from './adminGuard.js';
 import { parseFeaturing, parseLabel, parseDownloadAt, announceCredits, DRAFT_KEEP_SQL } from './publishing.js';
 import { notify as pushNotify, notifyAdmins, notifyFollowers } from './notify.js';
 import { layout } from './emails.js';
@@ -205,6 +206,8 @@ export function registerReleaseRoutes(app, deps) {
     try {
       const u = await getUser(req.user?.id);
       if (u?.role !== 'ADMIN') return res.status(403).json({ error: 'Accès réservé aux administrateurs' });
+      const blocked = await adminPolicyError(pool, req);
+      if (blocked) return res.status(blocked.status).json(blocked.body);
       req.admin = u;
       next();
     } catch (e) {

@@ -3,6 +3,7 @@
 // Les fichiers sont dans le stockage PRIVÉ, visibles seulement par l'admin via des liens
 // de 5 minutes, et effacés dès que la décision est prise.
 import { notify as pushNotify, notifyAdmins } from './notify.js';
+import { adminPolicyError } from './adminGuard.js';
 import crypto from 'crypto';
 import express from 'express';
 import { Readable } from 'stream';
@@ -53,6 +54,8 @@ export function registerKycRoutes(app, deps) {
   const requireAdmin = async (req, res, next) => {
     const u = await getUser(req.user?.id).catch(() => null);
     if (u?.role !== 'ADMIN') return res.status(403).json({ error: 'Accès réservé aux administrateurs' });
+    const blocked = await adminPolicyError(pool, req);
+    if (blocked) return res.status(blocked.status).json(blocked.body);
     req.admin = u;
     next();
   };

@@ -113,6 +113,19 @@ const Newsletter = () => {
   );
 };
 
+const TwoFactorWarning = () => {
+  const [off, setOff] = useState(false);
+  useEffect(() => { api.get('/api/security').then(({ data }) => setOff(!data.twoFactorMethod)).catch(() => {}); }, []);
+  if (!off) return null;
+  return (
+    <div className="mb-6 rounded-2xl border border-red-500/40 bg-red-500/10 p-4">
+      <p className="font-bold text-red-200">⚠️ Ton compte admin n’a pas la double vérification</p>
+      <p className="mt-1 text-sm text-red-100/80">Si quelqu’un devine ton mot de passe, il contrôle tout le site (paiements, comptes). Active-la maintenant : ça prend 2 minutes.</p>
+      <Link to="/settings" className="mt-3 inline-block rounded-full bg-red-500 px-5 py-2 text-sm font-bold text-white hover:bg-red-400">Activer la double vérification</Link>
+    </div>
+  );
+};
+
 const AdminOverview = () => {
   const [d, setD] = useState(null);
   const [error, setError] = useState('');
@@ -154,6 +167,7 @@ const AdminOverview = () => {
         )}
       </div>
 
+      <TwoFactorWarning />
       <Health />
 
       <div className="mb-3 grid grid-cols-2 gap-3 md:grid-cols-4">
