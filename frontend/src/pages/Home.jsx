@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { ArtistCard, Cover, SectionTitle, SongCard, SongRow } from '../components/SongItems';
 import Hero from '../components/home/Hero';
 import AdSlot from '../components/ads/AdSlot';
+import FollowOfficial from '../components/home/FollowOfficial';
 import { CoverRail } from '../components/CoverTile';
 import { PARTNERS } from '../components/home/Partners';
 
@@ -63,6 +64,8 @@ const Home = () => {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
+      <FollowOfficial />
+
       {/* Bannière : messages SONIMUSIC + affiches des partenaires */}
       <Hero slides={slides} heroImages={heroImages} />
 
