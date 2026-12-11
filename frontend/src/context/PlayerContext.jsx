@@ -201,6 +201,9 @@ export const PlayerProvider = ({ children }) => {
     }
   }, []);
 
+  // Position exacte (sans attendre le prochain « timeupdate ») : paroles synchronisées.
+  const getTime = useCallback(() => audioRef.current?.currentTime || 0, []);
+
   const setVolume = useCallback((v) => {
     const value = Math.min(1, Math.max(0, v));
     if (audioRef.current) audioRef.current.volume = value;
@@ -269,7 +272,7 @@ export const PlayerProvider = ({ children }) => {
   }, []);
 
   return (
-    <PlayerContext.Provider value={{ current, queue, isPlaying, progress, duration, volume, shuffle, repeat, playSong, toggle, next, prev, seek, setVolume, pause, toggleShuffle, cycleRepeat, sleepEnd, setSleepTimer }}>
+    <PlayerContext.Provider value={{ current, queue, isPlaying, progress, duration, volume, shuffle, repeat, playSong, toggle, next, prev, seek, getTime, setVolume, pause, toggleShuffle, cycleRepeat, sleepEnd, setSleepTimer }}>
       {children}
     </PlayerContext.Provider>
   );

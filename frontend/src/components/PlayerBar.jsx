@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import { Play, Pause, SkipBack, SkipForward, Volume2, VolumeX } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
 import { artistNameOf, formatDuration } from '../lib/api';
 import { Cover } from './SongItems';
 import { LikeButton, ShareButton } from './SongActions';
+import FullPlayer from './FullPlayer';
 
 // Minuterie de sommeil : menu qui s'ouvre vers le haut.
-const SleepButton = ({ sleepEnd, setSleepTimer }) => {
+export const SleepButton = ({ sleepEnd, setSleepTimer }) => {
   const [open, setOpen] = useState(false);
   const [, tick] = useState(0);
   useEffect(() => {
@@ -42,6 +42,7 @@ const SleepButton = ({ sleepEnd, setSleepTimer }) => {
 // Lecteur fixe en bas de l'écran (au-dessus des onglets sur téléphone).
 const PlayerBar = () => {
   const { current, isPlaying, progress, duration, volume, shuffle, repeat, toggle, next, prev, seek, setVolume, toggleShuffle, cycleRepeat, sleepEnd, setSleepTimer } = usePlayer();
+  const [full, setFull] = useState(false);
   if (!current) return null;
   const pct = duration ? (progress / duration) * 100 : 0;
 
@@ -59,13 +60,13 @@ const PlayerBar = () => {
         aria-label="Progression"
       />
       <div className="mx-auto flex max-w-screen-2xl items-center gap-3 px-3 py-2 md:px-6">
-        <Link to={`/song/${current.id}`} className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+        <button type="button" onClick={() => setFull(true)} className="flex min-w-0 flex-1 items-center gap-2 text-left sm:gap-3" aria-label="Ouvrir le lecteur et les paroles">
           <Cover src={current.coverArt || current.artist?.profilePic} alt={current.title} className="h-11 w-11 flex-shrink-0 rounded-md" />
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-white">{current.title}</p>
             <p className="truncate text-xs text-gray-400">{artistNameOf(current)}</p>
           </div>
-        </Link>
+        </button>
 
         <div className="flex flex-shrink-0 items-center gap-2.5 sm:gap-4">
           <button onClick={toggleShuffle} className={`${shuffle ? 'text-green-400' : 'text-gray-400 hover:text-white'}`} aria-label="Lecture aléatoire" aria-pressed={shuffle} title="Aléatoire"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" /></svg></button>
@@ -79,6 +80,7 @@ const PlayerBar = () => {
 
         <div className="hidden flex-1 items-center justify-end gap-4 md:flex">
           <span className="text-xs tabular-nums text-gray-500">{formatDuration(progress)} / {formatDuration(duration)}</span>
+          <button type="button" onClick={() => setFull(true)} className="rounded-full border border-white/15 px-3 py-1 text-xs font-semibold text-gray-200 hover:bg-white/10">Paroles</button>
           <SleepButton sleepEnd={sleepEnd} setSleepTimer={setSleepTimer} />
           <LikeButton songId={current.id} />
           <ShareButton song={current} />
@@ -89,6 +91,7 @@ const PlayerBar = () => {
         </div>
         <div className="flex items-center gap-2.5 md:hidden"><SleepButton sleepEnd={sleepEnd} setSleepTimer={setSleepTimer} /><LikeButton songId={current.id} /></div>
       </div>
+      {full && <FullPlayer onClose={() => setFull(false)} />}
     </div>
   );
 };
