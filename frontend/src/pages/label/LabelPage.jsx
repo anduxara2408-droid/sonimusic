@@ -41,7 +41,7 @@ const LabelPage = () => {
             <div className="mt-2 flex justify-center sm:justify-start"><ShareLink kind="account" id={id} title={label.name} /></div>
             <p className="mt-2 flex items-center justify-center gap-3 text-sm text-gray-300 sm:justify-start">
               {label.country && <span className="flex items-center gap-1"><MapPin className="h-4 w-4" /> {label.country}</span>}
-              <span>{artists.length} artiste{artists.length > 1 ? 's' : ''}</span>
+              {artists.length > 0 && <span>{artists.length} artiste{artists.length > 1 ? 's' : ''}</span>}
             </p>
             {label.handle && <p className="text-sm text-gray-400">@{label.handle}</p>}
             {social?.followsYou && user?.id !== label.id && <p className="mt-1 text-xs font-semibold text-gray-300">Vous suit</p>}
@@ -60,9 +60,10 @@ const LabelPage = () => {
 
       <SocialStats userId={label.id} social={social} setSocial={setSocial} />
 
+      {artists.length > 0 && (
       <section className="mt-10">
         <SectionTitle title="Artistes du label" />
-        {artists.length === 0 ? <p className="text-sm text-gray-500">Aucun artiste pour l'instant.</p> : (
+        {(
           <div className="grid grid-cols-3 gap-4 sm:grid-cols-4 lg:grid-cols-6">
             {artists.map((a) => (
               <Link key={a.id} to={`/artist/${a.id}`} className="group flex flex-col items-center text-center">
@@ -73,6 +74,7 @@ const LabelPage = () => {
           </div>
         )}
       </section>
+      )}
 
       {songs.length > 0 && (
         <section className="mt-10">
