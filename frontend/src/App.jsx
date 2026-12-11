@@ -29,6 +29,7 @@ const AdminOverview = lazy(() => import('./pages/admin/AdminOverview'));
 const AdminTickets = lazy(() => import('./pages/admin/AdminTickets'));
 const AdminAudit = lazy(() => import('./pages/admin/AdminAudit'));
 const AdminLyrics = lazy(() => import('./pages/admin/AdminLyrics'));
+const AdminPosts = lazy(() => import('./pages/admin/AdminPosts'));
 const Discover = lazy(() => import('./pages/Discover'));
 const ArtistProfile = lazy(() => import('./pages/ArtistProfile'));
 const About = lazy(() => import('./pages/About'));
@@ -222,6 +223,7 @@ function App() {
             <Route path="/admin/monetisation" element={<AdminRoute><AdminLayout><AdminMonetize /></AdminLayout></AdminRoute>} />
             <Route path="/admin/sauvegarde" element={<AdminRoute><AdminLayout><AdminBackup /></AdminLayout></AdminRoute>} />
             <Route path="/admin/assistant" element={<AdminRoute><AdminLayout><AdminAssistant /></AdminLayout></AdminRoute>} />
+            <Route path="/admin/publications" element={<AdminRoute><AdminLayout><AdminPosts /></AdminLayout></AdminRoute>} />
             <Route path="/admin/paroles" element={<AdminRoute><AdminLayout><AdminLyrics /></AdminLayout></AdminRoute>} />
             <Route path="/admin/audit" element={<AdminRoute><AdminLayout><AdminAudit /></AdminLayout></AdminRoute>} />
             {/* Anciennes adresses de l'administration : redirigées vers les nouvelles pages */}
