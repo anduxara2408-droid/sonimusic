@@ -1,3 +1,4 @@
+import OfficialPosts from '../../components/home/OfficialPosts';
 import React, { useEffect, useState } from 'react';
 import ShareLink from '../../components/ShareLink';
 import { Link, useParams } from 'react-router-dom';
@@ -75,6 +76,8 @@ const LabelPage = () => {
         )}
       </section>
       )}
+
+      <OfficialPosts labelId={label.id} />
 
       {songs.length > 0 && (
         <section className="mt-10">
