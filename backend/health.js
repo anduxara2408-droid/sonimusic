@@ -52,9 +52,11 @@ async function storageUsage() {
 
 export async function computeHealth(pool) {
   const L = limits();
-  const t0 = Date.now();
-  await pool.query('SELECT 1');
-  const dbPing = Date.now() - t0;
+  // La base gratuite s'endort après quelques minutes sans visite : le 1er appel peut être lent (réveil).
+  // On ne signale un problème que si le 2e appel, base réveillée, est lui aussi lent.
+  const ping = async () => { const t = Date.now(); await pool.query('SELECT 1'); return Date.now() - t; };
+  let dbPing = await ping();
+  if (dbPing > 2000) dbPing = await ping();
   const dbBytes = Number((await pool.query('SELECT pg_database_size(current_database()) AS s')).rows[0].s);
   const c = (await pool.query(`SELECT
       COALESCE((SELECT n FROM "DailyCounter" WHERE day = (NOW() AT TIME ZONE 'UTC')::date AND key = 'email'), 0)::int AS "emailDay",
