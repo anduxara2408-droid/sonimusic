@@ -872,18 +872,35 @@ export function registerReleaseRoutes(app, deps) {
   // Administration : file des paroles à valider.
   app.get('/api/admin/lyrics', authenticateToken, requireAdmin, async (req, res) => {
     try {
-      const status = ['PENDING', 'REJECTED'].includes(req.query.status) ? req.query.status : 'PENDING';
+      const status = ['PENDING', 'REJECTED', 'APPROVED'].includes(req.query.status) ? req.query.status : 'PENDING';
+      const approved = status === 'APPROVED';
       const { rows } = await pool.query(
-        `SELECT l."songId", l.status, l.reason, l."submittedAt", l."pendingBody" AS lyrics, l."pendingSynced" AS lines, l.body AS "currentBody",
-                s.title, s."audioFile", COALESCE(u."artistName", u.name) AS "artistName", u.id AS "artistId"
+        `SELECT l."songId", l.status, l.reason, COALESCE(l."submittedAt", l."updatedAt") AS "submittedAt",
+                ${approved ? 'l.body' : 'l."pendingBody"'} AS lyrics, ${approved ? 'l.synced' : 'l."pendingSynced"'} AS lines,
+                (l.body <> '') AS "hasCurrent", s.title, COALESCE(u."artistName", u.name) AS "artistName", u.id AS "artistId"
            FROM "SongLyrics" l JOIN "Song" s ON s.id = l."songId" JOIN "User" u ON u.id = s."artistId"
-          WHERE l.status = $1 ORDER BY l."submittedAt" ASC NULLS LAST LIMIT 100`, [status],
+          WHERE l.status = $1 ${approved ? `AND l.body <> ''` : ''} ORDER BY COALESCE(l."submittedAt", l."updatedAt") ${approved ? 'DESC' : 'ASC'} LIMIT 100`, [status],
       );
       const n = (await pool.query(`SELECT COUNT(*)::int AS n FROM "SongLyrics" WHERE status = 'PENDING'`)).rows[0].n;
       res.json({ items: rows, pending: n });
     } catch (e) {
       console.error('Erreur liste paroles:', e.message);
       res.status(500).json({ error: 'Erreur serveur' });
+    }
+  });
+
+  // Supprimer les paroles d'un titre : l'artiste du titre ou l'administration (l'artiste est prévenu).
+  app.delete('/api/songs/:id/lyrics', authenticateToken, lyricsLimiter, async (req, res) => {
+    try {
+      const ctx = await lyricsSong(req, res); if (!ctx) return;
+      await pool.query('DELETE FROM "SongLyrics" WHERE "songId" = $1', [ctx.song.id]);
+      if (ctx.me.role === 'ADMIN' && ctx.song.artistId !== ctx.me.id) {
+        notify(ctx.song.artistId, 'Paroles retirées', `Les paroles de « ${ctx.song.title} » ont été retirées. Tu peux en proposer de nouvelles.`, `/song/${ctx.song.id}`).catch(() => {});
+      }
+      res.json({ success: true });
+    } catch (e) {
+      console.error('Erreur suppression paroles:', e.message);
+      res.status(500).json({ error: 'Suppression impossible' });
     }
   });
 
