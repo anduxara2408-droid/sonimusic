@@ -42,6 +42,13 @@ CREATE TABLE IF NOT EXISTS "SongLyrics" (
   body        TEXT NOT NULL,
   "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+ALTER TABLE "SongLyrics" ADD COLUMN IF NOT EXISTS synced JSONB;
+ALTER TABLE "SongLyrics" ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'APPROVED';
+ALTER TABLE "SongLyrics" ADD COLUMN IF NOT EXISTS reason TEXT;
+ALTER TABLE "SongLyrics" ADD COLUMN IF NOT EXISTS "pendingBody" TEXT;
+ALTER TABLE "SongLyrics" ADD COLUMN IF NOT EXISTS "pendingSynced" JSONB;
+ALTER TABLE "SongLyrics" ADD COLUMN IF NOT EXISTS "submittedAt" TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS "SongLyrics_status_idx" ON "SongLyrics" (status) WHERE status = 'PENDING';
 CREATE INDEX IF NOT EXISTS "Upload_parent_idx" ON "Upload" ("parentId") WHERE "parentId" IS NOT NULL;
 CREATE INDEX IF NOT EXISTS "Upload_user_idx" ON "Upload" ("userId");
 CREATE INDEX IF NOT EXISTS "Upload_sha_idx" ON "Upload" (sha256);
@@ -773,42 +780,143 @@ export function registerReleaseRoutes(app, deps) {
   const lyricsLimiter = rateLimit({ name: 'lyrics-save', windowMs: 60 * 60 * 1000, max: 60 });
   const offlineLimiter = rateLimit({ name: 'offline-get', windowMs: 60 * 60 * 1000, max: 40 });
 
+  // Lignes synchronisées : [{ t: secondes, text }] triées par temps.
+  const cleanText = (v, max) => String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').replace(/\r\n?/g, '\n').trim().slice(0, max);
+  const cleanLines = (raw) => {
+    if (!Array.isArray(raw)) return null;
+    const out = [];
+    for (const l of raw.slice(0, 500)) {
+      const t = Number(l?.t);
+      const text = cleanText(l?.text, 200).replace(/\n/g, ' ');
+      if (!Number.isFinite(t) || t < 0 || t > 36000 || !text) continue;
+      out.push({ t: Math.round(t * 100) / 100, text });
+    }
+    out.sort((x, y) => x.t - y.t);
+    return out.length ? out : null;
+  };
+
+  const lyricsSong = async (req, res) => {
+    const id = toInt(req.params.id);
+    const song = id ? (await pool.query('SELECT id, title, "artistId" FROM "Song" WHERE id = $1', [id])).rows[0] : null;
+    if (!song) { res.status(404).json({ error: 'Titre introuvable' }); return null; }
+    const me = await getUser(req.user.id);
+    if (!me || (song.artistId !== me.id && me.role !== 'ADMIN')) { res.status(403).json({ error: 'Seul l’artiste du titre peut modifier les paroles.' }); return null; }
+    return { song, me };
+  };
+
+  // Public : paroles validées seulement (texte + lignes synchronisées s'il y en a).
   app.get('/api/songs/:id/lyrics', async (req, res) => {
     try {
       const id = toInt(req.params.id);
       if (!id) return res.status(404).end();
       const r = (await pool.query(
-        `SELECT l.body FROM "SongLyrics" l JOIN "Song" s ON s.id = l."songId" WHERE l."songId" = $1 AND s.status = 'ACCEPTED'`, [id],
+        `SELECT l.body, l.synced FROM "SongLyrics" l JOIN "Song" s ON s.id = l."songId" WHERE l."songId" = $1 AND s.status = 'ACCEPTED'`, [id],
       )).rows[0];
-      res.set('Cache-Control', 'public, max-age=60');
-      res.json({ lyrics: r?.body || '' });
+      res.set('Cache-Control', 'public, max-age=30');
+      res.json({ lyrics: r?.body || '', lines: r?.body ? (r.synced || null) : null });
     } catch { res.status(500).json({ error: 'Erreur serveur' }); }
   });
 
+  // Artiste du titre : état de sa proposition (validées, en attente, refusées).
+  app.get('/api/songs/:id/lyrics/mine', authenticateToken, async (req, res) => {
+    try {
+      const ctx = await lyricsSong(req, res); if (!ctx) return;
+      const r = (await pool.query('SELECT body, synced, status, reason, "pendingBody", "pendingSynced" FROM "SongLyrics" WHERE "songId" = $1', [ctx.song.id])).rows[0];
+      res.set('Cache-Control', 'no-store');
+      res.json(r ? {
+        status: r.status, reason: r.reason || '', lyrics: r.body || '', lines: r.synced || null,
+        pending: r.status === 'PENDING' ? { lyrics: r.pendingBody || '', lines: r.pendingSynced || null } : null,
+      } : { status: 'NONE', reason: '', lyrics: '', lines: null, pending: null });
+    } catch { res.status(500).json({ error: 'Erreur serveur' }); }
+  });
+
+  // Artiste : propose des paroles (texte et/ou lignes synchronisées) → validation par l'équipe. Admin : publie directement.
   app.put('/api/songs/:id/lyrics', authenticateToken, lyricsLimiter, async (req, res) => {
     try {
-      const id = toInt(req.params.id);
-      const song = id ? (await pool.query('SELECT "artistId" FROM "Song" WHERE id = $1', [id])).rows[0] : null;
-      if (!song) return res.status(404).json({ error: 'Titre introuvable' });
-      const me = await getUser(req.user.id);
-      if (!me || (song.artistId !== me.id && me.role !== 'ADMIN')) return res.status(403).json({ error: 'Seul l’artiste du titre peut modifier les paroles.' });
-      // Texte brut uniquement : pas de caractères de contrôle, 8 000 caractères au maximum.
-      const body = String(req.body?.lyrics ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').replace(/\r\n?/g, '\n').trim();
+      const ctx = await lyricsSong(req, res); if (!ctx) return;
+      const { song, me } = ctx;
+      const lines = cleanLines(req.body?.lines);
+      let body = cleanText(req.body?.lyrics, 8001);
+      if (!body && lines) body = lines.map((l) => l.text).join('\n');
       if (body.length > 8000) return res.status(400).json({ error: 'Paroles trop longues (8 000 caractères maximum).' });
       if (!body) {
-        await pool.query('DELETE FROM "SongLyrics" WHERE "songId" = $1', [id]);
-        return res.json({ success: true, lyrics: '' });
+        await pool.query('DELETE FROM "SongLyrics" WHERE "songId" = $1', [song.id]);
+        return res.json({ success: true, status: 'NONE', lyrics: '', lines: null });
       }
       if (req.body?.rights !== true) return res.status(400).json({ error: 'Confirme que tu es l’auteur des paroles ou que tu as le droit de les publier.' });
+      if (me.role === 'ADMIN') {
+        await pool.query(
+          `INSERT INTO "SongLyrics" ("songId", body, synced, status, reason, "pendingBody", "pendingSynced", "submittedAt")
+           VALUES ($1, $2, $3, 'APPROVED', NULL, NULL, NULL, NULL)
+           ON CONFLICT ("songId") DO UPDATE SET body = EXCLUDED.body, synced = EXCLUDED.synced, status = 'APPROVED', reason = NULL,
+             "pendingBody" = NULL, "pendingSynced" = NULL, "submittedAt" = NULL, "updatedAt" = NOW()`,
+          [song.id, body, lines ? JSON.stringify(lines) : null],
+        );
+        return res.json({ success: true, status: 'APPROVED', lyrics: body, lines });
+      }
       await pool.query(
-        `INSERT INTO "SongLyrics" ("songId", body) VALUES ($1, $2) ON CONFLICT ("songId") DO UPDATE SET body = EXCLUDED.body, "updatedAt" = NOW()`, [id, body],
+        `INSERT INTO "SongLyrics" ("songId", body, status, "pendingBody", "pendingSynced", "submittedAt")
+         VALUES ($1, '', 'PENDING', $2, $3, NOW())
+         ON CONFLICT ("songId") DO UPDATE SET status = 'PENDING', reason = NULL, "pendingBody" = EXCLUDED."pendingBody",
+           "pendingSynced" = EXCLUDED."pendingSynced", "submittedAt" = NOW()`,
+        [song.id, body, lines ? JSON.stringify(lines) : null],
       );
-      res.json({ success: true, lyrics: body });
+      notifyAdmins(pool, { title: 'Paroles à vérifier', message: `« ${song.title} » : nouvelles paroles proposées.`, link: '/admin/paroles', dedupeKey: `lyrics:${song.id}` }).catch(() => {});
+      res.json({ success: true, status: 'PENDING', lyrics: body, lines });
     } catch (e) {
       console.error('Erreur paroles:', e.message);
       res.status(500).json({ error: 'Enregistrement impossible' });
     }
   });
+
+  // Administration : file des paroles à valider.
+  app.get('/api/admin/lyrics', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+      const status = ['PENDING', 'REJECTED'].includes(req.query.status) ? req.query.status : 'PENDING';
+      const { rows } = await pool.query(
+        `SELECT l."songId", l.status, l.reason, l."submittedAt", l."pendingBody" AS lyrics, l."pendingSynced" AS lines, l.body AS "currentBody",
+                s.title, s."audioFile", COALESCE(u."artistName", u.name) AS "artistName", u.id AS "artistId"
+           FROM "SongLyrics" l JOIN "Song" s ON s.id = l."songId" JOIN "User" u ON u.id = s."artistId"
+          WHERE l.status = $1 ORDER BY l."submittedAt" ASC NULLS LAST LIMIT 100`, [status],
+      );
+      const n = (await pool.query(`SELECT COUNT(*)::int AS n FROM "SongLyrics" WHERE status = 'PENDING'`)).rows[0].n;
+      res.json({ items: rows, pending: n });
+    } catch (e) {
+      console.error('Erreur liste paroles:', e.message);
+      res.status(500).json({ error: 'Erreur serveur' });
+    }
+  });
+
+  const decideLyrics = async (req, res, approve) => {
+    try {
+      const id = toInt(req.params.id);
+      const r = id ? (await pool.query(
+        `SELECT l.*, s.title, s."artistId" FROM "SongLyrics" l JOIN "Song" s ON s.id = l."songId" WHERE l."songId" = $1`, [id],
+      )).rows[0] : null;
+      if (!r || r.status !== 'PENDING') return res.status(404).json({ error: 'Aucune proposition en attente.' });
+      if (approve) {
+        await pool.query(
+          `UPDATE "SongLyrics" SET body = COALESCE("pendingBody", body), synced = "pendingSynced", status = 'APPROVED', reason = NULL,
+             "pendingBody" = NULL, "pendingSynced" = NULL, "submittedAt" = NULL, "updatedAt" = NOW() WHERE "songId" = $1`, [id],
+        );
+        notify(r.artistId, 'Paroles publiées', `Les paroles de « ${r.title} » sont en ligne.`, `/song/${id}`).catch(() => {});
+        return res.json({ success: true });
+      }
+      const reason = cleanText(req.body?.reason, 300);
+      if (!reason) return res.status(400).json({ error: 'Indique une raison pour l’artiste.' });
+      // Si rien n'était publié avant, on supprime la ligne vide ; sinon on garde la version publiée.
+      await pool.query(
+        `UPDATE "SongLyrics" SET status = 'REJECTED', reason = $2, "pendingBody" = NULL, "pendingSynced" = NULL WHERE "songId" = $1`, [id, reason],
+      );
+      notify(r.artistId, 'Paroles refusées', `« ${r.title} » : ${reason}`, `/song/${id}`).catch(() => {});
+      res.json({ success: true });
+    } catch (e) {
+      console.error('Erreur décision paroles:', e.message);
+      res.status(500).json({ error: 'Erreur serveur' });
+    }
+  };
+  app.post('/api/admin/lyrics/:id/approve', authenticateToken, requireAdmin, (req, res) => decideLyrics(req, res, true));
+  app.post('/api/admin/lyrics/:id/reject', authenticateToken, requireAdmin, (req, res) => decideLyrics(req, res, false));
 
   // Le fichier passe par le serveur pour que le téléphone puisse le garder (le stockage n'autorise pas la lecture depuis le navigateur).
   app.get('/api/songs/:id/offline', offlineLimiter, requireStorage, async (req, res) => {

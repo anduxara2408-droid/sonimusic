@@ -42,19 +42,24 @@ export const Lyrics = ({ song }) => {
   const [rights, setRights] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
-  useEffect(() => { setText(null); setEdit(false); api.get(`/api/songs/${song.id}/lyrics`).then(({ data }) => setText(data.lyrics || '')).catch(() => setText('')); }, [song.id]);
+  const [state, setState] = useState(null); // état de la proposition (artiste seulement)
+  const loadMine = () => (mine ? api.get(`/api/songs/${song.id}/lyrics/mine`).then(({ data }) => setState(data)).catch(() => {}) : null);
+  useEffect(() => { setText(null); setEdit(false); setState(null); api.get(`/api/songs/${song.id}/lyrics`).then(({ data }) => setText(data.lyrics || '')).catch(() => setText('')); loadMine(); }, [song.id, mine]); // eslint-disable-line react-hooks/exhaustive-deps
   if (text === null || (!text && !mine)) return null;
+  const pendingText = state?.pending?.lyrics;
   const save = async () => {
     setBusy(true); setMsg('');
-    try { const { data } = await api.put(`/api/songs/${song.id}/lyrics`, { lyrics: draft, rights }); setText(data.lyrics); setEdit(false); } catch (e) { setMsg(e.response?.data?.error || 'Enregistrement impossible'); }
+    try { const { data } = await api.put(`/api/songs/${song.id}/lyrics`, { lyrics: draft, rights }); if (data.status !== 'PENDING') setText(data.lyrics); setEdit(false); loadMine(); } catch (e) { setMsg(e.response?.data?.error || 'Enregistrement impossible'); }
     setBusy(false);
   };
   return (
     <section className="mt-8 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
       <div className="flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-lg font-bold text-white"><LyricsIcon className="text-amber-400" /> Paroles</h2>
-        {mine && !edit && <button type="button" onClick={() => { setDraft(text); setRights(false); setEdit(true); }} className="text-sm font-semibold text-amber-400 hover:underline">{text ? 'Modifier' : 'Ajouter les paroles'}</button>}
+        {mine && !edit && <button type="button" onClick={() => { setDraft(pendingText || text); setRights(false); setEdit(true); }} className="text-sm font-semibold text-amber-400 hover:underline">{text ? 'Modifier' : 'Ajouter les paroles'}</button>}
       </div>
+      {mine && state?.status === 'PENDING' && <p className="mt-3 rounded-lg bg-amber-500/10 p-3 text-sm text-amber-200">Tes paroles sont en attente de validation par l’équipe SONIMUSIC.</p>}
+      {mine && state?.status === 'REJECTED' && <p className="mt-3 rounded-lg bg-red-500/10 p-3 text-sm text-red-200">Paroles refusées : {state.reason}. Tu peux les corriger et les renvoyer.</p>}
       {edit ? (
         <div className="mt-3">
           <textarea value={draft} onChange={(e) => setDraft(e.target.value)} rows={12} maxLength={8000} placeholder="Colle ou écris les paroles ici…" className="w-full rounded-xl border border-white/10 bg-black/30 p-3 text-sm text-white placeholder-gray-500 focus:border-amber-500 focus:outline-none" />
