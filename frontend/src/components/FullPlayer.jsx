@@ -69,7 +69,7 @@ const FullPlayer = ({ onClose }) => {
             <button type="button" onClick={cycleRepeat} className={`relative ${repeat !== 'off' ? 'text-green-400' : 'text-gray-400 hover:text-white'}`} aria-label="Répéter"><Icon d="m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3" />{repeat === 'one' && <span className="absolute -right-1 -top-1 text-[9px] font-bold">1</span>}</button>
           </div>
           <div className="mt-4 flex items-center justify-center gap-6 pb-2 text-gray-400">
-            <SleepButton sleepEnd={sleepEnd} setSleepTimer={setSleepTimer} />
+            <SleepButton sheet sleepEnd={sleepEnd} setSleepTimer={setSleepTimer} />
             <button type="button" onClick={() => setTab('lyrics')} className="text-sm font-semibold text-amber-400 md:hidden">Voir les paroles</button>
           </div>
         </div>
