@@ -178,7 +178,8 @@ const UserPanel = ({ u, onClose, onDone }) => {
                     <option value={720}>30 jours</option>
                     <option value={0}>Sans date de fin (je lèverai moi-même)</option>
                   </select>
-                  <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Raison (envoyée par e-mail)" className={`${inputCls} mt-2 w-full`} />
+                  <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Raison (envoyée par e-mail)" autoCapitalize="sentences" className={`${inputCls} mt-2 w-full`} />
+                  {reason.trim().length < 5 && <p className="mt-1 text-xs text-amber-300">Écris d’abord une raison (5 lettres minimum) : le bouton s’active ensuite.</p>}
                   <button disabled={busy || reason.trim().length < 5} onClick={() => run(() => api.patch(`/api/admin/users/${u.id}`, { action: 'suspend', reason, hours }), 'Compte suspendu.')}
                     className="mt-2 rounded-lg bg-red-500/80 px-3 py-2 text-sm font-bold text-white hover:bg-red-500 disabled:opacity-40">Suspendre</button>
                 </>
@@ -188,8 +189,10 @@ const UserPanel = ({ u, onClose, onDone }) => {
             <div className="rounded-xl border border-red-500/30 p-3">
               <p className="flex items-center gap-1.5 text-sm font-semibold text-red-300"><Trash2 className="h-4 w-4" /> Supprimer définitivement</p>
               <p className="text-xs text-gray-500">Efface le compte, ses fichiers et ses titres. Irréversible. Recopie l’adresse e-mail pour confirmer.</p>
-              <input value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder={u.email} className={`${inputCls} mt-2 w-full`} autoComplete="off" />
-              <button disabled={busy || confirm !== u.email}
+              <input value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder={u.email} className={`${inputCls} mt-2 w-full`} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+              <button type="button" onClick={() => setConfirm(u.email)} className="mt-1 text-xs font-semibold text-amber-400 hover:underline">Remplir l’adresse pour moi</button>
+              {confirm.trim().toLowerCase() !== String(u.email).toLowerCase() && <p className="mt-1 text-xs text-amber-300">Le bouton rouge s’active quand l’adresse est exactement la même.</p>}
+              <button disabled={busy || confirm.trim().toLowerCase() !== String(u.email).toLowerCase()}
                 onClick={() => run(() => api.delete(`/api/admin/users/${u.id}`, { data: { confirm } }), 'Compte supprimé.').then(onClose)}
                 className="mt-2 rounded-lg bg-red-600 px-3 py-2 text-sm font-bold text-white hover:bg-red-500 disabled:opacity-40">Supprimer le compte</button>
             </div>

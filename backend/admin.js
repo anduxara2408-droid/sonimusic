@@ -183,7 +183,7 @@ export function registerAdminRoutes(app, deps) {
     const target = id && (await pool.query('SELECT * FROM "User" WHERE id = $1', [id])).rows[0];
     if (!target) return res.status(404).json({ error: 'Compte introuvable' });
     if (target.role === 'ADMIN') return res.status(403).json({ error: 'Impossible de supprimer un administrateur' });
-    if (String(req.body?.confirm || '') !== target.email) return res.status(400).json({ error: 'Recopie l’adresse e-mail du compte pour confirmer' });
+    if (String(req.body?.confirm || '').trim().toLowerCase() !== String(target.email).trim().toLowerCase()) return res.status(400).json({ error: 'Recopie l’adresse e-mail du compte pour confirmer' });
     await purgeUser(target);
     invalidateUserCache(id);
     audit(req, 'user.delete', 'User', id, { email: target.email, role: target.role });

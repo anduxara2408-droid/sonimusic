@@ -7,7 +7,7 @@ import { LikeButton, ShareButton } from './SongActions';
 import FullPlayer from './FullPlayer';
 
 // Minuterie de sommeil : menu qui s'ouvre vers le haut.
-export const SleepButton = ({ sleepEnd, setSleepTimer }) => {
+export const SleepButton = ({ sleepEnd, setSleepTimer, sheet = false }) => {
   const [open, setOpen] = useState(false);
   const [, tick] = useState(0);
   useEffect(() => {
@@ -25,8 +25,10 @@ export const SleepButton = ({ sleepEnd, setSleepTimer }) => {
       </button>
       {open && (
         <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute bottom-full right-0 z-50 mb-3 w-48 overflow-hidden rounded-xl border border-white/10 bg-[#1a1a1c] py-1 text-sm text-white shadow-xl">
+          <div className={`fixed inset-0 ${sheet ? 'z-50 bg-black/50' : 'z-40'}`} onClick={() => setOpen(false)} />
+          <div className={sheet
+            ? 'fixed inset-x-0 bottom-0 z-50 overflow-hidden rounded-t-2xl border border-white/10 bg-[#1a1a1c] pb-[max(1rem,env(safe-area-inset-bottom))] pt-1 text-base text-white shadow-2xl'
+            : 'absolute bottom-full right-0 z-50 mb-3 w-48 overflow-hidden rounded-xl border border-white/10 bg-[#1a1a1c] py-1 text-sm text-white shadow-xl'}>
             <p className="px-4 py-2 text-xs text-gray-400">Arrêter la musique dans</p>
             {[15, 30, 45, 60, 90].map((m) => (
               <button key={m} onClick={() => pick(m)} className="block w-full px-4 py-2 text-left hover:bg-white/10">{m} minutes</button>
