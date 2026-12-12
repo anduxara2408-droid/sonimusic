@@ -26,7 +26,7 @@ const Highlight = ({ label, artist, icon: Icon }) => (
     <Cover src={artist?.profilePic} alt={artist?.artistName || ''} className="h-16 w-16 flex-shrink-0 rounded-full" />
     <div className="min-w-0">
       <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-400"><Icon className="h-3.5 w-3.5" /> {label}</p>
-      <p className="mt-1 truncate text-base font-bold text-white">{artist ? artist.artistName || artist.name : 'Bientôt désigné'}</p>
+      <p className="mt-1 truncate text-base font-bold text-white">{artist ? artist.artistName || artist.name : 'À désigner'}</p>
       <p className="truncate text-xs text-gray-400">{artist ? `${artist.plays} écoutes · ${artist.likes} j'aime` : 'Calculé automatiquement selon les écoutes'}</p>
     </div>
   </Link>

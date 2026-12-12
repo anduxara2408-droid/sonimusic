@@ -39,7 +39,7 @@ const NameCheck = ({ name, country, onPick }) => {
       </ul>
       {d.suggestions.length > 0 && (
         <>
-          <p className="mt-3 text-gray-300">Pour qu’on ne vous confonde pas, tu peux choisir :</p>
+          <p className="mt-3 text-gray-300">Pour qu’on ne te confonde pas, tu peux choisir :</p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {d.suggestions.map((s) => (
               <button key={s.name} type="button" onClick={() => onPick(s.name)} className="rounded-full border border-white/15 bg-white/5 px-2.5 py-1 font-semibold text-white hover:border-amber-500/60">{s.name}</button>

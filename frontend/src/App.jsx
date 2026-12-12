@@ -36,7 +36,6 @@ const About = lazy(() => import('./pages/About'));
 const Tools = lazy(() => import('./pages/Tools'));
 const ToolPoster = lazy(() => import('./pages/tools/Poster'));
 const ToolWriter = lazy(() => import('./pages/tools/Writer'));
-const Albums = lazy(() => import('./pages/Albums'));
 const SongPage = lazy(() => import('./pages/SongPage'));
 const Feed = lazy(() => import('./pages/Feed'));
 const Library = lazy(() => import('./pages/Library'));
@@ -165,7 +164,7 @@ function App() {
             <Route path="/outils/redacteur" element={<RoleRoute roles={['ARTIST', 'LABEL', 'BEATMAKER']}><Layout><ToolWriter /></Layout></RoleRoute>} />
             <Route path="/about" element={<Layout><About /></Layout>} />
             <Route path="/actualites" element={<Layout><News /></Layout>} />
-            <Route path="/albums" element={<Layout><Albums /></Layout>} />
+            <Route path="/albums" element={<Navigate to="/boutique" replace />} />
             <Route path="/feed" element={<Layout><Feed /></Layout>} />
             <Route path="/song/:id" element={<Layout><SongPage /></Layout>} />
             <Route path="/confidentialite" element={<Layout><Confidentialite /></Layout>} />

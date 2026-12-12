@@ -78,7 +78,7 @@ const SiteLayout = ({ children }) => {
     { to: '/top', icon: Trophy, label: 'Classements' },
     { to: '/radio', icon: Radio, label: 'Radio 24h/24' },
     { to: '/artists', icon: Users, label: 'Artistes' },
-    { to: '/albums', icon: Disc3, label: 'Albums & projets' },
+    { to: '/boutique', icon: Disc3, label: 'Albums & projets' },
     { to: '/boutique', icon: CreditCard, label: 'Boutique' },
     { to: '/beats', icon: Music, label: 'Beats' },
   ];

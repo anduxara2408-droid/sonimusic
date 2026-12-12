@@ -64,7 +64,7 @@ function Playlists() {
       <div className="min-h-screen bg-[#0a0a0a] flex flex-col items-center justify-center p-6">
         <h1 className="text-3xl font-bold text-white mb-4">Playlists</h1>
         <p className="text-gray-400 text-center mb-6">
-          Connectez-vous pour créer et gérer vos playlists
+          Connecte-toi pour créer et gérer tes playlists
         </p>
         <Link to="/login" className="bg-[#d4af37] text-black px-6 py-2 rounded-full font-medium hover:bg-opacity-80 transition-all">
           Se connecter
@@ -158,12 +158,12 @@ function Playlists() {
         {playlists.length === 0 ? (
           <div className="text-center text-gray-400 py-12">
             <p className="text-2xl mb-4"></p>
-            <p>Vous n'avez pas encore de playlists.</p>
+            <p>Tu n'as pas encore de playlist.</p>
             <button
               onClick={() => setShowCreate(true)}
               className="text-[#d4af37] hover:underline mt-2"
             >
-              Créer votre première playlist
+              Créer ta première playlist
             </button>
           </div>
         ) : (

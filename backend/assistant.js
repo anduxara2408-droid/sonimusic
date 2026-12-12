@@ -41,7 +41,7 @@ SONIMUSIC (sonimusic.online) est une plateforme de streaming et de vente de musi
 - Avertissements (strikes) valables 90 jours en cas de contenu non conforme.
 - Les paroles (avec confirmation des droits) s'ajoutent sur la page de chaque titre.
 ## Vendre et être payé (règles exactes, ne rien ajouter d'autre)
-- Prix fixé par le créateur entre 10 et 100 000 MRU. Les fans paient sur les numéros officiels de SONIMUSIC par Bankily ou Masrvi (Mauritanie) ou Wave (Sénégal, en francs CFA). Sedad et Click arrivent bientôt. Le paiement par carte bancaire arrive plus tard.
+- Prix fixé par le créateur entre 10 et 100 000 MRU. Les fans paient sur les numéros officiels de SONIMUSIC par Bankily ou Masrvi (Mauritanie) ou Wave (Sénégal, en francs CFA). Le paiement par carte bancaire n'est pas disponible.
 - Une vente est comptée après confirmation de la réception de l'argent par l'équipe (ou par le SMS de l'opérateur).
 - PARTAGE : à chaque vente, une part revient au créateur et le reste à SONIMUSIC (hébergement, promotion, service client). La part du créateur est indiquée dans la section « Chiffres et réglages » ci-dessous ; sinon 60 % créateur / 40 % SONIMUSIC. Aucun autre frais d'intermédiaire. Exemple : vente à 500 MRU, le créateur reçoit 300 MRU.
 - SONIMUSIC ne garde donc PAS 0 % : ne dis jamais « pas de commission » ni « 100 % pour toi ». La publication et l'inscription sont gratuites, la certification est payante.
@@ -288,7 +288,7 @@ export function registerAssistantRoutes(app, { pool, authenticateToken, rateLimi
     const msgs = list.map((m) => ({ role: m?.role === 'assistant' ? 'assistant' : 'user', content: sanitize(m?.content).slice(0, MAX_CHARS) })).filter((m) => m.content);
     while (msgs.length && msgs[0].role !== 'user') msgs.shift();
     if (!msgs.length || msgs[msgs.length - 1].role !== 'user') { res.status(400).json({ error: 'Écris ta question.' }); return null; }
-    if (!engines().length) { res.status(503).json({ error: 'L’assistant arrive bientôt. Reviens vite !' }); return null; }
+    if (!engines().length) { res.status(503).json({ error: 'L’assistant n’est pas disponible pour le moment. Réessaie plus tard.' }); return null; }
     const q = await quota(req.user.id);
     const got = await pool.query(
       `INSERT INTO "AssistantUsage" ("userId", day, count) VALUES ($1, (NOW() AT TIME ZONE 'UTC')::date, 1)
@@ -378,7 +378,7 @@ Règles :
   app.post('/api/assistant/write', authenticateToken, limiter, wrap(async (req, res) => {
     const me = (await pool.query('SELECT role FROM "User" WHERE id = $1', [req.user.id])).rows[0];
     if (!me || !['ARTIST', 'LABEL', 'BEATMAKER', 'ADMIN'].includes(me.role)) return res.status(403).json({ error: 'Ce rédacteur est réservé aux artistes, beatmakers et labels.' });
-    if (!engines().length) return res.status(503).json({ error: 'Le rédacteur arrive bientôt. Reviens vite !' });
+    if (!engines().length) return res.status(503).json({ error: 'Le rédacteur n’est pas disponible pour le moment. Réessaie plus tard.' });
     const raw = Array.isArray(req.body?.messages) ? req.body.messages.slice(-10) : [];
     const msgs = raw
       .map((m) => ({ role: m?.role === 'assistant' ? 'assistant' : 'user', content: sanitize(m?.content).slice(0, 1500) }))
