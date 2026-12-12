@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import InstallApp from './InstallApp';
 import { Link } from 'react-router-dom';
-import { Monitor, Smartphone } from 'lucide-react';
+import { MapPin, Mail, Monitor, Smartphone } from 'lucide-react';
+import { ADDRESS, CONTACT_EMAIL, WHATSAPP_CHANNEL } from '../lib/brand';
+import SocialIcon from './social/SocialIcon';
 import { openCookieSettings } from './CookieConsent';
 import { isDesktopMode, setDesktopMode } from '../lib/desktopMode';
 import DataSaverToggle from './DataSaverToggle';
@@ -22,6 +24,7 @@ const columns = [
     links: [
       { to: '/about', label: 'À propos' },
       { to: '/actualites', label: 'Actualités' },
+      { to: '/outils', label: 'Outils et intégrations' },
       { to: '/bienvenue', label: 'Revoir la présentation' },
       { to: '/artistes-labels', label: 'Artistes & labels' },
       { to: '/xara-motion-label', label: 'Xara-Motion-Label (partenaire)' },
@@ -53,7 +56,16 @@ const Footer = () => {
         <div className="col-span-2 sm:col-span-1">
           <Link to="/" className="text-xl font-black tracking-tight text-white">SONI<span className="text-amber-400">MUSIC</span></Link>
           <p className="mt-3 text-sm text-gray-400">Les prochaines tendances de la musique africaine sont d'abord sur SONIMUSIC.</p>
-          <BrandSocials className="mt-4" />
+          <address className="mt-4 space-y-1.5 text-sm not-italic text-gray-400">
+            <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-400" /><span>{ADDRESS.line1}<br />{ADDRESS.line2}</span></p>
+            <a href={`mailto:${CONTACT_EMAIL}`} className="flex items-center gap-2 hover:text-white"><Mail className="h-4 w-4 flex-shrink-0 text-amber-400" /> {CONTACT_EMAIL}</a>
+          </address>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <BrandSocials />
+            <a href={WHATSAPP_CHANNEL} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-2 rounded-full bg-[#25d366] px-3.5 text-xs font-bold text-black hover:brightness-110">
+              <SocialIcon name="whatsapp" className="h-4 w-4" /> Chaîne WhatsApp
+            </a>
+          </div>
         </div>
         {columns.map((col) => (
           <div key={col.title}>
@@ -69,14 +81,19 @@ const Footer = () => {
           </div>
         ))}
       </div>
-      <div className="mx-auto mt-10 flex max-w-6xl flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 text-xs text-gray-500 sm:flex-row">
-        <p>© {new Date().getFullYear()} SONIMUSIC · Langue : Français</p>
-        <InstallApp />
-        <DataSaverToggle />
-        <button onClick={toggleDesktop} className="flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-gray-300 hover:bg-white/10">
-          {desktop ? <Smartphone className="h-4 w-4" /> : <Monitor className="h-4 w-4" />}
-          {desktop ? 'Revenir à la version mobile' : 'Version ordinateur'}
-        </button>
+      <div className="mx-auto mt-10 max-w-6xl border-t border-white/10 pt-6">
+        <div className="flex flex-wrap items-center justify-center gap-3 sm:justify-between">
+          <InstallApp />
+          <DataSaverToggle />
+          <button onClick={toggleDesktop} className="flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-xs text-gray-300 hover:bg-white/10">
+            {desktop ? <Smartphone className="h-4 w-4" /> : <Monitor className="h-4 w-4" />}
+            {desktop ? 'Revenir à la version mobile' : 'Version ordinateur'}
+          </button>
+        </div>
+        <div className="mt-6 space-y-1 text-center text-xs text-gray-500">
+          <p>© {new Date().getFullYear()} SONIMUSIC. Tous droits réservés.</p>
+          <p>Création SONIMUSIC · {ADDRESS.line2} · Langue : Français</p>
+        </div>
       </div>
     </footer>
   );

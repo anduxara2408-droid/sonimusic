@@ -134,6 +134,7 @@ const Contact = () => {
           <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-5">
             <h2 className="font-bold text-white">Nous écrire directement</h2>
             <a href="mailto:contact@sonimusic.online" className="mt-3 flex items-center gap-2 text-sm text-gray-300 hover:text-amber-400"><Mail className="h-4 w-4" /> contact@sonimusic.online</a>
+            <p className="mt-2 text-sm text-gray-400">Basra, BP 5118<br />Nouakchott, Mauritanie</p>
           </div>
         </aside>
       </div>

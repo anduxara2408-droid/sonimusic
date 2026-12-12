@@ -84,7 +84,7 @@ const FakePlays = () => {
   );
 };
 
-const TOOL_LABELS = { tools_page: 'Visites de la page Outils', embed_copy: 'Codes du lecteur copiés', cal_google: 'Clics Google Calendar', cal_ics: 'Clics Apple / autre calendrier' };
+const TOOL_LABELS = { tools_page: 'Visites de la page Outils', wa_channel: 'Clics sur la chaîne WhatsApp', cal_google: 'Clics Google Calendar', cal_ics: 'Clics Apple / autre calendrier' };
 const ToolsUsage = () => {
   const [u, setU] = useState(null);
   useEffect(() => { api.get('/api/admin/tools-usage').then(({ data }) => setU(data)).catch(() => {}); }, []);
