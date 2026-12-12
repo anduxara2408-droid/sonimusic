@@ -65,7 +65,7 @@ const Home = () => {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
-      <WhatsAppChannel className="mb-4" />
+      <WhatsAppChannel space="pb-3" />
       <FollowOfficial />
 
       {/* Bannière : messages SONIMUSIC + affiches des partenaires */}

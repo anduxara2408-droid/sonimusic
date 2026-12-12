@@ -163,7 +163,7 @@ const SiteLayout = ({ children }) => {
       {/* Barre du haut */}
       <AnnouncementBar />
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0b0b0b]/90 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-screen-2xl items-center gap-3 px-4 md:h-16 md:px-6">
+        <div className="mx-auto flex h-14 max-w-screen-2xl items-center gap-2 px-4 md:h-16 md:gap-3 md:px-6">
           <button onClick={() => setMenuOpen(true)} className="text-gray-300 md:hidden" aria-label="Menu"><Menu className="h-6 w-6" /></button>
           <Link to="/" className="flex flex-shrink-0 items-center gap-2 md:w-56" aria-label="SONIMUSIC, accueil">
             <img src="/images/logo-mark-96.png" alt="" width="27" height="34" className="h-8 w-auto md:h-9" />
@@ -187,8 +187,8 @@ const SiteLayout = ({ children }) => {
               </>
             ) : (
               <>
-                <Link to="/login" className="hidden whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold text-gray-200 hover:text-white sm:inline">Connexion</Link>
-                <Link to="/register" className="whitespace-nowrap rounded-full bg-amber-500 px-4 py-2 text-sm font-bold text-black hover:bg-amber-400"><span className="sm:hidden">S'inscrire</span><span className="hidden sm:inline">Créer un compte</span></Link>
+                <Link to="/login" className="whitespace-nowrap rounded-full px-2 py-2 text-sm font-semibold text-white hover:text-amber-300 sm:px-3">Connexion</Link>
+                <Link to="/register" className="whitespace-nowrap rounded-full bg-amber-500 px-3 py-2 text-sm font-bold text-black hover:bg-amber-400 sm:px-4"><span className="sm:hidden">S'inscrire</span><span className="hidden sm:inline">Créer un compte</span></Link>
               </>
             )}
           </div>

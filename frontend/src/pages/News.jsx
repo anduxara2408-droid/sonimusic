@@ -11,7 +11,7 @@ export default function News() {
     <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
       <h1 className="flex items-center gap-2 text-3xl font-black text-white"><Bell className="h-7 w-7 text-amber-400" /> Actualités</h1>
       <p className="mt-1 text-sm text-gray-400">Les nouvelles de SONIMUSIC.</p>
-      <WhatsAppChannel className="mt-4" />
+      <WhatsAppChannel cycle={false} space="pt-4" />
       {items === null ? <p className="mt-8 text-sm text-gray-500">Chargement…</p>
         : items.length === 0 ? <p className="mt-10 text-center text-gray-400">Aucune actualité pour le moment.</p>
           : (
