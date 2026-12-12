@@ -4,6 +4,7 @@ import {
   Building2, CheckCircle2, CircleHelp, CreditCard, FileWarning, Headset, Mail, MessageSquareWarning, Mic2, ShieldAlert, UserRound, Wrench,
 } from 'lucide-react';
 import api from '../lib/api';
+import { PHONES, telHref } from '../lib/brand';
 import { useAuth } from '../context/AuthContext';
 import { Alert, Field, inputClass, SubmitButton } from '../components/AuthShell';
 
@@ -135,6 +136,11 @@ const Contact = () => {
             <h2 className="font-bold text-white">Nous écrire directement</h2>
             <a href="mailto:contact@sonimusic.online" className="mt-3 flex items-center gap-2 text-sm text-gray-300 hover:text-amber-400"><Mail className="h-4 w-4" /> contact@sonimusic.online</a>
             <p className="mt-2 text-sm text-gray-400">Basra, BP 5118<br />Nouakchott, Mauritanie</p>
+            <div className="mt-3 space-y-1.5 text-sm text-gray-300">
+              {PHONES.map((g) => (
+                <p key={g.country}><span className="text-gray-500">{g.country} : </span>{g.numbers.map((n, i) => (<React.Fragment key={n}>{i > 0 && ' · '}<a href={telHref(n)} className="hover:text-amber-400">{n}</a></React.Fragment>))}</p>
+              ))}
+            </div>
           </div>
         </aside>
       </div>

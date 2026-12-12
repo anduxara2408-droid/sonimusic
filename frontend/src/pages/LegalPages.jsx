@@ -28,7 +28,7 @@ export const Confidentialite = () => (
     <H>3. Pourquoi nous utilisons ces données</H>
     <p>Faire fonctionner ton compte, sécuriser la connexion, calculer les classements, rémunérer les artistes, répondre à tes demandes au service client. Nous ne vendons jamais tes données.</p>
     <H>4. Prestataires</H>
-    <p>Hébergement du site et de l'API (Render), base de données (Neon, Union européenne), envoi d'e-mails (Resend). Ils n'utilisent tes données que pour nous fournir leur service.</p>
+    <p>Nous faisons appel à des prestataires techniques (hébergement, base de données, envoi d'e-mails). Ils n'utilisent tes données que pour nous fournir leur service.</p>
     <H>5. Durée de conservation</H>
     <p>Tant que ton compte existe ; à sa suppression, ton activité est anonymisée. Les données de facturation sont gardées le temps exigé par la loi.</p>
     <H>6. Tes droits</H>
