@@ -168,7 +168,9 @@ export const CguPage = () => (
     <p>Nous faisons de notre mieux pour que SONIMUSIC fonctionne sans interruption, mais nous ne pouvons pas le garantir. Le service peut s'arrêter un moment pour une maintenance ou en cas de panne.</p>
     <H>10. Changements</H>
     <p>Nous pouvons modifier ces conditions. La date de mise à jour est indiquée en haut de la page, et nous te prévenons des changements importants.</p>
-    <H>11. Nous contacter</H>
+    <H>11. Droit applicable</H>
+    <p>Ces conditions sont régies par le droit mauritanien. En cas de désaccord, nous cherchons d'abord une solution à l'amiable avec toi. À défaut, les tribunaux de Nouakchott sont compétents.</p>
+    <H>12. Nous contacter</H>
     <p>Écris-nous depuis la <Link to="/contact" className="text-amber-400">page Contact</Link> ou à {CONTACT_EMAIL}.</p>
   </Page>
 );
