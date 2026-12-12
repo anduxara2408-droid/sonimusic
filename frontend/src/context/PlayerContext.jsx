@@ -33,6 +33,8 @@ export const PlayerProvider = ({ children }) => {
   const { isAuthenticated } = useAuth();
   const wasAuth = useRef(isAuthenticated);
   // Toujours la dernière valeur, pour les écouteurs audio qui ne sont posés qu'une fois.
+  // true tant que la personne veut de la musique (faux seulement si elle met en pause, minuterie, fin de liste).
+  const intentRef = useRef(false);
   const stateRef = useRef({});
   stateRef.current = { queue, index, shuffle, repeat };
 
@@ -82,6 +84,7 @@ export const PlayerProvider = ({ children }) => {
     setProgress(0);
     const start = (src) => {
       audio.src = src;
+      audio.preload = 'auto'; // une fois la lecture lancée, on garde de l'avance pour ne pas couper en arrière-plan
       audio.load();
       audio.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
     };
@@ -118,7 +121,7 @@ export const PlayerProvider = ({ children }) => {
     const onEnded = () => {
       if (stateRef.current.repeat === 'one') { restart(); return; }
       const n = pickNext();
-      if (n === null) setIsPlaying(false);
+      if (n === null) { intentRef.current = false; setIsPlaying(false); }
       else goTo(n);
     };
     // Fichier introuvable ou connexion coupée : on passe au suivant (3 essais d'affilée au maximum).
@@ -131,7 +134,7 @@ export const PlayerProvider = ({ children }) => {
     };
     const onPlaying = () => { errorsRef.current = 0; };
     const onPause = () => setIsPlaying(false);
-    const onPlay = () => setIsPlaying(true);
+    const onPlay = () => { intentRef.current = true; setIsPlaying(true); };
     audio.addEventListener('timeupdate', onTime);
     audio.addEventListener('loadedmetadata', onMeta);
     audio.addEventListener('ended', onEnded);
@@ -156,7 +159,7 @@ export const PlayerProvider = ({ children }) => {
     if (current && current.id === song.id) {
       const audio = audioRef.current;
       if (audio.paused) audio.play().catch(() => {});
-      else audio.pause();
+      else { intentRef.current = false; audio.pause(); }
       return;
     }
     historyRef.current = [];
@@ -169,7 +172,7 @@ export const PlayerProvider = ({ children }) => {
     const audio = audioRef.current;
     if (!audio || !current) return;
     if (audio.paused) audio.play().catch(() => {});
-    else audio.pause();
+    else { intentRef.current = false; audio.pause(); }
   }, [current]);
 
   const next = useCallback(() => {
@@ -217,6 +220,7 @@ export const PlayerProvider = ({ children }) => {
   useEffect(() => {
     if (wasAuth.current && !isAuthenticated) {
       const audio = audioRef.current;
+      intentRef.current = false;
       if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load(); }
       setQueue([]); setIndex(-1); setIsPlaying(false); setProgress(0); setDuration(0);
       historyRef.current = [];
@@ -225,7 +229,7 @@ export const PlayerProvider = ({ children }) => {
   }, [isAuthenticated]);
 
   // La radio met le lecteur en pause pour éviter deux sons à la fois.
-  const pause = useCallback(() => audioRef.current?.pause(), []);
+  const pause = useCallback(() => { intentRef.current = false; audioRef.current?.pause(); }, []);
 
   // Écran verrouillé et notifications du téléphone (Android, iPhone, ordinateur) : titre, pochette, boutons.
   useEffect(() => {
@@ -250,9 +254,22 @@ export const PlayerProvider = ({ children }) => {
   const setSleepTimer = useCallback((minutes) => setSleepEnd(minutes ? Date.now() + minutes * 60000 : null), []);
   useEffect(() => {
     if (!sleepEnd) return undefined;
-    const t = setTimeout(() => { audioRef.current?.pause(); setSleepEnd(null); }, Math.max(0, sleepEnd - Date.now()));
+    const t = setTimeout(() => { intentRef.current = false; audioRef.current?.pause(); setSleepEnd(null); }, Math.max(0, sleepEnd - Date.now()));
     return () => clearTimeout(t);
   }, [sleepEnd]);
+
+  // Retour sur le site : si le téléphone a coupé le son pendant l'absence (sans que la personne ait mis en pause), on le relance.
+  useEffect(() => {
+    const resume = () => {
+      const audio = audioRef.current;
+      if (document.visibilityState === 'hidden' || !audio || !intentRef.current) return;
+      if (audio.paused && !audio.ended && audio.getAttribute('src')) audio.play().catch(() => {});
+    };
+    document.addEventListener('visibilitychange', resume);
+    window.addEventListener('pageshow', resume);
+    window.addEventListener('focus', resume);
+    return () => { document.removeEventListener('visibilitychange', resume); window.removeEventListener('pageshow', resume); window.removeEventListener('focus', resume); };
+  }, []);
 
   const controlsRef = useRef({});
   controlsRef.current = { next, prev, seek };
@@ -262,7 +279,7 @@ export const PlayerProvider = ({ children }) => {
     const audio = audioRef.current;
     const set = (name, fn) => { try { ms.setActionHandler(name, fn); } catch { /* action non prise en charge */ } };
     set('play', () => audio?.play().catch(() => {}));
-    set('pause', () => audio?.pause());
+    set('pause', () => { intentRef.current = false; audio?.pause(); });
     set('previoustrack', () => controlsRef.current.prev());
     set('nexttrack', () => controlsRef.current.next());
     set('seekbackward', (d) => controlsRef.current.seek(Math.max(0, (audio?.currentTime || 0) - (d?.seekOffset || 10))));
