@@ -4,6 +4,7 @@ import ShareLink from '../../components/ShareLink';
 import { Link, useParams } from 'react-router-dom';
 import { Building2, MapPin } from 'lucide-react';
 import api from '../../lib/api';
+import { isOfficialAccount } from '../../lib/official';
 import Avatar from '../../components/Avatar';
 import { SectionTitle, SongCard } from '../../components/SongItems';
 import { useAuth } from '../../context/AuthContext';
@@ -35,7 +36,7 @@ const LabelPage = () => {
         <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:text-left">
           <Avatar src={label.profilePic} name={label.name} size={112} className="ring-4 ring-white/10" />
           <div className="min-w-0">
-            <p className="flex items-center justify-center gap-1 text-xs font-bold uppercase tracking-widest text-sky-400 sm:justify-start"><Building2 className="h-3.5 w-3.5" /> Label</p>
+            <p className="flex items-center justify-center gap-1 text-xs font-bold uppercase tracking-widest text-sky-400 sm:justify-start"><Building2 className="h-3.5 w-3.5" /> {isOfficialAccount({ role: 'LABEL', handle: label.handle }) ? 'Compte officiel' : 'Label'}</p>
             <h1 className="mt-1 flex items-center justify-center gap-2 break-words text-3xl font-black text-white sm:justify-start sm:text-5xl">
               {label.name}{label.certified && <CertifiedInfo name={label.name} teamVerified={label.teamVerified} className="h-7 w-7" />}
             </h1>
