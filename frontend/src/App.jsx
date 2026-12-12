@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import ErrorBoundary from './components/ErrorBoundary';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { isOfficialAccount } from './lib/official';
 import { NotificationProvider } from './context/NotificationContext';
 import Layout from './components/Layout';
 import AdminLayout from './components/admin/AdminLayout';
@@ -113,6 +114,12 @@ const RoleRoute = ({ roles, children }) => {
   return children;
 };
 
+// Le compte officiel n'a pas accès à la publication, aux ventes, à la certification, au parrainage ni aux achats.
+const NoOfficial = ({ children }) => {
+  const { user } = useAuth();
+  return isOfficialAccount(user) ? <Navigate to="/label-dashboard" replace /> : children;
+};
+
 const AdminRoute = ({ children }) => {
   const { isAuthenticated, loading, user } = useAuth();
   
@@ -196,16 +203,16 @@ function App() {
             <Route path="/label-dashboard" element={<RoleRoute roles={['LABEL']}><Layout><LabelDashboard /></Layout></RoleRoute>} />
             
             <Route path="/dashboard" element={<RoleRoute roles={['LISTENER']}><Layout><Dashboard /></Layout></RoleRoute>} />
-            <Route path="/parrainage" element={<PrivateRoute><Layout><Referral /></Layout></PrivateRoute>} />
-            <Route path="/certification" element={<PrivateRoute><Layout><Certification /></Layout></PrivateRoute>} />
+            <Route path="/parrainage" element={<PrivateRoute><NoOfficial><Layout><Referral /></Layout></NoOfficial></PrivateRoute>} />
+            <Route path="/certification" element={<PrivateRoute><NoOfficial><Layout><Certification /></Layout></NoOfficial></PrivateRoute>} />
             <Route path="/paiement/:ref" element={<PrivateRoute><Layout><Checkout /></Layout></PrivateRoute>} />
             <Route path="/messages" element={<PrivateRoute><Layout><Messages /></Layout></PrivateRoute>} />
             <Route path="/messages/:id" element={<PrivateRoute><Layout><Messages /></Layout></PrivateRoute>} />
-            <Route path="/achats" element={<PrivateRoute><Layout><Purchases /></Layout></PrivateRoute>} />
-            <Route path="/revenus" element={<RoleRoute roles={['ARTIST', 'LABEL', 'BEATMAKER']}><Layout><Earnings /></Layout></RoleRoute>} />
+            <Route path="/achats" element={<PrivateRoute><NoOfficial><Layout><Purchases /></Layout></NoOfficial></PrivateRoute>} />
+            <Route path="/revenus" element={<RoleRoute roles={['ARTIST', 'LABEL', 'BEATMAKER']}><NoOfficial><Layout><Earnings /></Layout></NoOfficial></RoleRoute>} />
             <Route path="/settings" element={<PrivateRoute><Layout><Settings /></Layout></PrivateRoute>} />
             <Route path="/edit-profile" element={<Navigate to="/settings" replace />} />
-            <Route path="/studio/publish" element={<RoleRoute roles={['ARTIST', 'LABEL']}><Layout><Publish /></Layout></RoleRoute>} />
+            <Route path="/studio/publish" element={<RoleRoute roles={['ARTIST', 'LABEL']}><NoOfficial><Layout><Publish /></Layout></NoOfficial></RoleRoute>} />
             <Route path="/add-song" element={<Navigate to="/studio/publish" replace />} />
             <Route path="/my-songs" element={<RoleRoute roles={['ARTIST', 'LABEL']}><Layout><MySongs /></Layout></RoleRoute>} />
             <Route path="/favorites" element={<PrivateRoute><Layout><LikedSongs /></Layout></PrivateRoute>} />

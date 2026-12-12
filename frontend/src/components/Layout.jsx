@@ -5,6 +5,7 @@ import {
   LayoutDashboard, Shield, LogOut, LogIn, UserPlus, Menu, X, Headset, User, Building2, CreditCard, Settings, Sparkles, Album, TrendingUp, MessageCircle, Music, BadgeCheck, Share2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { isOfficialAccount } from '../lib/official';
 import PlayerBar from './PlayerBar';
 import AssistantWidget from './assistant/AssistantWidget';
 import Footer from './Footer';
@@ -71,6 +72,7 @@ const SiteLayout = ({ children }) => {
   }, [chatMode]);
 
   const role = user?.role;
+  const official = isOfficialAccount(user);
   const main = [
     { to: '/', icon: Home, label: 'Accueil' },
     { to: '/feed', icon: Rss, label: "Fil d'actualités" },
@@ -127,7 +129,22 @@ const SiteLayout = ({ children }) => {
     { to: '/soutenir', icon: Sparkles, label: 'Soutenir SONIMUSIC' },
   ];
 
-  const navSections = (onNavigate) => (
+  // Compte officiel : seulement ce qui lui sert (pas de boutique, d'achats, de publication ni de ventes).
+  const officialMain = main.filter((i) => !['Albums & projets', 'Boutique', 'Beats'].includes(i.label));
+  const officialLibrary = library.filter((i) => i.label === 'Messages');
+  const officialMenu = [
+    { to: '/label-dashboard', icon: Building2, label: 'Espace officiel' },
+    { to: '/settings', icon: Settings, label: 'Profil et paramètres' },
+  ];
+
+  const navSections = (onNavigate) => official ? (
+    <>
+      <Section items={officialMain} onNavigate={onNavigate} />
+      <Section title="Ma musique" items={officialLibrary} onNavigate={onNavigate} />
+      <Section title="Compte officiel" items={officialMenu} onNavigate={onNavigate} />
+      <Section title="Aide" items={help.filter((i) => i.label === 'Service client')} onNavigate={onNavigate} />
+    </>
+  ) : (
     <>
       <Section items={main} onNavigate={onNavigate} />
       {isAuthenticated && <Section title="Ma musique" items={library} onNavigate={onNavigate} />}
