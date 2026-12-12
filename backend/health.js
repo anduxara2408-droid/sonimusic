@@ -91,7 +91,7 @@ export async function computeHealth(pool) {
   return { ok: !alerts.some((a) => a.level === 'red'), dbPing, meters, alerts, errors: { today: c.err1, week: c.err7 }, fakePlays24: fake, backup, uptimeH: Math.round(process.uptime() / 3600) };
 }
 
-const TOOL_EVENTS = ['tools_page', 'embed_copy', 'cal_google', 'cal_ics'];
+const TOOL_EVENTS = ['tools_page', 'wa_channel', 'cal_google', 'cal_ics'];
 
 export function registerHealthRoutes(app, { pool, authenticateToken, requireAdmin, disableJobs, rateLimit }) {
   // Mesure d'usage des outils (sans donnée personnelle) : combien de personnes les utilisent vraiment.

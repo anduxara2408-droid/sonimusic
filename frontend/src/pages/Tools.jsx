@@ -3,73 +3,65 @@ import { Link } from 'react-router-dom';
 import { Wrench } from 'lucide-react';
 import useSeo from '../lib/useSeo';
 import { trackTool } from '../lib/api';
+import { WHATSAPP_CHANNEL } from '../lib/brand';
 
-const SITE = 'https://sonimusic.online';
-const STATUS = { ok: ['Disponible', 'bg-emerald-500/15 text-emerald-300'], soon: ['Bientôt', 'bg-amber-500/15 text-amber-300'], no: ['Non prévu', 'bg-white/10 text-gray-400'], beta: ['En test', 'bg-sky-500/15 text-sky-300'] };
+// Classés par ordre d'importance. Seulement ce qui marche aujourd'hui, ou ce qui est vraiment prévu.
+const AVAILABLE = [
+  { t: 'Paiements mobiles', d: 'Bankily, Masrvi et Wave pour les achats, précommandes et pourboires. Les artistes demandent leurs versements dès 500 MRU.' },
+  { t: 'Chaîne WhatsApp SONIMUSIC', d: 'Reçois les nouveautés directement sur WhatsApp.', action: { label: 'Rejoindre', href: WHATSAPP_CHANNEL, track: 'wa_channel' } },
+  { t: 'Partage en un clic', d: 'Chaque titre, sortie et profil a un bouton de partage (WhatsApp, Facebook, X) avec un joli aperçu.' },
+  { t: 'Paroles qui défilent', d: 'Les artistes ajoutent leurs paroles et les synchronisent avec la voix. Elles s’affichent dans le lecteur plein écran.' },
+  { t: 'Écouter ailleurs', d: 'Les artistes et labels ajoutent leurs liens Spotify, Deezer, Audiomack et Boomplay sur leur profil.', action: { label: 'Mon profil', to: '/settings' } },
+  { t: 'Écouter sans connexion', d: 'Garde un titre gratuit sur ton téléphone pour l’écouter sans réseau.' },
+  { t: 'Newsletter du vendredi', d: 'Un e-mail chaque vendredi avec les nouveautés. Elle se désactive dans les paramètres.' },
+  { t: 'Rappel de sortie', d: 'Sur une précommande, ajoute la date de sortie à Google Calendar ou à ton calendrier.' },
+];
 
-const Card = ({ title, status, children }) => (
-  <section className="rounded-2xl border border-white/10 bg-white/[0.04] p-5">
-    <div className="flex items-start justify-between gap-3">
-      <h2 className="text-lg font-bold text-white">{title}</h2>
-      <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS[status][1]}`}>{STATUS[status][0]}</span>
-    </div>
-    <div className="mt-2 text-sm leading-relaxed text-gray-300">{children}</div>
-  </section>
-);
+const COMING = [
+  { t: 'Application Android', d: 'SONIMUSIC dans le Play Store, comme une vraie application.' },
+  { t: 'Lives et réunions avec les fans', d: 'Gratuit, avec Jitsi Meet : pas de compte ni de frais.' },
+  { t: 'Lien unique de sortie', d: 'Une seule page à partager qui regroupe SONIMUSIC, Spotify, Deezer et WhatsApp pour une sortie.' },
+  { t: 'Code QR du profil et des titres', d: 'Pour les affiches, les concerts et les cartes de visite.' },
+  { t: 'Billetterie de concerts', d: 'Vendre des billets, payés avec Bankily, Masrvi ou Wave.' },
+];
 
-// Lecteur à intégrer : l'artiste colle le lien d'un titre, copie le code.
-const EmbedBuilder = () => {
-  const [link, setLink] = useState('');
-  const [copied, setCopied] = useState(false);
-  const id = (/\/song\/(\d+)/.exec(link) || /^(\d+)$/.exec(link.trim()) || [])[1];
-  const src = id ? `${SITE}/embed/song/${id}` : '';
-  const code = src ? `<iframe src="${src}" width="100%" height="152" style="border:0;border-radius:16px;max-width:560px" allow="autoplay" loading="lazy" title="SONIMUSIC"></iframe>` : '';
-  const copy = async () => { trackTool('embed_copy'); try { await navigator.clipboard.writeText(code); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* ignoré */ } };
+const Row = ({ n, item, soon }) => {
+  const a = item.action;
+  const btn = 'flex-shrink-0 rounded-full bg-amber-500 px-3.5 py-1.5 text-xs font-bold text-black hover:bg-amber-400';
   return (
-    <div className="mt-3">
-      <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="Colle le lien du titre (ex. https://sonimusic.online/song/12)" autoCapitalize="none" autoCorrect="off"
-        className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:border-amber-500 focus:outline-none" />
-      {link && !id && <p className="mt-2 text-xs text-amber-300">Lien non reconnu. Ouvre le titre sur SONIMUSIC puis copie l’adresse de la page.</p>}
-      {id && (
-        <>
-          <a href={`/embed/song/${id}`} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-sm font-semibold text-amber-400 hover:underline">Voir l’aperçu du lecteur →</a>
-          <textarea readOnly value={code} rows={3} onFocus={(e) => e.target.select()} className="mt-3 w-full rounded-xl border border-white/10 bg-black/40 p-3 font-mono text-xs text-gray-200" />
-          <button type="button" onClick={copy} className="mt-2 rounded-full bg-amber-500 px-5 py-2 text-sm font-bold text-black hover:bg-amber-400">{copied ? 'Copié !' : 'Copier le code'}</button>
-          <p className="mt-2 text-xs text-gray-500">Colle ce code dans ton site ou ton blog (bloc « HTML personnalisé »). Facebook et Instagram n’acceptent pas ce type de code : partage plutôt le lien du titre.</p>
-        </>
-      )}
-    </div>
+    <li className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-3">
+      <span className={`mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold ${soon ? 'bg-sky-500/20 text-sky-300' : 'bg-amber-500/20 text-amber-300'}`}>{n}</span>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-bold text-white">{item.t}</p>
+        <p className="mt-0.5 text-[13px] leading-snug text-gray-300">{item.d}</p>
+      </div>
+      {a?.href && <a href={a.href} target="_blank" rel="noopener noreferrer" onClick={() => a.track && trackTool(a.track)} className={btn}>{a.label}</a>}
+      {a?.to && <Link to={a.to} className={btn}>{a.label}</Link>}
+    </li>
   );
 };
 
 const Tools = () => {
+  const [tab, setTab] = useState('now');
   useEffect(() => { trackTool('tools_page'); }, []);
-  useSeo('Outils et intégrations', 'Les outils SONIMUSIC pour les artistes : lecteur à intégrer, rappel de sortie, partage, paiements mobiles.');
+  useSeo('Outils et intégrations', 'Les outils SONIMUSIC : paiements mobiles, chaîne WhatsApp, partage, paroles, écoute hors connexion.');
+  const list = tab === 'now' ? AVAILABLE : COMING;
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
-      <h1 className="flex items-center gap-2 text-3xl font-black text-white"><Wrench className="h-7 w-7 text-amber-400" /> Outils et intégrations</h1>
-      <p className="mt-2 text-sm text-gray-400">Ce qui marche vraiment aujourd’hui, et ce qui arrive. Rien d’autre : pas de fausses intégrations.</p>
+    <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6">
+      <h1 className="flex items-center gap-2 text-2xl font-black text-white"><Wrench className="h-6 w-6 text-amber-400" /> Outils et intégrations</h1>
+      <p className="mt-1 text-sm text-gray-400">Du plus important au moins important.</p>
 
-      <div className="mt-6 space-y-4">
-        <Card title="Lecteur à intégrer" status="beta">
-          Mets un mini-lecteur SONIMUSIC sur ton site ou ton blog. Les écoutes comptent comme sur SONIMUSIC et le lecteur renvoie vers ton titre. Fonction en test : certains sites peuvent encore l’afficher mal.
-          <EmbedBuilder />
-        </Card>
-        <Card title="Rappel de sortie dans ton calendrier" status="ok">
-          Sur la page d’une précommande, le bouton <b>Google Calendar</b> ou <b>Apple / autre</b> ajoute la date de sortie à ton calendrier. Tu peux le partager à tes fans.
-        </Card>
-        <Card title="Partage (WhatsApp, Facebook, X…)" status="ok">
-          Chaque titre, sortie et profil a un bouton de partage avec un joli aperçu. Un clic suffit pour l’envoyer sur WhatsApp ou Facebook.
-        </Card>
-        <Card title="Paiements mobiles : Bankily, Masrvi, Wave" status="ok">
-          Achats, précommandes et pourboires se paient avec ces moyens. Les artistes demandent ensuite leurs versements (minimum 500 MRU).
-        </Card>
-        <Card title="Chaîne WhatsApp SONIMUSIC" status="soon">Un lien pour suivre les nouveautés directement sur WhatsApp.</Card>
-        <Card title="Liens YouTube, Audiomack, Boomplay" status="soon">Pour dire aux fans où te retrouver ailleurs. Les logos X, Facebook, Instagram, TikTok et YouTube existent déjà sur les profils.</Card>
-        <Card title="Lives (Zoom, Meet)" status="no">Pas utile pour l’instant. Les artistes peuvent déjà échanger avec leurs fans par message.</Card>
-        <Card title="Outils d’e-mailing externes (Mailchimp, Brevo…)" status="no">SONIMUSIC a sa propre newsletter du vendredi. Il n’y a rien à connecter.</Card>
+      <div className="mt-4 grid grid-cols-2 rounded-full bg-white/10 p-1 text-sm font-semibold" role="tablist">
+        {[['now', `Disponibles (${AVAILABLE.length})`], ['soon', `À venir (${COMING.length})`]].map(([k, l]) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+            className={`rounded-full px-3 py-2 transition ${tab === k ? 'bg-white text-black' : 'text-gray-200'}`}>{l}</button>
+        ))}
       </div>
-      <p className="mt-6 text-sm text-gray-400">Une idée d’outil ? Écris-nous depuis <Link to="/contact" className="text-amber-400 hover:underline">la page contact</Link>.</p>
+
+      <ol className="mt-4 space-y-2">
+        {list.map((it, i) => <Row key={it.t} n={i + 1} item={it} soon={tab === 'soon'} />)}
+      </ol>
+      <p className="mt-6 text-center text-sm text-gray-400">Une idée d’outil ? Écris-nous depuis <Link to="/contact" className="text-amber-400 hover:underline">la page contact</Link>.</p>
     </div>
   );
 };

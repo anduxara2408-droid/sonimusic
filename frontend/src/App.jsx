@@ -34,7 +34,6 @@ const Discover = lazy(() => import('./pages/Discover'));
 const ArtistProfile = lazy(() => import('./pages/ArtistProfile'));
 const About = lazy(() => import('./pages/About'));
 const Tools = lazy(() => import('./pages/Tools'));
-const EmbedSong = lazy(() => import('./pages/EmbedSong'));
 const Albums = lazy(() => import('./pages/Albums'));
 const SongPage = lazy(() => import('./pages/SongPage'));
 const Feed = lazy(() => import('./pages/Feed'));
@@ -160,7 +159,6 @@ function App() {
             <Route path="/confirm-email-change" element={<Layout><ConfirmEmailChange /></Layout>} />
             <Route path="/rejoindre" element={<Layout><Join /></Layout>} />
             <Route path="/outils" element={<Layout><Tools /></Layout>} />
-            <Route path="/embed/song/:id" element={<EmbedSong />} />
             <Route path="/about" element={<Layout><About /></Layout>} />
             <Route path="/actualites" element={<Layout><News /></Layout>} />
             <Route path="/albums" element={<Layout><Albums /></Layout>} />

@@ -65,7 +65,7 @@ function About() {
           <div className="space-y-3 text-gray-300">
             <p>Email : <a href="mailto:contact@sonimusic.online" className="text-[#c9a25c] hover:underline">contact@sonimusic.online</a></p>
             <p>WhatsApp : <a href="#" className="text-[#c9a25c] hover:underline">+222 44 01 39 65</a></p>
-            <p>Adresse : Nouakchott, Mauritanie</p>
+            <p>Adresse : Basra, BP 5118, Nouakchott, Mauritanie</p>
           </div>
           <div className="mt-6 flex gap-4">
             <a href="#" className="text-gray-400 hover:text-[#c9a25c] transition-colors text-2xl"></a>
