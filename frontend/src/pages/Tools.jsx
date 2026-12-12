@@ -10,21 +10,15 @@ const CREATORS = ['ARTIST', 'LABEL', 'BEATMAKER'];
 
 // Chaque outil : prêt à l'emploi (onglet « Disponibles ») ou prévu (onglet « À venir »).
 const READY = [
-  { t: 'Rédacteur pour artistes (IA)', d: 'Écris ta biographie et tes textes de promotion, trouve des idées de titres et de hashtags.', to: '/outils/redacteur', label: 'Ouvrir', creators: true },
+  { t: 'Rédacteur pour artistes (IA)', d: 'Discute pour écrire ta biographie, tes textes de promotion, et trouver des idées de titres.', to: '/outils/redacteur', label: 'Ouvrir', creators: true },
   { t: 'Créateur d’affiches', d: 'Compose l’affiche de ta sortie avec ta pochette, puis partage-la sur WhatsApp, Facebook ou TikTok.', to: '/outils/affiche', label: 'Ouvrir', creators: true },
   { t: 'Assistant SONIMUSIC (IA)', d: 'Pose tes questions sur la publication, les paiements ou le fonctionnement du site.', ask: true, label: 'Poser une question' },
   { t: 'Chaîne WhatsApp SONIMUSIC', d: 'Reçois les nouveautés et les annonces directement sur WhatsApp.', href: WHATSAPP_CHANNEL, label: 'S’abonner', track: 'wa_channel' },
-  { t: 'Paiements mobiles', d: 'Bankily, Masrvi et Wave pour les achats, les précommandes et les pourboires.' },
-  { t: 'Google Agenda et Apple Calendrier', d: 'Ajoute la date de sortie d’une précommande à ton agenda, en un clic.' },
 ];
 
 const SOON = [
-  { t: 'Images générées par IA', d: 'Décris ton idée et obtiens une pochette ou une affiche originale.' },
-  { t: 'Lien unique de sortie', d: 'Une seule page à partager, avec tous les endroits où écouter ton titre.' },
-  { t: 'Code QR du profil et des titres', d: 'Pour les affiches, les concerts et les cartes de visite.' },
-  { t: 'Lives et réunions gratuits', d: 'Des rencontres en direct avec tes fans, avec Jitsi Meet.' },
   { t: 'Billetterie de concerts', d: 'Vendre des billets payables avec Bankily, Masrvi ou Wave.' },
-  { t: 'Application Android', d: 'SONIMUSIC sur le Play Store.' },
+  { t: 'Application Android et iOS', d: 'SONIMUSIC sur le Play Store et l’App Store.' },
 ];
 
 const Row = ({ n, item, soon, role }) => {
@@ -51,7 +45,7 @@ const Tools = () => {
   const { user } = useAuth();
   const [tab, setTab] = useState('now');
   useEffect(() => { trackTool('tools_page'); }, []);
-  useSeo('Outils et intégrations', 'Outils gratuits pour les artistes : rédacteur IA, créateur d’affiches, chaîne WhatsApp, paiements mobiles.');
+  useSeo('Outils et intégrations', 'Outils gratuits pour les artistes : rédacteur IA, créateur d’affiches, assistant et chaîne WhatsApp.');
   const list = tab === 'now' ? READY : SOON;
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6">

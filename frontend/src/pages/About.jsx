@@ -1,4 +1,5 @@
 import React from 'react';
+import { PHONES, telHref } from '../lib/brand';
 import { Link } from 'react-router-dom';
 import logo from '/images/logo-sonimusic.jpg';
 
@@ -64,7 +65,9 @@ function About() {
           <h2 className="text-2xl font-bold text-[#c9a25c] mb-4">Contact</h2>
           <div className="space-y-3 text-gray-300">
             <p>Email : <a href="mailto:contact@sonimusic.online" className="text-[#c9a25c] hover:underline">contact@sonimusic.online</a></p>
-            <p>WhatsApp : <a href="#" className="text-[#c9a25c] hover:underline">+222 44 01 39 65</a></p>
+            {PHONES.map((g) => (
+              <p key={g.country}>{g.country} : {g.numbers.map((n, i) => (<React.Fragment key={n}>{i > 0 && ' · '}<a href={telHref(n)} className="text-[#c9a25c] hover:underline">{n}</a></React.Fragment>))}</p>
+            ))}
             <p>Adresse : Basra, BP 5118, Nouakchott, Mauritanie</p>
           </div>
           <div className="mt-6 flex gap-4">

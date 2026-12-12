@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { PHONES } from '../lib/brand';
 
 function Mentions() {
   return (
@@ -10,10 +10,11 @@ function Mentions() {
           <h2 className="text-xl font-semibold text-white">Éditeur</h2>
           <p className="text-gray-400">SONIMUSIC est une plateforme dédiée à la musique Soninké.</p>
           <p className="text-gray-400">Adresse : Basra, BP 5118, Nouakchott, Mauritanie</p>
-          <h2 className="text-xl font-semibold text-white mt-4">Hébergement</h2>
-          <p className="text-gray-400">Site et serveur : Render Services, Inc. · Base de données : Neon, Inc.</p>
           <h2 className="text-xl font-semibold text-white mt-4">Contact</h2>
           <p className="text-gray-400">Email : contact@sonimusic.online</p>
+          {PHONES.map((g) => (
+            <p key={g.country} className="text-gray-400">{g.country} : {g.numbers.join(' · ')}</p>
+          ))}
         </div>
       </div>
     </div>

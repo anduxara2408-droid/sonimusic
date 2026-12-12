@@ -364,57 +364,27 @@ export function registerAssistantRoutes(app, { pool, authenticateToken, rateLimi
     res.end();
   }));
 
-  // ---- Rédacteur pour artistes : bio, texte de promotion, idées, aide à l'écriture. Même quota que l'assistant. ----
-  const field = (v, max = 200) => sanitize(v).replace(/\s+/g, ' ').slice(0, max);
-  const WRITER = {
-    bio: {
-      label: 'biographie',
-      build: (f) => `Écris une biographie d'artiste de 90 à 130 mots, à la troisième personne, claire et vivante.
-Nom : ${field(f.name, 80)}
-Style / genre : ${field(f.genre)}
-Ville / pays : ${field(f.city)}
-Parcours et inspirations : ${field(f.story, 500)}
-Fais 2 versions : « Version courte » (40 mots) puis « Version complète ».`,
-    },
-    post: {
-      label: 'texte de promotion',
-      build: (f) => `Écris 2 textes de promotion pour annoncer une sortie musicale sur ${field(f.network, 30) || 'les réseaux sociaux'}.
-Artiste : ${field(f.name, 80)}
-Titre : ${field(f.title, 100)}
-Date ou moment : ${field(f.date, 60) || 'maintenant'}
-Ambiance du titre : ${field(f.mood, 200)}
-Lien à mettre : ${field(f.link, 120) || 'sonimusic.online'}
-Chaque texte fait 3 à 6 lignes, donne envie d'écouter, se termine par le lien, avec quelques hashtags adaptés (3 à 6). Numérote « Texte 1 » et « Texte 2 ».`,
-    },
-    ideas: {
-      label: 'idées',
-      build: (f) => `Propose des idées pour un artiste.
-Style : ${field(f.genre)}
-Thème ou message : ${field(f.theme, 300)}
-Donne : 8 idées de titres de chansons, 5 idées d'accroches pour une pochette et 10 hashtags. Une liste courte pour chaque partie.`,
-    },
-    writing: {
-      label: 'aide à l\'écriture',
-      build: (f) => `Aide un auteur à écrire un texte ORIGINAL (jamais de paroles existantes).
-Langue : ${field(f.language, 40) || 'français'}
-Thème : ${field(f.theme, 300)}
-Ambiance : ${field(f.mood, 120)}
-Demande précise : ${field(f.ask, 300) || 'des idées de rimes et de punchlines'}
-Propose des pistes (rimes, images, accroches), pas un texte fini.`,
-    },
-  };
-  const WRITER_SYSTEM = `Tu es le rédacteur de SONIMUSIC, plateforme de musique de Mauritanie et d'Afrique de l'Ouest. Tu aides les artistes à communiquer.
-Règles : écris dans un français soigné et naturel, correct (orthographe, accords, ponctuation). Ton chaleureux, direct, fier, jamais vulgaire. N'invente AUCUN fait, chiffre, récompense ou collaboration : utilise seulement ce que la personne donne. Ne copie jamais de paroles existantes. Pas de contenu haineux ni de désinformation. Réponds uniquement avec le texte demandé, prêt à copier, sans introduction ni conclusion, sans Markdown lourd (pas de titres #, pas de gras).`;
+  // ---- Rédacteur pour artistes : conversation (bio, texte de promotion, idées, aide à l'écriture). Même quota que l'assistant. ----
+  const WRITER_SYSTEM = `Tu es le rédacteur de SONIMUSIC, plateforme de musique de Mauritanie et d'Afrique de l'Ouest. Tu aides les artistes à communiquer, en conversation.
+Tu sais faire quatre choses : écrire une biographie, écrire des textes de promotion pour une sortie (WhatsApp, Facebook, Instagram, TikTok), proposer des idées (titres, accroches de pochette, hashtags), et aider à écrire un texte original (pistes de rimes et d'images, jamais un texte fini).
+Règles :
+- Écris dans un français soigné et naturel, correct (orthographe, accords, ponctuation). Ton chaleureux, direct, fier, jamais vulgaire. Réponses courtes.
+- Si une information essentielle manque (nom d'artiste, titre, style, date...), pose UNE seule question courte à la fois, puis écris dès que tu as assez d'éléments. Ne pose jamais plus de trois questions au total pour une même demande.
+- N'invente AUCUN fait, chiffre, récompense ou collaboration : utilise seulement ce que la personne te donne.
+- Ne copie jamais de paroles existantes. Pas de contenu haineux ni de désinformation.
+- Pas de Markdown lourd (pas de titres #, pas de gras). Quand tu proposes un texte prêt à publier, écris-le seul, sans phrase d'introduction.
+- Si on te demande autre chose que la communication musicale, explique poliment que tu es le rédacteur des artistes et propose ton aide.`;
 
   app.post('/api/assistant/write', authenticateToken, limiter, wrap(async (req, res) => {
-    const kind = String(req.body?.kind || '');
-    const spec = WRITER[kind];
-    if (!spec) return res.status(400).json({ error: 'Choisis un outil.' });
-    const me = (await pool.query('SELECT role, COALESCE("artistName", name) AS who FROM "User" WHERE id = $1', [req.user.id])).rows[0];
+    const me = (await pool.query('SELECT role FROM "User" WHERE id = $1', [req.user.id])).rows[0];
     if (!me || !['ARTIST', 'LABEL', 'BEATMAKER', 'ADMIN'].includes(me.role)) return res.status(403).json({ error: 'Ce rédacteur est réservé aux artistes, beatmakers et labels.' });
     if (!engines().length) return res.status(503).json({ error: 'Le rédacteur arrive bientôt. Reviens vite !' });
-    const f = req.body?.fields && typeof req.body.fields === 'object' ? req.body.fields : {};
-    const prompt = spec.build(f);
+    const raw = Array.isArray(req.body?.messages) ? req.body.messages.slice(-10) : [];
+    const msgs = raw
+      .map((m) => ({ role: m?.role === 'assistant' ? 'assistant' : 'user', content: sanitize(m?.content).slice(0, 1500) }))
+      .filter((m) => m.content);
+    while (msgs.length && msgs[0].role !== 'user') msgs.shift();
+    if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return res.status(400).json({ error: 'Écris ton message.' });
     const q = await quota(req.user.id);
     const got = await pool.query(
       `INSERT INTO "AssistantUsage" ("userId", day, count) VALUES ($1, (NOW() AT TIME ZONE 'UTC')::date, 1)
@@ -424,7 +394,7 @@ Règles : écris dans un français soigné et naturel, correct (orthographe, acc
     if (!got.rows[0]) return res.status(429).json({ error: `Tu as utilisé tes ${q.limit} demandes du jour. Reviens demain${q.certified ? '' : ' ou active la certification pour en avoir plus'}.`, limit: q.limit, left: 0 });
     let text = '';
     for (const eng of engines()) {
-      try { text = await eng(WRITER_SYSTEM, [{ role: 'user', content: prompt }]); if (text) break; } catch (e) { console.error('Rédacteur:', e.message); }
+      try { text = await eng(WRITER_SYSTEM, msgs); if (text) break; } catch (e) { console.error('Rédacteur:', e.message); }
     }
     if (!text) { await refund(req.user.id); return res.status(502).json({ error: 'Le rédacteur est occupé. Réessaie dans un instant (ta demande n’est pas décomptée).' }); }
     res.json({ text, limit: q.limit, left: Math.max(0, q.limit - got.rows[0].count) });

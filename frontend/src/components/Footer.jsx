@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import InstallApp from './InstallApp';
 import { Link } from 'react-router-dom';
 import { MapPin, Mail, Monitor, Smartphone } from 'lucide-react';
-import { ADDRESS, CONTACT_EMAIL, WHATSAPP_CHANNEL } from '../lib/brand';
+import { ADDRESS, CONTACT_EMAIL, PHONES, telHref, WHATSAPP_CHANNEL } from '../lib/brand';
 import SocialIcon from './social/SocialIcon';
 import { openCookieSettings } from './CookieConsent';
 import { isDesktopMode, setDesktopMode } from '../lib/desktopMode';
@@ -59,6 +59,9 @@ const Footer = () => {
           <address className="mt-4 space-y-1.5 text-sm not-italic text-gray-400">
             <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-400" /><span>{ADDRESS.line1}<br />{ADDRESS.line2}</span></p>
             <a href={`mailto:${CONTACT_EMAIL}`} className="flex items-center gap-2 hover:text-white"><Mail className="h-4 w-4 flex-shrink-0 text-amber-400" /> {CONTACT_EMAIL}</a>
+            {PHONES.map((g) => (
+              <p key={g.country} className="pl-6 text-[13px]"><span className="text-gray-500">{g.country} : </span>{g.numbers.map((n, i) => (<React.Fragment key={n}>{i > 0 && ' · '}<a href={telHref(n)} className="hover:text-white">{n}</a></React.Fragment>))}</p>
+            ))}
           </address>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <BrandSocials />
