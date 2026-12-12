@@ -1,3 +1,4 @@
+import AddToCalendar from '../../components/AddToCalendar';
 import React, { useEffect, useState } from 'react';
 import ShareLink from '../../components/ShareLink';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -82,6 +83,7 @@ const ReleasePage = () => {
           </p>
           <h1 className="mt-2 break-words text-3xl font-black text-white sm:text-5xl">{r.title}</h1>
           <div className="mt-3"><ShareLink kind="release" id={r.id} title={r.title} /></div>
+          {pre && r.releaseDate && <div className="mt-3"><AddToCalendar title={`Sortie : ${r.title} — ${r.primaryArtist || r.artistName}`} date={r.releaseDate} url={`https://sonimusic.online/release/${r.id}`} details="Sortie sur SONIMUSIC" /></div>}
           <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-gray-200">
             <Link to={`/artist/${r.artistId}`} className="inline-flex items-center gap-2 hover:text-white">
               <Avatar src={r.artistPic} name={r.artistName} size={28} />
