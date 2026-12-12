@@ -437,6 +437,8 @@ export function registerPaymentRoutes(app, deps) {
     } finally {
       client.release();
     }
+    // Date de sortie (précommandes) : utilisée dans les messages à l'acheteur et à l'artiste.
+    const when = o.releaseDate ? new Date(o.releaseDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
     const buyer = o.buyerId && (await getUser(o.buyerId));
     if (buyer && o.kind === 'BADGE') {
       const b = o.badge;
@@ -462,7 +464,6 @@ export function registerPaymentRoutes(app, deps) {
         cta: { label: 'Retourner sur SONIMUSIC', url: `${frontendUrl}${o.artistId ? `/artist/${o.artistId}` : ''}` },
       });
     } else if (buyer) {
-      const when = o.releaseDate ? new Date(o.releaseDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
       notify(buyer.id, o.preorder ? 'Précommande confirmée' : 'Achat confirmé', o.preorder ? `« ${o.title} » sera disponible le ${when} dans Mes achats.` : `« ${o.title} » est disponible dans Mes achats.`, '/achats');
       mail(buyer.email, `Reçu SONIMUSIC : ${o.title} (${o.ref})`, {
         badge: 'Reçu', title: 'Merci pour ton achat', accent: 'green',

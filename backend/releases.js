@@ -1001,7 +1001,6 @@ export function registerReleaseRoutes(app, deps) {
       const proofs = proofIds.length ? (await pool.query('SELECT id, bucket, key, "originalName", meta FROM "Upload" WHERE id = ANY($1::int[])', [proofIds])).rows
         .map((p) => ({ id: p.id, name: p.originalName, format: p.meta?.format, url: presign({ method: 'GET', bucket: p.bucket, key: p.key, expires: 3600 }) })) : [];
       const cover = r.coverUploadId ? (await pool.query('SELECT meta, checks FROM "Upload" WHERE id = $1', [r.coverUploadId])).rows[0] : null;
-      if (action === 'approve') await rewardReferrer(pool, r.artistId);
       const strikes = await activeStrikes(r.artistId);
       const history = (await pool.query(
         `SELECT status, COUNT(*)::int AS n FROM "Release" WHERE "artistId" = $1 GROUP BY status`, [r.artistId],
@@ -1038,6 +1037,7 @@ export function registerReleaseRoutes(app, deps) {
         `UPDATE "Song" SET status = $1, "isVerified" = $2, "rejectionReason" = $3, "updatedAt" = NOW() WHERE "releaseId" = $4`,
         [songStatus, action === 'approve' && !toPreorder, action === 'approve' ? null : reason, id],
       );
+      if (action === 'approve') await rewardReferrer(pool, r.artistId);
       if (action === 'reject') {
         // Fichiers d'une sortie refusée : conservés 14 jours (litige éventuel), puis supprimés.
         await pool.query(
