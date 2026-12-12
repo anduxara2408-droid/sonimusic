@@ -30,7 +30,7 @@ function VerifyEmail() {
       
       if (response.data.verified) {
         setStatus('success');
-        setMessage('Votre email a été vérifié avec succès !');
+        setMessage('Ton adresse e-mail a été vérifiée. Merci !');
         setTimeout(() => {
           navigate('/login');
         }, 3000);
@@ -52,7 +52,7 @@ function VerifyEmail() {
           <>
             <div className="w-16 h-16 border-4 border-[#d4af37] border-t-transparent rounded-full animate-spin mx-auto"></div>
             <h2 className="text-xl font-bold text-white mt-4">Vérification en cours...</h2>
-            <p className="text-gray-400 mt-2 text-sm">Nous vérifions votre email, veuillez patienter.</p>
+            <p className="text-gray-400 mt-2 text-sm">Nous vérifions ton adresse e-mail, patiente un instant.</p>
           </>
         )}
 
@@ -61,7 +61,7 @@ function VerifyEmail() {
             <div className="text-6xl mb-4"></div>
             <h2 className="text-2xl font-bold text-green-400">Email vérifié !</h2>
             <p className="text-gray-300 mt-2 text-sm">{message}</p>
-            <p className="text-gray-400 text-sm mt-4">Vous allez être redirigé vers la page de connexion...</p>
+            <p className="text-gray-400 text-sm mt-4">Tu vas être redirigé vers la page de connexion…</p>
             <Link to="/login" className="inline-block mt-6 text-[#d4af37] hover:underline">
               Se connecter maintenant
             </Link>

@@ -66,11 +66,11 @@ const CookieConsent = () => {
         <div className="flex items-start gap-3">
           <Cookie className="mt-0.5 h-6 w-6 flex-shrink-0 text-amber-400" />
           <div className="min-w-0">
-            <h2 className="text-base font-bold text-white">Nous prenons à cœur la protection de vos données</h2>
+            <h2 className="text-base font-bold text-white">Nous protégeons tes données</h2>
             <p className="mt-2 text-sm leading-relaxed text-gray-300">
-              SONIMUSIC utilise des cookies indispensables pour vous garder connecté, mémoriser vos réglages et sécuriser le site.
-              Avec votre accord, nous utilisons aussi des cookies de mesure d'audience, de personnalisation et de publicité (Google AdSense). Nous ne vendons pas vos données.
-              Vous pouvez changer d'avis à tout moment depuis « Gestionnaire de cookies » en bas du site.{' '}
+              SONIMUSIC utilise des cookies indispensables pour te garder connecté, mémoriser tes réglages et sécuriser le site.
+              Avec ton accord, nous utilisons aussi des cookies de mesure d'audience, de personnalisation et de publicité (Google AdSense). Nous ne vendons jamais tes données.
+              Tu peux changer d'avis à tout moment depuis « Gestionnaire de cookies » en bas du site.{' '}
               <Link to="/cookies" className="text-amber-400 underline" onClick={() => setOpen(false)}>Politique cookies</Link>
             </p>
           </div>
@@ -88,7 +88,7 @@ const CookieConsent = () => {
             </label>
             <label className="flex items-start gap-3 cursor-pointer">
               <input type="checkbox" checked={prefs.personalisation} onChange={(e) => setPrefs((p) => ({ ...p, personalisation: e.target.checked }))} className="mt-1 h-4 w-4 accent-amber-500" />
-              <span><strong className="text-white">Personnalisation</strong><br /><span className="text-gray-400">Recommandations de musique selon vos écoutes.</span></span>
+              <span><strong className="text-white">Personnalisation</strong><br /><span className="text-gray-400">Recommandations de musique selon tes écoutes.</span></span>
             </label>
             <label className="flex items-start gap-3 cursor-pointer">
               <input type="checkbox" checked={prefs.advertising} onChange={(e) => setPrefs((p) => ({ ...p, advertising: e.target.checked }))} className="mt-1 h-4 w-4 accent-amber-500" />

@@ -72,7 +72,7 @@ const Support = () => (
       <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
           [Disc3, 'Stockage et diffusion', 'Héberger des milliers de titres en haute qualité.'],
-          [Smartphone, 'Paiement mobile', 'Bankily, Masrvi, Sedad, Wave : acheter en un geste.'],
+          [Smartphone, 'Paiement mobile', 'Bankily, Masrvi, Wave : acheter en un geste.'],
           [Radio, 'Radio et événements', 'La radio 24 h/24, des concours et des concerts.'],
           [Trophy, 'Accompagnement', 'Aider les jeunes artistes à produire et à se faire connaître.'],
         ].map(([Icon, t, d]) => (

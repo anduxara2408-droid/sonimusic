@@ -170,7 +170,7 @@ export function registerBadgeRoutes(app, deps) {
     const sub = (await pool.query('SELECT "paidMonths" FROM "BadgeSub" WHERE "userId" = $1', [u.id])).rows[0];
     const price = nextPrice(sub?.paidMonths || 0);
     const setting = (await pool.query(`SELECT value FROM "Setting" WHERE key = 'paymentMethods'`)).rows[0]?.value || {};
-    if (!Object.values(setting).some((m) => m?.enabled && m?.number)) return res.status(503).json({ error: 'Le paiement n’est pas encore ouvert. Réessaie bientôt.' });
+    if (!Object.values(setting).some((m) => m?.enabled && m?.number)) return res.status(503).json({ error: 'Le paiement est momentanément indisponible. Réessaie dans un instant ou écris au service client.' });
     const ALPH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
     let o;
     for (let i = 0; i < 5 && !o; i += 1) {

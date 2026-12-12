@@ -80,7 +80,7 @@ export const QuickActions = ({ publicUrl }) => {
   );
 };
 
-// Ventes : le paiement en ligne arrive. On affiche honnêtement l'état actuel.
+// Ventes et revenus du créateur.
 export const RevenueCard = () => {
   const [d, setD] = useState(null);
   useEffect(() => { api.get('/api/studio/earnings').then(({ data }) => setD(data)).catch(() => setD(false)); }, []);

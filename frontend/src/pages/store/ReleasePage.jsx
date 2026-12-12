@@ -134,7 +134,7 @@ const ReleasePage = () => {
                 </button>
               )}
               {buyError && <p className="mt-2 text-xs text-red-300">{buyError}</p>}
-              <p className="mt-2 text-xs text-gray-400">Paiement par Bankily, Masrvi ou Wave. Sedad et Click bientôt.</p>
+              <p className="mt-2 text-xs text-gray-400">Paiement par Bankily, Masrvi ou Wave.</p>
             </div>
           </div>
           <ul className="mt-5 grid gap-2 text-xs text-gray-300 sm:grid-cols-3">

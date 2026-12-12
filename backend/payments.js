@@ -200,7 +200,7 @@ export function registerPaymentRoutes(app, deps) {
         const owned = await pool.query('SELECT 1 FROM "Entitlement" WHERE "userId" = $1 AND "releaseId" = $2', [buyer.id, rel.id]);
         if (owned.rows.length) return res.status(409).json({ error: 'Tu as déjà acheté ce projet. Retrouve-le dans « Mes achats ».', owned: true });
       }
-      if (!(await methods()).some((m) => m.enabled)) return res.status(503).json({ error: 'Le paiement n’est pas encore ouvert. Réessaie bientôt.' });
+      if (!(await methods()).some((m) => m.enabled)) return res.status(503).json({ error: 'Le paiement est momentanément indisponible. Réessaie dans un instant ou écris au service client.' });
       // Une commande en cours pour ce projet ? On la réutilise.
       const open = (await pool.query(
         `SELECT * FROM "Order" WHERE "buyerId" = $1 AND ${licenseId ? '"beatLicenseId" = $2' : '"releaseId" = $2'} AND (status = 'SUBMITTED' OR (status = 'PENDING' AND "expiresAt" > NOW())) ORDER BY id DESC LIMIT 1`,
@@ -237,7 +237,7 @@ export function registerPaymentRoutes(app, deps) {
       const artist = Number.isInteger(artistId) ? (await pool.query(`SELECT id, name, "artistName", role, "accountStatus" FROM "User" WHERE id = $1`, [artistId])).rows[0] : null;
       if (!artist || artist.role !== 'ARTIST' || artist.accountStatus !== 'ACTIVE') return res.status(404).json({ error: 'Artiste introuvable' });
       if (artist.id === buyer.id) return res.status(400).json({ error: 'Tu ne peux pas t’envoyer un pourboire.' });
-      if (!(await methods()).some((m) => m.enabled)) return res.status(503).json({ error: 'Le paiement n’est pas encore ouvert. Réessaie bientôt.' });
+      if (!(await methods()).some((m) => m.enabled)) return res.status(503).json({ error: 'Le paiement est momentanément indisponible. Réessaie dans un instant ou écris au service client.' });
       const open = (await pool.query(
         `SELECT ref FROM "Order" WHERE "buyerId" = $1 AND kind = 'TIP' AND "artistId" = $2 AND amount = $3 AND (status = 'SUBMITTED' OR (status = 'PENDING' AND "expiresAt" > NOW())) ORDER BY id DESC LIMIT 1`,
         [buyer.id, artist.id, amount],

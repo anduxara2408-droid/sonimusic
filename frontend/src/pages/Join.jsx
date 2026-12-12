@@ -30,7 +30,7 @@ const Join = () => {
             <Li>Un profil à ton nom, avec un lien à partager</Li>
             <Li>Publie tes morceaux et albums</Li>
             <Li>Reçois des abonnés et des messages</Li>
-            <Li>Vends ta musique par Bankily ou Masrvi</Li>
+            <Li>Vends ta musique par Bankily, Masrvi ou Wave</Li>
           </ul>
         </Card>
         <Card title="Pour les beatmakers et labels">

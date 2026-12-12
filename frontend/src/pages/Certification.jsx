@@ -99,7 +99,7 @@ const Certification = () => {
           <li>• Paiement par Bankily ou Masrvi. Pas de prélèvement automatique : tu renouvelles quand tu veux et on te prévient par e-mail avant la fin.</li>
           <li>• Si tu paies avant la fin, les jours restants ne sont pas perdus.</li>
         </ul>
-        <p className="mt-3 text-xs text-gray-500">Depuis l’étranger : le paiement par carte bancaire arrive bientôt. En attendant, écris-nous via le <Link to="/contact?type=paiement" className="text-amber-400">service client</Link>.</p>
+        <p className="mt-3 text-xs text-gray-500">Depuis l’étranger, le paiement par carte bancaire n’est pas disponible. Écris-nous via le <Link to="/contact?type=paiement" className="text-amber-400">service client</Link>.</p>
       </section>
 
       {error && <p className="mt-4 rounded-xl bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}
