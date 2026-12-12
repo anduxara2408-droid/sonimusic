@@ -1,4 +1,5 @@
 import React from 'react';
+import { trackTool } from '../lib/api';
 import { downloadIcs, googleCalendarUrl } from '../lib/calendar';
 
 const CalIcon = () => (
@@ -12,8 +13,8 @@ const AddToCalendar = ({ title, date, url, details }) => {
   const btn = 'inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3.5 py-1.5 text-sm font-semibold text-gray-200 hover:bg-white/10';
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <a href={googleCalendarUrl(ev)} target="_blank" rel="noopener noreferrer" className={btn}><CalIcon /> Google Calendar</a>
-      <button type="button" onClick={() => downloadIcs(ev)} className={btn}><CalIcon /> Apple / autre</button>
+      <a href={googleCalendarUrl(ev)} onClick={() => trackTool('cal_google')} target="_blank" rel="noopener noreferrer" className={btn}><CalIcon /> Google Calendar</a>
+      <button type="button" onClick={() => { trackTool('cal_ics'); downloadIcs(ev); }} className={btn}><CalIcon /> Apple / autre</button>
     </div>
   );
 };

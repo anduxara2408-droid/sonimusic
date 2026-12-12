@@ -91,7 +91,28 @@ export async function computeHealth(pool) {
   return { ok: !alerts.some((a) => a.level === 'red'), dbPing, meters, alerts, errors: { today: c.err1, week: c.err7 }, fakePlays24: fake, backup, uptimeH: Math.round(process.uptime() / 3600) };
 }
 
-export function registerHealthRoutes(app, { pool, authenticateToken, requireAdmin, disableJobs }) {
+const TOOL_EVENTS = ['tools_page', 'embed_copy', 'cal_google', 'cal_ics'];
+
+export function registerHealthRoutes(app, { pool, authenticateToken, requireAdmin, disableJobs, rateLimit }) {
+  // Mesure d'usage des outils (sans donnée personnelle) : combien de personnes les utilisent vraiment.
+  if (rateLimit) {
+    app.post('/api/track/tool', rateLimit({ name: 'track-tool', windowMs: 15 * 60 * 1000, max: 30 }), async (req, res) => {
+      const name = String(req.body?.name || '');
+      if (TOOL_EVENTS.includes(name)) await bump(pool, `tool:${name}`);
+      res.json({ ok: true });
+    });
+  }
+  app.get('/api/admin/tools-usage', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+      const { rows } = await pool.query(
+        `SELECT key, SUM(n)::int AS total, COALESCE(SUM(n) FILTER (WHERE day > (NOW() AT TIME ZONE 'UTC')::date - 7), 0)::int AS week
+           FROM "DailyCounter" WHERE key LIKE 'tool:%' AND day > (NOW() AT TIME ZONE 'UTC')::date - 30 GROUP BY key`,
+      );
+      const by = Object.fromEntries(rows.map((r) => [r.key.slice(5), r]));
+      res.json({ items: TOOL_EVENTS.map((k) => ({ key: k, total: by[k]?.total || 0, week: by[k]?.week || 0 })) });
+    } catch (e) { console.error('Usage outils:', e.message); res.status(500).json({ error: 'Erreur serveur' }); }
+  });
+
   app.get('/api/admin/health', authenticateToken, requireAdmin, async (req, res) => {
     try { res.json(await computeHealth(pool)); } catch (e) {
       console.error('Santé:', e.message);
