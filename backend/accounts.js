@@ -65,6 +65,7 @@ const SOCIALS = {
   snapchat: { hosts: ['snapchat.com'], base: 'https://snapchat.com/add/' },
   x: { hosts: ['x.com', 'twitter.com'], base: 'https://x.com/' },
   spotify: { hosts: ['open.spotify.com', 'spotify.com'], base: null },
+  deezer: { hosts: ['deezer.com', 'deezer.page.link', 'link.deezer.com'], base: null },
   audiomack: { hosts: ['audiomack.com'], base: 'https://audiomack.com/' },
   boomplay: { hosts: ['boomplay.com', 'boomplaymusic.com'], base: null },
   soundcloud: { hosts: ['soundcloud.com'], base: 'https://soundcloud.com/' },
@@ -163,15 +164,17 @@ export function registerAccountRoutes(app, deps) {
       const country = text(b.country, 100, 'Pays');
       const city = text(b.city, 100, 'Ville');
       const whatsapp = b.whatsapp === undefined ? undefined : normalizePhone(b.whatsapp);
-      const website = b.website === undefined ? undefined : normalizeWebsite(b.website);
+      const website = !publicLinks || b.website === undefined ? undefined : normalizeWebsite(b.website);
       let contactEmail;
-      if (b.contactEmail !== undefined) {
+      if (publicLinks && b.contactEmail !== undefined) {
         const v = String(b.contactEmail || '').trim().toLowerCase();
         if (v && (v.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v))) throw new Error('E-mail de contact invalide');
         contactEmail = v || null;
       }
+      // Les comptes auditeurs n'ont aucun lien public (ni réseaux, ni site, ni e-mail de contact).
+      const publicLinks = u.role !== 'LISTENER';
       let socials;
-      if (b.socials !== undefined) {
+      if (publicLinks && b.socials !== undefined) {
         if (typeof b.socials !== 'object' || b.socials === null) throw new Error('Réseaux sociaux invalides');
         socials = {};
         for (const key of Object.keys(SOCIALS)) {
@@ -179,7 +182,7 @@ export function registerAccountRoutes(app, deps) {
           if (val) socials[key] = val;
         }
       }
-      const whatsappPublic = b.whatsappPublic === undefined ? undefined : Boolean(b.whatsappPublic);
+      const whatsappPublic = !publicLinks || b.whatsappPublic === undefined ? undefined : Boolean(b.whatsappPublic);
 
       const sets = [];
       const vals = [];

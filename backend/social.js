@@ -77,7 +77,7 @@ export function registerSocialRoutes(app, { pool, authenticateToken, optionalAut
     )).rows[0];
     res.json({
       ...s, plays: Number(s.plays), following: canSeeFollowing ? s.following : null, followingHidden: Boolean(t.hideFollowing),
-      contacts: { socials: t.socials || {}, website: t.website || null, whatsapp: t.whatsapp || null, contactEmail: t.contactEmail || null },
+      contacts: t.role === 'LISTENER' ? null : { socials: t.socials || {}, website: t.website || null, whatsapp: t.whatsapp || null, contactEmail: t.contactEmail || null },
     });
   }));
 

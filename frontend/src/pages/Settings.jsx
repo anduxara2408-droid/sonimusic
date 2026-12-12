@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import Avatar from '../components/Avatar';
 import PasswordInput from '../components/PasswordInput';
 import { cropToSquare } from '../lib/image';
-import { SOCIAL_NETWORKS } from '../lib/socials';
+import { SOCIAL_NETWORKS, STREAMING_PLATFORMS } from '../lib/socials';
 import SocialIcon from '../components/social/SocialIcon';
 import SecurityPanel from '../components/security/SecurityPanel';
 import ChatSettings from '../components/chat/ChatSettings';
@@ -142,7 +142,8 @@ const ProfileTab = ({ data, onSaved }) => {
 // ---------------- Contact et réseaux ----------------
 const SocialTab = ({ data, onSaved }) => {
   const u = data.user;
-  const [socials, setSocials] = useState(() => Object.fromEntries(SOCIAL_NETWORKS.map((n) => [n.key, u.socials?.[n.key] || ''])));
+  const ALL_LINKS = [...SOCIAL_NETWORKS, ...STREAMING_PLATFORMS];
+  const [socials, setSocials] = useState(() => Object.fromEntries(ALL_LINKS.map((n) => [n.key, u.socials?.[n.key] || ''])));
   const [whatsapp, setWhatsapp] = useState(u.whatsapp || '');
   const [whatsappPublic, setWhatsappPublic] = useState(Boolean(u.whatsappPublic));
   const [website, setWebsite] = useState(u.website || '');
@@ -157,7 +158,7 @@ const SocialTab = ({ data, onSaved }) => {
     try {
       const { data: r } = await api.put('/api/users/profile', { socials, whatsapp, whatsappPublic, website, contactEmail });
       onSaved(r.user);
-      setSocials(Object.fromEntries(SOCIAL_NETWORKS.map((n) => [n.key, r.user.socials?.[n.key] || ''])));
+      setSocials(Object.fromEntries(ALL_LINKS.map((n) => [n.key, r.user.socials?.[n.key] || ''])));
       setWhatsapp(r.user.whatsapp || '');
       setContactEmail(r.user.contactEmail || '');
       setMsg({ ok: true, text: 'Enregistré.' });
@@ -197,6 +198,22 @@ const SocialTab = ({ data, onSaved }) => {
           {SOCIAL_NETWORKS.map((n) => (
             <div key={n.key} className="flex items-center gap-3">
               <span className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl text-white ${n.color}`}><SocialIcon name={n.key} className="h-5 w-5" /></span>
+              <div className="min-w-0 flex-1">
+                <label className="sr-only" htmlFor={`so-${n.key}`}>{n.label}</label>
+                <input id={`so-${n.key}`} className={input} value={socials[n.key]} placeholder={`${n.label} : ${n.placeholder}`} maxLength={200}
+                  onChange={(e) => setSocials((s) => ({ ...s, [n.key]: e.target.value }))} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div>
+        <h3 className="font-bold text-white">Écouter ailleurs</h3>
+        <p className="text-xs text-gray-500">Si tes titres sont aussi sur ces plateformes, ajoute le lien. Il apparaît en petit bouton sur ton profil.</p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          {STREAMING_PLATFORMS.map((n) => (
+            <div key={n.key} className="flex items-center gap-3">
+              <span className={`h-3 w-3 flex-shrink-0 rounded-full ${n.dot}`} />
               <div className="min-w-0 flex-1">
                 <label className="sr-only" htmlFor={`so-${n.key}`}>{n.label}</label>
                 <input id={`so-${n.key}`} className={input} value={socials[n.key]} placeholder={`${n.label} : ${n.placeholder}`} maxLength={200}
@@ -591,7 +608,7 @@ const Settings = () => {
   const creator = ['ARTIST', 'LABEL', 'ADMIN'].includes(data.user.role);
   const tabs = [
     { id: 'profil', icon: User, label: 'Profil' },
-    { id: 'reseaux', icon: Share2, label: 'Contact et réseaux' },
+    ...(data.user.role !== 'LISTENER' ? [{ id: 'reseaux', icon: Share2, label: 'Contact et réseaux' }] : []),
     ...(creator ? [{ id: 'epingles', icon: Sparkles, label: 'Titres épinglés' }] : []),
     { id: 'notifications', icon: Bell, label: 'Notifications' },
     ...(data.user.role !== 'ADMIN' ? [{ id: 'confidentialite', icon: EyeOff, label: 'Confidentialité' }] : []),
