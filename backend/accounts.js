@@ -163,6 +163,8 @@ export function registerAccountRoutes(app, deps) {
       const bio = text(b.bio, 1500, 'Bio');
       const country = text(b.country, 100, 'Pays');
       const city = text(b.city, 100, 'Ville');
+      // Les comptes auditeurs n'ont aucun lien public (ni réseaux, ni site, ni e-mail de contact).
+      const publicLinks = u.role !== 'LISTENER';
       const whatsapp = b.whatsapp === undefined ? undefined : normalizePhone(b.whatsapp);
       const website = !publicLinks || b.website === undefined ? undefined : normalizeWebsite(b.website);
       let contactEmail;
@@ -171,8 +173,6 @@ export function registerAccountRoutes(app, deps) {
         if (v && (v.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v))) throw new Error('E-mail de contact invalide');
         contactEmail = v || null;
       }
-      // Les comptes auditeurs n'ont aucun lien public (ni réseaux, ni site, ni e-mail de contact).
-      const publicLinks = u.role !== 'LISTENER';
       let socials;
       if (publicLinks && b.socials !== undefined) {
         if (typeof b.socials !== 'object' || b.socials === null) throw new Error('Réseaux sociaux invalides');
