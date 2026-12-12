@@ -6,6 +6,7 @@ import api, { formatCount } from '../../lib/api';
 import Avatar from '../../components/Avatar';
 import { SongRow } from '../../components/SongItems';
 import { useAuth } from '../../context/AuthContext';
+import { isOfficialAccount } from '../../lib/official';
 import LabelVerification from '../../components/label/LabelVerification';
 import LabelCharter from '../../components/label/LabelCharter';
 import LabelCredits from '../../components/label/LabelCredits';
@@ -21,6 +22,7 @@ const Stat = ({ icon: Icon, label, value }) => (
 
 const LabelDashboard = () => {
   const { user } = useAuth();
+  const official = isOfficialAccount(user);
   const [d, setD] = useState(null);
   const [err, setErr] = useState('');
   const [q, setQ] = useState('');
@@ -68,20 +70,24 @@ const LabelDashboard = () => {
         <div className="flex items-center gap-3">
           <Avatar src={d.label.profilePic} name={d.label.name} size={56} />
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-sky-400">Espace label</p>
+            <p className="text-xs font-bold uppercase tracking-widest text-sky-400">{official ? 'Espace officiel' : 'Espace label'}</p>
             <h1 className="flex items-center gap-2 text-2xl font-black text-white sm:text-3xl">{d.label.name}{d.label.certified && <CertifiedInfo name={d.label.name} className="h-6 w-6" />}</h1>
           </div>
         </div>
         <div className="flex gap-2">
           <Link to={`/label/${d.label.id}`} className="rounded-full border border-white/15 px-4 py-2 text-sm font-semibold text-white hover:bg-white/5">Page publique</Link>
-          <Link to="/studio/publish" className="rounded-full bg-amber-500 px-4 py-2 text-sm font-bold text-black hover:bg-amber-400">Publier une sortie</Link>
+          {!official && <Link to="/studio/publish" className="rounded-full bg-amber-500 px-4 py-2 text-sm font-bold text-black hover:bg-amber-400">Publier une sortie</Link>}
         </div>
       </div>
 
-      {!d.label.verified && <LabelVerification />}
+      {!official && !d.label.verified && <LabelVerification />}
 
-      <div className="mt-6"><QuickActions publicUrl={`/label/${d.label.id}`} /></div>
+      <div className="mt-6"><QuickActions publicUrl={`/label/${d.label.id}`} official={official} /></div>
 
+      {official && <div className="mt-6"><ProfileCompleteness user={user} kind="label" /></div>}
+
+      {!official && (
+        <>
       <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat icon={Users} label="Artistes" value={d.totals.artists} />
         <Stat icon={Music2} label="Titres en ligne" value={d.totals.songs} />
@@ -112,6 +118,9 @@ const LabelDashboard = () => {
       <div className="mt-8 space-y-8"><MyReleases title="Sorties publiées par le label" /></div>
 
       <div className="mt-8"><LabelCharter /></div>
+        </>
+      )}
+
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_360px]">
         <section>
@@ -169,6 +178,7 @@ const LabelDashboard = () => {
               );
             })}
           </div>
+          {!official && (
           <div className="mt-5 border-t border-white/10 pt-4 text-xs leading-relaxed text-gray-400">
             <p className="flex items-center gap-1 font-semibold text-gray-300"><Building2 className="h-3.5 w-3.5" /> Ce que tu peux faire</p>
             <ul className="mt-1 list-disc space-y-0.5 pl-4">
@@ -178,6 +188,7 @@ const LabelDashboard = () => {
             </ul>
             <p className="mt-2">Tu ne peux pas modifier le compte ni les titres d'un artiste.</p>
           </div>
+          )}
         </aside>
       </div>
     </div>

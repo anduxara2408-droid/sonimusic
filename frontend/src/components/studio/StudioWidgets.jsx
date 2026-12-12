@@ -53,7 +53,7 @@ export const ProfileCompleteness = ({ user, kind = 'artist' }) => {
   );
 };
 
-export const QuickActions = ({ publicUrl }) => {
+export const QuickActions = ({ publicUrl, official = false }) => {
   const share = async () => {
     const url = `${window.location.origin}${publicUrl}`;
     try {
@@ -67,7 +67,7 @@ export const QuickActions = ({ publicUrl }) => {
     { to: '/settings?tab=profil', icon: Edit, label: 'Modifier mon profil' },
     { to: '/contact?type=artiste', icon: Headset, label: 'Service client' },
     { to: '/artistes-labels', icon: CircleHelp, label: 'Règles artistes et labels' },
-  ];
+  ].filter((i) => !(official && i.label === 'Règles artistes et labels'));
   return (
     <div className="flex gap-2 overflow-x-auto pb-1">
       {items.map((i) => {
