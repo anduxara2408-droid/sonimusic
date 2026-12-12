@@ -1196,7 +1196,7 @@ app.get('/api/admin/newsletter', authenticateToken, adminApi.requireAdmin, async
 app.post('/api/admin/newsletter/test', authenticateToken, adminApi.requireAdmin, rateLimit({ name: 'news-test', windowMs: 60 * 60 * 1000, max: 5 }), async (req, res) => {
   try { res.json(await accountApi.newsTest(req.user.id)); } catch (e) { console.error('Newsletter essai:', e.message); res.status(500).json({ error: 'Erreur serveur' }); }
 });
-registerHealthRoutes(app, { pool, authenticateToken, requireAdmin: adminApi.requireAdmin, disableJobs: process.env.DISABLE_JOBS === '1' });
+registerHealthRoutes(app, { pool, authenticateToken, requireAdmin: adminApi.requireAdmin, rateLimit, disableJobs: process.env.DISABLE_JOBS === '1' });
 registerPostRoutes(app, { pool, authenticateToken, requireAdmin: adminApi.requireAdmin, rateLimit });
 registerReferralRoutes(app, { pool, authenticateToken, frontendUrl: FRONTEND_URL });
 registerBadgeRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, disableJobs: process.env.DISABLE_JOBS === '1' });

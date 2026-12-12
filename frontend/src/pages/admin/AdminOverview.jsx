@@ -84,6 +84,24 @@ const FakePlays = () => {
   );
 };
 
+const TOOL_LABELS = { tools_page: 'Visites de la page Outils', embed_copy: 'Codes du lecteur copiés', cal_google: 'Clics Google Calendar', cal_ics: 'Clics Apple / autre calendrier' };
+const ToolsUsage = () => {
+  const [u, setU] = useState(null);
+  useEffect(() => { api.get('/api/admin/tools-usage').then(({ data }) => setU(data)).catch(() => {}); }, []);
+  if (!u) return null;
+  return (
+    <section className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+      <h2 className="font-bold">Outils et intégrations : usage réel</h2>
+      <p className="mb-3 text-xs text-gray-500">Pour savoir si ça vaut la peine d’aller plus loin. Compteurs anonymes, 30 derniers jours.</p>
+      <ul className="space-y-1.5 text-sm">
+        {u.items.map((i) => (
+          <li key={i.key} className="flex justify-between gap-2"><span className="text-gray-300">{TOOL_LABELS[i.key]}</span><span><b>{i.total}</b> <span className="text-xs text-gray-500">({i.week} cette semaine)</span></span></li>
+        ))}
+      </ul>
+    </section>
+  );
+};
+
 const Newsletter = () => {
   const [n, setN] = useState(null);
   const [msg, setMsg] = useState('');
@@ -239,6 +257,7 @@ const AdminOverview = () => {
         </section>
       </div>
       <FakePlays />
+      <ToolsUsage />
       <Newsletter />
       <AdminProgram />
     </div>
