@@ -7,6 +7,14 @@ export const SOCIAL_NETWORKS = [
   { key: 'x', label: 'X (Twitter)', color: 'bg-black ring-1 ring-white/30', placeholder: '@identifiant' },
 ];
 
+// Où écouter ailleurs (artistes et labels) : affichés à part, en petits boutons.
+export const STREAMING_PLATFORMS = [
+  { key: 'spotify', label: 'Spotify', dot: 'bg-[#1db954]', placeholder: 'lien de ta page Spotify' },
+  { key: 'deezer', label: 'Deezer', dot: 'bg-[#a238ff]', placeholder: 'lien de ta page Deezer' },
+  { key: 'audiomack', label: 'Audiomack', dot: 'bg-[#ffa200]', placeholder: '@identifiant ou lien' },
+  { key: 'boomplay', label: 'Boomplay', dot: 'bg-[#e83e3e]', placeholder: 'lien de ta page Boomplay' },
+];
+
 export const whatsappLink = (num, text = '') => {
   const digits = String(num || '').replace(/\D/g, '');
   return digits ? `https://wa.me/${digits}${text ? `?text=${encodeURIComponent(text)}` : ''}` : null;

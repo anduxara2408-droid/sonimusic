@@ -3,7 +3,7 @@ import { EyeOff, Headphones, Heart, Mail, MessageCircle, Music, Search, Share2, 
 import SocialIcon from './SocialIcon';
 import api, { formatCount } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
-import { SOCIAL_NETWORKS, whatsappLink } from '../../lib/socials';
+import { SOCIAL_NETWORKS, STREAMING_PLATFORMS, whatsappLink } from '../../lib/socials';
 import AccountRow from './AccountRow';
 
 // Compteurs publics d'un compte + listes d'abonnés / abonnements.
@@ -147,35 +147,51 @@ export const SocialStats = ({ userId, social, setSocial, creator = false }) => {
   );
 };
 
-// Contacts publics : WhatsApp (si le compte l'a rendu public), site, réseaux.
+// Contacts publics, rangés en 3 lignes courtes : réseaux (logos), écouter ailleurs (petits boutons), contact (e-mail, site).
 export const Contacts = ({ contacts, name }) => {
   if (!contacts) return null;
   const socials = SOCIAL_NETWORKS.filter((n) => contacts.socials?.[n.key]);
+  const streams = STREAMING_PLATFORMS.filter((n) => contacts.socials?.[n.key]);
   const wa = whatsappLink(contacts.whatsapp, `Bonjour ${name || ''}, je vous contacte depuis SONIMUSIC.`);
-  if (!socials.length && !wa && !contacts.website && !contacts.contactEmail) return null;
+  if (!socials.length && !streams.length && !wa && !contacts.website && !contacts.contactEmail) return null;
+  const pill = 'inline-flex h-8 items-center gap-1.5 rounded-full bg-white/10 px-3 text-xs font-semibold text-white hover:bg-white/15';
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-2">
-      {wa && (
-        <a href={wa} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" title="WhatsApp"
-          className="flex h-11 w-11 items-center justify-center rounded-full bg-[#25d366] text-white shadow-lg shadow-black/30 transition hover:scale-110">
-          <SocialIcon name="whatsapp" className="h-6 w-6" />
-        </a>
+    <div className="mt-3 w-full space-y-2.5">
+      {(wa || socials.length > 0) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {wa && (
+            <a href={wa} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" title="WhatsApp"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-[#25d366] text-white transition hover:scale-110">
+              <SocialIcon name="whatsapp" className="h-5 w-5" />
+            </a>
+          )}
+          {socials.map((n) => (
+            <a key={n.key} href={contacts.socials[n.key]} target="_blank" rel="noopener noreferrer nofollow me" aria-label={n.label} title={n.label}
+              className={`flex h-9 w-9 items-center justify-center rounded-full text-white transition hover:scale-110 ${n.color}`}>
+              <SocialIcon name={n.key} className="h-[18px] w-[18px]" />
+            </a>
+          ))}
+        </div>
       )}
-      {socials.map((n) => (
-        <a key={n.key} href={contacts.socials[n.key]} target="_blank" rel="noopener noreferrer nofollow me" aria-label={n.label} title={n.label}
-          className={`flex h-11 w-11 items-center justify-center rounded-full text-white shadow-lg shadow-black/30 transition hover:scale-110 ${n.color}`}>
-          <SocialIcon name={n.key} className="h-5 w-5" />
-        </a>
-      ))}
-      {contacts.contactEmail && (
-        <a href={`mailto:${contacts.contactEmail}`} className="inline-flex h-11 items-center gap-2 rounded-full bg-white/10 px-4 text-xs font-semibold text-white hover:bg-white/15">
-          <Mail className="h-4 w-4" /> {contacts.contactEmail}
-        </a>
+      {streams.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-gray-500">Écouter sur</span>
+          {streams.map((n) => (
+            <a key={n.key} href={contacts.socials[n.key]} target="_blank" rel="noopener noreferrer nofollow me" className={pill}>
+              <span className={`h-2 w-2 rounded-full ${n.dot}`} /> {n.label}
+            </a>
+          ))}
+        </div>
       )}
-      {contacts.website && (
-        <a href={contacts.website} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex h-11 items-center gap-2 rounded-full bg-white/10 px-4 text-xs font-semibold text-white hover:bg-white/15">
-          <Share2 className="h-4 w-4" /> {contacts.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '').slice(0, 32)}
-        </a>
+      {(contacts.contactEmail || contacts.website) && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {contacts.contactEmail && <a href={`mailto:${contacts.contactEmail}`} className={pill}><Mail className="h-3.5 w-3.5" /> {contacts.contactEmail}</a>}
+          {contacts.website && (
+            <a href={contacts.website} target="_blank" rel="noopener noreferrer nofollow" className={pill}>
+              <Share2 className="h-3.5 w-3.5" /> {contacts.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '').slice(0, 28)}
+            </a>
+          )}
+        </div>
       )}
     </div>
   );
