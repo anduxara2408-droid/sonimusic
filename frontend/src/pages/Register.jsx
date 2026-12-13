@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Building2, Headphones, Mic2, MailCheck, Music } from 'lucide-react';
 import api from '../lib/api';
 import PasswordInput from '../components/PasswordInput';
+import { passwordProblem } from '../lib/password';
 import NameCheck from '../components/identity/NameCheck';
 import SocialButtons from '../components/SocialButtons';
 import { Alert, AuthShell, Field, inputClass, SubmitButton } from '../components/AuthShell';
@@ -16,7 +17,7 @@ const roles = [
 
 const strength = (pwd) => {
   let s = 0;
-  if (pwd.length >= 8) s += 1;
+  if (pwd.length >= 10) s += 1;
   if (pwd.length >= 12) s += 1;
   if (/[A-Z]/.test(pwd) && /[a-z]/.test(pwd)) s += 1;
   if (/\d/.test(pwd)) s += 1;
@@ -41,7 +42,8 @@ const Register = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    if (form.password.length < 8) return setError('Le mot de passe doit contenir au moins 8 caractères.');
+    const pwdProblem = passwordProblem(form.password);
+    if (pwdProblem) return setError(pwdProblem);
     if (!accept) return setError("Merci d'accepter les conditions d'utilisation.");
     setLoading(true);
     try {
@@ -126,7 +128,7 @@ const Register = () => {
             <div className="rounded-2xl border border-sky-500/20 bg-sky-500/5 p-4 text-xs leading-relaxed text-gray-300">
               <p className="font-semibold text-sky-300">Conditions pour les labels</p>
               <ul className="mt-2 list-disc space-y-1 pl-4">
-                <li>Ton label doit être <b>vérifié par l'équipe SONIMUSIC</b> avant de pouvoir inviter des artistes : pièce d'identité du responsable et photo prise en direct, depuis ton espace label.</li>
+                <li>Ton label doit être <b>vérifié par l'équipe SONIMUSIC</b> avant de pouvoir inviter des artistes : pièce d'identité du responsable et photo de ton visage, depuis ton espace label.</li>
                 <li>Un artiste rejoint ton label uniquement s'il <b>accepte ton invitation</b>. Il peut le quitter à tout moment.</li>
                 <li>Tu vois les statistiques de tes artistes ; tu ne peux pas modifier leur compte ni leurs titres.</li>
                 <li>Tu t'engages à respecter la <b>charte des labels</b> : contrat écrit, partage clair des revenus, paiement à temps, liberté de partir.</li>
@@ -139,14 +141,14 @@ const Register = () => {
           <input type="email" required autoComplete="email" value={form.email} onChange={set('email')} className={inputClass} placeholder="toi@exemple.com" />
         </Field>
         <Field label="Mot de passe">
-          <PasswordInput required minLength={8} maxLength={72} autoComplete="new-password" value={form.password} onChange={set('password')} className={inputClass} placeholder="8 caractères minimum" />
+          <PasswordInput required minLength={10} maxLength={72} autoComplete="new-password" value={form.password} onChange={set('password')} className={inputClass} placeholder="10 caractères minimum" />
           {form.password && (
             <div className="mt-2">
               <div className="flex gap-1">{[0, 1, 2, 3].map((i) => <span key={i} className={`h-1 flex-1 rounded-full ${i < pwdScore ? strengthColor[pwdScore] : 'bg-white/10'}`} />)}</div>
               <p className="mt-1 text-xs text-gray-400">Sécurité : {strengthLabel[pwdScore]}</p>
             </div>
           )}
-          {!form.password && <span className="mt-1 block text-xs text-gray-500">Minimum 8 caractères. Mélange lettres, chiffres et symboles.</span>}
+          {!form.password && <span className="mt-1 block text-xs text-gray-500">10 caractères minimum, avec une majuscule, une minuscule et un chiffre.</span>}
         </Field>
         <Field label={form.role === 'LABEL' ? 'Pays du label' : 'Pays (facultatif)'}>
           <input required={form.role === 'LABEL'} maxLength={100} value={form.country} onChange={set('country')} className={inputClass} placeholder="Mauritanie, Sénégal, Mali…" />

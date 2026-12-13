@@ -5,11 +5,10 @@ import { shrinkImage } from '../../lib/image';
 import LabelCharter from './LabelCharter';
 
 const input = 'w-full rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-white placeholder-gray-500 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500';
-const today = () => new Date().toLocaleDateString('fr-FR');
-
-// Vérification du label : pièce d'identité du responsable + photo prise maintenant.
-const PhotoSlot = ({ base, kind, done, onUploaded, title, help, capture }) => {
+// Vérification : pièce d'identité d'abord, puis photo du visage (importée ou prise avec le téléphone).
+const PhotoSlot = ({ base, kind, done, onUploaded, title, help, both, disabled }) => {
   const ref = useRef(null);
+  const camRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [preview, setPreview] = useState('');
@@ -33,10 +32,17 @@ const PhotoSlot = ({ base, kind, done, onUploaded, title, help, capture }) => {
       <p className="flex items-center gap-2 font-semibold text-white">{done ? <CheckCircle2 className="h-5 w-5 text-emerald-400" /> : <Image className="h-5 w-5 text-amber-400" />}{title}</p>
       <p className="mt-1 text-sm text-gray-400">{help}</p>
       {preview && <img src={preview} alt="" className="mt-3 max-h-44 rounded-xl object-contain" />}
-      <input ref={ref} type="file" accept="image/*" {...(capture ? { capture: 'user' } : {})} onChange={pick} className="hidden" />
-      <button type="button" disabled={busy} onClick={() => ref.current?.click()} className="mt-3 inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white hover:bg-white/15 disabled:opacity-50">
-        {busy ? <Loader className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}{done ? 'Remplacer' : capture ? 'Prendre la photo' : 'Ajouter la photo'}
-      </button>
+      <input ref={ref} type="file" accept="image/*" onChange={pick} className="hidden" />
+      <input ref={camRef} type="file" accept="image/*" capture="user" onChange={pick} className="hidden" />
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" disabled={busy || disabled} onClick={() => ref.current?.click()} className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white hover:bg-white/15 disabled:opacity-50">
+          {busy ? <Loader className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}{done ? 'Remplacer par une autre photo' : 'Importer une photo'}
+        </button>
+        {both && <button type="button" disabled={busy || disabled} onClick={() => camRef.current?.click()} className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white hover:bg-white/15 disabled:opacity-50">
+          <Image className="h-4 w-4" /> Prendre une photo
+        </button>}
+      </div>
+      {disabled && <p className="mt-2 text-xs text-gray-500">Ajoute d’abord ta pièce d’identité.</p>}
       {err && <p className="mt-2 text-sm text-red-300">{err}</p>}
     </div>
   );
@@ -56,7 +62,7 @@ const LabelVerification = ({ onVerified, base = '/api/label/verification', isLab
     return (
       <div className="mt-6 flex gap-3 rounded-2xl border border-sky-500/30 bg-sky-500/10 p-4 text-sm text-sky-100">
         <Clock className="h-5 w-5 flex-shrink-0 text-sky-300" />
-        <div><p className="font-semibold">Vérification en cours</p><p className="text-sky-100/80">Nous examinons tes documents sous 48 h ouvrées. Tu recevras un e-mail avec la décision. Tes documents seront ensuite effacés.</p></div>
+        <div><p className="font-semibold">Vérification en cours</p><p className="text-sky-100/80">Nous examinons tes documents sous 48 h ouvrées. Tu recevras un e-mail avec la décision.</p></div>
       </div>
     );
   }
@@ -72,19 +78,21 @@ const LabelVerification = ({ onVerified, base = '/api/label/verification', isLab
   return (
     <section className="mt-6 rounded-3xl border border-amber-500/30 bg-amber-500/[0.06] p-5 sm:p-6">
       <h2 className="flex items-center gap-2 text-lg font-bold text-white"><ShieldCheck className="h-5 w-5 text-amber-400" /> {isLabel ? 'Faire vérifier mon label' : 'Vérifier mon identité'}</h2>
-      <p className="mt-1 text-sm text-gray-300">{isLabel ? 'Pour protéger les artistes, un label doit être vérifié avant de pouvoir les inviter.' : 'Le badge prouve que tu es une vraie personne : il apparaît dès que ton identité est validée.'} Il suffit d’une pièce d’identité et d’une photo prise maintenant. Tes documents restent privés et sont <b>effacés dès la décision</b>.</p>
+      <p className="mt-1 text-sm text-gray-300">{isLabel ? 'Pour protéger les artistes, un label doit être vérifié avant de pouvoir les inviter.' : 'Le badge prouve que tu es une vraie personne : il apparaît dès que ton identité est validée.'} Il faut une pièce d’identité, puis une photo de ton visage. Tes documents restent privés : seul l’administrateur peut les consulter, uniquement pour la vérification et pour résoudre d’éventuels problèmes.</p>
+      <p className="mt-2 rounded-xl bg-black/20 p-3 text-sm text-amber-100">Important : ton visage et ton nom légal doivent être <b>exactement les mêmes</b> que sur la pièce d’identité. Sinon, la demande sera refusée.</p>
       {v?.status === 'REJECTED' && (
         <p className="mt-3 flex gap-2 rounded-xl bg-red-500/10 p-3 text-sm text-red-200"><XCircle className="h-4 w-4 flex-shrink-0" />Ta demande précédente a été refusée : {v.reason}. Tu peux en envoyer une nouvelle.</p>
       )}
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         <PhotoSlot base={base} kind="id" done={draft?.hasId} onUploaded={load} title="1. Pièce d’identité"
           help="Recto de la carte d’identité, du passeport ou de la carte de séjour. Tout doit être lisible : photo, nom, numéro." />
-        <PhotoSlot base={base} kind="selfie" capture done={draft?.hasSelfie} onUploaded={load} title="2. Photo de toi, maintenant"
-          help={`Prends-toi en photo en tenant ta pièce d’identité et un papier où tu as écrit « SONIMUSIC ${today()} ». Visage bien visible, sans lunettes de soleil.`} />
+        <PhotoSlot base={base} kind="selfie" both disabled={!draft?.hasId} done={draft?.hasSelfie} onUploaded={load} title="2. Photo de ton visage"
+          help="Importe une photo de toi ou prends-en une. Le visage doit être bien visible, de face, sans lunettes de soleil, et identique à celui de la pièce d’identité." />
       </div>
       <form onSubmit={submit} className="mt-4 space-y-3">
+        <p className="text-xs text-gray-400">Nom légal : écris-le exactement comme sur ta pièce d’identité (même orthographe). Ton nom public (nom de scène ou de label) reste celui de ton profil.</p>
         <div className="grid gap-3 sm:grid-cols-2">
-          <input className={input} required placeholder="Nom complet du responsable (comme sur la pièce)" value={f.ownerName} onChange={(e) => setF((s) => ({ ...s, ownerName: e.target.value }))} />
+          <input className={input} required placeholder="Nom légal complet (comme sur la pièce)" value={f.ownerName} onChange={(e) => setF((s) => ({ ...s, ownerName: e.target.value }))} />
           <select className={input} value={f.idType} onChange={(e) => setF((s) => ({ ...s, idType: e.target.value }))}>
             {Object.entries(d.idTypes || {}).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>

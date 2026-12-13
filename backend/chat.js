@@ -149,7 +149,7 @@ export function registerChatRoutes(app, deps) {
   const person = async (id) => (await pool.query(
     `SELECT id, name, "artistName", email, "profilePic", role, "accountStatus", "labelVerified", "showPresence", "lastActiveAt", ${certSql('"User"')} AS certified FROM "User" WHERE id = $1`, [id],
   )).rows[0];
-  const publicPerson = (p) => p && ({ id: p.id, name: p.artistName || p.name, profilePic: p.profilePic, role: p.role, active: p.accountStatus === 'ACTIVE', verified: Boolean(p.labelVerified || p.certified), certified: Boolean(p.certified) });
+  const publicPerson = (p) => p && ({ id: p.id, name: p.artistName || p.name, profilePic: p.profilePic, role: p.role, active: p.accountStatus === 'ACTIVE', verified: Boolean(p.certified), certified: Boolean(p.certified) });
 
   // ---------- Clés des appareils ----------
   R.post('/api/chat/keys', requireChatUser, async (req, res) => {

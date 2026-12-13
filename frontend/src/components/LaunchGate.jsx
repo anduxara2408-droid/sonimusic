@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import api from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import Layout from './Layout';
@@ -32,6 +32,15 @@ const Soon = ({ listener, logout }) => (
 
 // Barrière avant le lancement (réglée dans l'administration). Passent toujours : les comptes artiste, beatmaker, label et admin.
 // Les visiteurs et les auditeurs voient l'accueil, peuvent créer un compte, et le reste affiche « ouvre bientôt ».
+// Un compte Google / Facebook tout neuf doit d'abord créer son mot de passe.
+export const NeedPassword = ({ children }) => {
+  const { pathname } = useLocation();
+  const { isAuthenticated, user } = useAuth();
+  const free = /^\/(choisir-type|auth\/callback|cgu|confidentialite|mentions|cookies)/.test(pathname);
+  if (isAuthenticated && user?.hasPassword === false && !free) return <Navigate to="/choisir-type?etape=mot-de-passe" replace />;
+  return children;
+};
+
 const LaunchGate = ({ children }) => {
   const { pathname } = useLocation();
   const { isAuthenticated, loading, user, logout } = useAuth();

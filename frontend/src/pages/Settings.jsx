@@ -1,3 +1,4 @@
+import { passwordProblem } from '../lib/password';
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -409,6 +410,8 @@ const SecurityTab = ({ data }) => {
     e.preventDefault();
     setPwMsg(null);
     if (pw.newPassword !== pw.confirm) { setPwMsg({ ok: false, text: 'Les deux nouveaux mots de passe ne correspondent pas.' }); return; }
+    const weak = passwordProblem(pw.newPassword);
+    if (weak) { setPwMsg({ ok: false, text: weak }); return; }
     setBusy('pw');
     try {
       const { data: r } = await api.post('/api/account/password', { currentPassword: pw.currentPassword, newPassword: pw.newPassword });
@@ -463,7 +466,7 @@ const SecurityTab = ({ data }) => {
           <PasswordInput required className={input} placeholder="Mot de passe actuel" autoComplete="current-password" value={pw.currentPassword} onChange={(e) => setPw((s) => ({ ...s, currentPassword: e.target.value }))} />
         )}
         <div className="grid gap-3 sm:grid-cols-2">
-          <PasswordInput required minLength={8} maxLength={72} className={input} placeholder="Nouveau mot de passe (8 caractères min.)" autoComplete="new-password" value={pw.newPassword} onChange={(e) => setPw((s) => ({ ...s, newPassword: e.target.value }))} />
+          <PasswordInput required minLength={10} maxLength={72} className={input} placeholder="Nouveau mot de passe (10 caractères min.)" autoComplete="new-password" value={pw.newPassword} onChange={(e) => setPw((s) => ({ ...s, newPassword: e.target.value }))} />
           <PasswordInput required className={input} placeholder="Confirmer le nouveau mot de passe" autoComplete="new-password" value={pw.confirm} onChange={(e) => setPw((s) => ({ ...s, confirm: e.target.value }))} />
         </div>
         {pwMsg && <Notice kind={pwMsg.ok ? 'ok' : 'err'}>{pwMsg.text}</Notice>}

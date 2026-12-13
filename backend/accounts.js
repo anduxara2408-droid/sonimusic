@@ -1,6 +1,7 @@
 // Compte utilisateur : profil complet, préférences, sécurité (e-mail, mot de passe),
 // désactivation / suppression avec délai et rappels, e-mails de nouveautés.
 import crypto from 'crypto';
+import { passwordProblem } from './password.js';
 import bcrypt from 'bcryptjs';
 import {
   deactivatedTpl, deletedTpl, deletionScheduledTpl, emailChangeConfirmTpl, emailChangeNoticeTpl,
@@ -221,21 +222,33 @@ export function registerAccountRoutes(app, deps) {
     res.json({ success: true, pinnedSongIds: ids });
   });
 
-  // Juste après une inscription Google / Facebook : choix du type de compte (auditeur, artiste, beatmaker, label).
-  // Possible une seule fois, dans l'heure qui suit la création, tant que le mot de passe n'a pas été choisi.
+  // Juste après une inscription Google / Facebook : mot de passe solide obligatoire + choix du type de compte
+  // (auditeur, artiste, beatmaker, label). Le type n'est modifiable qu'une fois, dans l'heure suivant la création.
   app.post('/api/account/choose-type', authenticateToken, sensitiveLimiter, async (req, res) => {
     const u = await getMe(req.user.id);
-    if (!u || u.role !== 'LISTENER' || u.passwordSet !== false || Date.now() - new Date(u.createdAt).getTime() > 60 * 60 * 1000) {
-      return res.status(400).json({ error: 'Le type de compte ne peut plus être choisi ici. Utilise « Devenir artiste » dans ton espace.' });
+    if (!u || u.passwordSet !== false) {
+      return res.status(400).json({ error: 'Ton compte a déjà un mot de passe. Le type de compte se change avec « Devenir artiste » dans ton espace.' });
     }
-    const role = String(req.body?.role || '');
-    if (role === 'LISTENER') return res.json({ success: true, user: publicUser(u) });
-    if (!['ARTIST', 'BEATMAKER', 'LABEL'].includes(role)) return res.status(400).json({ error: 'Type de compte invalide.' });
-    const artistName = String(req.body?.artistName || '').trim();
-    const country = String(req.body?.country || '').trim().slice(0, 100);
-    if (artistName.length < 2 || artistName.length > 100) return res.status(400).json({ error: role === 'LABEL' ? 'Nom du label : entre 2 et 100 caractères.' : role === 'BEATMAKER' ? 'Nom de beatmaker : entre 2 et 100 caractères.' : 'Nom d’artiste : entre 2 et 100 caractères.' });
-    if (role === 'LABEL' && !country) return res.status(400).json({ error: 'Indique le pays du label.' });
-    await pool.query(`UPDATE "User" SET role = $1, "artistName" = $2, country = COALESCE(NULLIF($3, ''), country), "tokenVersion" = "tokenVersion" + 1, "updatedAt" = NOW() WHERE id = $4`, [role, artistName, country, u.id]);
+    const problem = passwordProblem(req.body?.password);
+    if (problem) return res.status(400).json({ error: problem });
+    const role = String(req.body?.role || 'LISTENER');
+    const wantsCreator = role !== 'LISTENER';
+    let artistName = u.artistName;
+    let country = String(req.body?.country || '').trim().slice(0, 100);
+    if (wantsCreator) {
+      if (!['ARTIST', 'BEATMAKER', 'LABEL'].includes(role)) return res.status(400).json({ error: 'Type de compte invalide.' });
+      if (u.role !== 'LISTENER' || Date.now() - new Date(u.createdAt).getTime() > 60 * 60 * 1000) {
+        return res.status(400).json({ error: 'Le type de compte ne peut plus être choisi ici. Utilise « Devenir artiste » dans ton espace.' });
+      }
+      artistName = String(req.body?.artistName || '').trim();
+      if (artistName.length < 2 || artistName.length > 100) return res.status(400).json({ error: role === 'LABEL' ? 'Nom du label : entre 2 et 100 caractères.' : role === 'BEATMAKER' ? 'Nom de beatmaker : entre 2 et 100 caractères.' : 'Nom d’artiste : entre 2 et 100 caractères.' });
+      if (role === 'LABEL' && !country) return res.status(400).json({ error: 'Indique le pays du label.' });
+    }
+    const hash = await bcrypt.hash(req.body.password, 10);
+    await pool.query(
+      `UPDATE "User" SET password = $1, "passwordSet" = true, role = $2, "artistName" = $3, country = COALESCE(NULLIF($4, ''), country), "tokenVersion" = "tokenVersion" + 1, "updatedAt" = NOW() WHERE id = $5`,
+      [hash, wantsCreator ? role : u.role, artistName, country, u.id],
+    );
     invalidateUserCache(u.id);
     const fresh = await getMe(u.id);
     res.json({ success: true, token: deps.signToken(fresh, req.user.did), user: publicUser(fresh) });
@@ -284,7 +297,7 @@ export function registerAccountRoutes(app, deps) {
     if (!u || (!neverSet && (typeof currentPassword !== 'string' || !(await bcrypt.compare(currentPassword, u.password))))) {
       return res.status(400).json({ error: 'Mot de passe actuel incorrect' });
     }
-    if (!isValidPassword(newPassword)) return res.status(400).json({ error: 'Le nouveau mot de passe doit contenir entre 8 et 72 caractères' });
+    if (!isValidPassword(newPassword)) return res.status(400).json({ error: passwordProblem(newPassword) });
     if (!neverSet && await bcrypt.compare(newPassword, u.password)) return res.status(400).json({ error: 'Choisis un mot de passe différent de l’actuel' });
     await pool.query('UPDATE "User" SET password = $1, "passwordSet" = true, "tokenVersion" = "tokenVersion" + 1, "updatedAt" = NOW() WHERE id = $2', [await bcrypt.hash(newPassword, 10), u.id]);
     invalidateUserCache(u.id);
@@ -406,6 +419,11 @@ export function registerAccountRoutes(app, deps) {
         await deleteObject(pub, decodeURIComponent(u.profilePic.split(`/${pub}/`)[1])).catch(() => {});
       }
     }
+    // Justificatifs d'identité (stockage privé) : effacés avec le compte.
+    if (storageConfigured()) {
+      const kyc = (await pool.query('SELECT "idKey", "selfieKey" FROM "LabelVerification" WHERE "labelId" = $1', [u.id]).catch(() => ({ rows: [] }))).rows;
+      for (const k of kyc) for (const key of [k.idKey, k.selfieKey]) if (key) await deleteObject(buckets().private, key).catch(() => {});
+    }
     await pool.query('DELETE FROM "Song" WHERE "artistId" = $1', [u.id]);
     await pool.query('UPDATE "AccountClosure" SET "userId" = NULL WHERE "userId" = $1', [u.id]);
     await pool.query('DELETE FROM "User" WHERE id = $1', [u.id]);
@@ -413,6 +431,9 @@ export function registerAccountRoutes(app, deps) {
   };
 
   const lifecycleTick = async () => {
+    // Suppressions programmées par l'administrateur : à l'échéance (jamais un admin ni le compte officiel).
+    const due = (await pool.query(`SELECT * FROM "User" WHERE "adminDeleteAt" IS NOT NULL AND "adminDeleteAt" <= NOW() AND role <> 'ADMIN' AND NOT (role = 'LABEL' AND handle = 'sonimusic')`)).rows;
+    for (const u of due) { try { await purge(u); } catch (e) { console.error('Suppression programmée:', u.id, e.message); } }
     const { rows } = await pool.query(`SELECT * FROM "User" WHERE "accountStatus" IN ('DEACTIVATED','PENDING_DELETION') AND "deleteAt" IS NOT NULL`);
     const now = Date.now();
     for (const u of rows) {

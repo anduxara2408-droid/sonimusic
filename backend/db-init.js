@@ -26,6 +26,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS "User_email_lower_key" ON "User" (LOWER(email)
 ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "verificationTokenExpiry" TIMESTAMPTZ;
 -- Faux : compte créé avec Google / Facebook, dont le mot de passe n'a jamais été choisi par la personne.
 ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "passwordSet" BOOLEAN NOT NULL DEFAULT true;
+-- Suppression programmée par l'administrateur (compte à rebours, annulable).
+ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "adminDeleteAt" TIMESTAMPTZ;
 
 CREATE TABLE IF NOT EXISTS "Song" (
   id                SERIAL PRIMARY KEY,

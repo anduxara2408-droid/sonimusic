@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BadgeCheck, Crown, Loader, MapPin, Search, Trash2, Users, X } from 'lucide-react';
+import { AlertTriangle, BadgeCheck, Clock, Crown, Loader, MapPin, Search, ShieldCheck, Trash2, Users, X } from 'lucide-react';
 import api from '../../lib/api';
 import Avatar from '../../components/Avatar';
 import { useAuth } from '../../context/AuthContext';
@@ -83,6 +83,7 @@ const UserPanel = ({ u, onClose, onDone }) => {
   const [reason, setReason] = useState('');
   const [hours, setHours] = useState(24);
   const [confirm, setConfirm] = useState('');
+  const [delDays, setDelDays] = useState('7');
   const run = async (fn, ok) => {
     setBusy(true); setMsg('');
     try { await fn(); setMsg(ok); onDone(); } catch (e) { setMsg(e.response?.data?.error || 'Action impossible'); }
@@ -157,7 +158,11 @@ const UserPanel = ({ u, onClose, onDone }) => {
                 className="inline-flex items-center gap-1.5 rounded-lg bg-white/5 px-3 py-2 text-sm hover:bg-white/10"><BadgeCheck className="h-4 w-4" /> Marquer l’e-mail comme vérifié</button>
             )}
 
-            <div className="rounded-xl border border-white/10 p-3">
+            <div className="rounded-2xl border-2 border-red-500/50 bg-red-500/[0.04] p-3">
+              <p className="flex items-center gap-1.5 text-base font-black text-red-300"><AlertTriangle className="h-5 w-5" /> Zone de danger</p>
+              <p className="mt-1 text-xs text-red-200/70">Actions sensibles : suspension et suppression de ce compte. Lis bien avant de valider.</p>
+              <div className="mt-3 space-y-3">
+            <div className="rounded-xl border border-white/10 bg-black/20 p-3">
               {u.accountStatus === 'SUSPENDED' ? (
                 <>
                   <p className="text-sm font-semibold">Compte suspendu</p>
@@ -186,15 +191,45 @@ const UserPanel = ({ u, onClose, onDone }) => {
               )}
             </div>
 
-            <div className="rounded-xl border border-red-500/30 p-3">
-              <p className="flex items-center gap-1.5 text-sm font-semibold text-red-300"><Trash2 className="h-4 w-4" /> Supprimer définitivement</p>
-              <p className="text-xs text-gray-500">Efface le compte, ses fichiers et ses titres. Irréversible. Recopie l’adresse e-mail pour confirmer.</p>
-              <input value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder={u.email} className={`${inputCls} mt-2 w-full`} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
-              <button type="button" onClick={() => setConfirm(u.email)} className="mt-1 text-xs font-semibold text-amber-400 hover:underline">Remplir l’adresse pour moi</button>
-              {confirm.trim().toLowerCase() !== String(u.email).toLowerCase() && <p className="mt-1 text-xs text-amber-300">Le bouton rouge s’active quand l’adresse est exactement la même.</p>}
-              <button disabled={busy || confirm.trim().toLowerCase() !== String(u.email).toLowerCase()}
-                onClick={() => run(() => api.delete(`/api/admin/users/${u.id}`, { data: { confirm } }), 'Compte supprimé.').then(onClose)}
-                className="mt-2 rounded-lg bg-red-600 px-3 py-2 text-sm font-bold text-white hover:bg-red-500 disabled:opacity-40">Supprimer le compte</button>
+
+                {u.adminDeleteAt ? (
+                  <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-3">
+                    <p className="flex items-center gap-1.5 text-sm font-bold text-red-200"><Clock className="h-4 w-4" /> Suppression programmée</p>
+                    <p className="mt-1 text-sm text-red-100">Ce compte sera supprimé définitivement le <b>{fmtDateTime(u.adminDeleteAt)}</b> (dans {Math.max(0, Math.ceil((new Date(u.adminDeleteAt) - Date.now()) / 86400000))} jour(s)).</p>
+                    <button disabled={busy} onClick={() => run(() => api.post(`/api/admin/users/${u.id}/cancel-delete`), 'Suppression annulée. Compte réactivé.')}
+                      className="mt-2 rounded-lg bg-emerald-500 px-3 py-2 text-sm font-bold text-black hover:bg-emerald-400">Annuler la suppression</button>
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-red-500/30 bg-black/20 p-3">
+                    <p className="flex items-center gap-1.5 text-sm font-semibold text-red-300"><Trash2 className="h-4 w-4" /> Supprimer le compte</p>
+                    <p className="mt-1 rounded-lg bg-red-500/10 p-2 text-xs font-semibold text-red-200">Attention : la suppression est DÉFINITIVE. Le compte, ses titres, ses fichiers et ses justificatifs sont effacés et ne peuvent pas être récupérés.</p>
+                    <label className="mt-2 block text-xs text-gray-400">Quand supprimer ?
+                      <select value={delDays} onChange={(e) => setDelDays(e.target.value)} className={`${inputCls} mt-1 w-full`}>
+                        <option value="1">Dans 1 jour (compte à rebours, annulable)</option>
+                        <option value="3">Dans 3 jours (compte à rebours, annulable)</option>
+                        <option value="7">Dans 7 jours (compte à rebours, annulable)</option>
+                        <option value="14">Dans 14 jours (compte à rebours, annulable)</option>
+                        <option value="30">Dans 30 jours (compte à rebours, annulable)</option>
+                        <option value="now">Tout de suite (impossible à annuler)</option>
+                      </select>
+                    </label>
+                    <p className="mt-2 text-xs text-gray-500">{delDays === 'now' ? 'Le compte est effacé immédiatement.' : 'Pendant le compte à rebours, le compte est suspendu et la personne est prévenue par e-mail. Tu peux annuler à tout moment avant la date.'} Recopie l’adresse e-mail pour confirmer.</p>
+                    <input value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder={u.email} className={`${inputCls} mt-2 w-full`} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+                    <button type="button" onClick={() => setConfirm(u.email)} className="mt-1 text-xs font-semibold text-amber-400 hover:underline">Remplir l’adresse pour moi</button>
+                    {confirm.trim().toLowerCase() !== String(u.email).toLowerCase() && <p className="mt-1 text-xs text-amber-300">Le bouton rouge s’active quand l’adresse est exactement la même.</p>}
+                    <button disabled={busy || confirm.trim().toLowerCase() !== String(u.email).toLowerCase()}
+                      onClick={() => {
+                        if (delDays === 'now') {
+                          if (!window.confirm('SUPPRESSION DÉFINITIVE ET IMMÉDIATE. Cette action ne peut PAS être annulée. Continuer ?')) return;
+                          run(() => api.delete(`/api/admin/users/${u.id}`, { data: { confirm } }), 'Compte supprimé.').then(onClose);
+                        } else {
+                          run(() => api.post(`/api/admin/users/${u.id}/schedule-delete`, { confirm, days: Number(delDays) }), `Suppression programmée dans ${delDays} jour(s).`);
+                        }
+                      }}
+                      className="mt-2 rounded-lg bg-red-600 px-3 py-2 text-sm font-bold text-white hover:bg-red-500 disabled:opacity-40">{delDays === 'now' ? 'Supprimer maintenant (définitif)' : 'Lancer le compte à rebours'}</button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -267,8 +302,8 @@ const AdminUsers = () => {
                         </div>
                       </div>
                     </td>
-                    <td className="p-3"><Badge tone={ROLE[u.role]?.[1]}>{ROLE[u.role]?.[0] || u.role}</Badge>{u.role === 'LABEL' && u.labelVerified && <BadgeCheck className="ml-1 inline h-4 w-4 text-sky-400" />}{u.certified && <BadgeCheck className="ml-1 inline h-4 w-4 text-sky-400" aria-label="Certifié" />}{u.founder && <Crown className="ml-1 inline h-4 w-4 text-amber-300" aria-label="Fondateur" />}</td>
-                    <td className="p-3"><Badge tone={STATUS[u.accountStatus]?.[1]}>{STATUS[u.accountStatus]?.[0] || u.accountStatus}</Badge>{u.accountStatus === 'SUSPENDED' && u.suspendedUntil && <p className="mt-1 text-[11px] text-gray-500">jusqu’au {fmtDate(u.suspendedUntil)}</p>}</td>
+                    <td className="p-3"><Badge tone={ROLE[u.role]?.[1]}>{ROLE[u.role]?.[0] || u.role}</Badge>{u.labelVerified && <ShieldCheck className="ml-1 inline h-4 w-4 text-emerald-400" aria-label="Identité vérifiée" title="Identité vérifiée (pas la certification)" />}{u.certified && <BadgeCheck className="ml-1 inline h-4 w-4 text-sky-400" aria-label="Certifié" />}{u.founder && <Crown className="ml-1 inline h-4 w-4 text-amber-300" aria-label="Fondateur" />}</td>
+                    <td className="p-3"><Badge tone={STATUS[u.accountStatus]?.[1]}>{STATUS[u.accountStatus]?.[0] || u.accountStatus}</Badge>{u.accountStatus === 'SUSPENDED' && u.suspendedUntil && <p className="mt-1 text-[11px] text-gray-500">jusqu’au {fmtDate(u.suspendedUntil)}</p>}{u.adminDeleteAt && <p className="mt-1 text-[11px] font-semibold text-red-300">supprimé le {fmtDate(u.adminDeleteAt)}</p>}</td>
                     <td className="p-3">{u.songs}</td>
                     <td className="p-3 text-xs">{fmtDate(u.createdAt)}</td>
                     <td className="p-3 text-xs">{fmtDate(u.lastLoginAt)}</td>

@@ -20,7 +20,7 @@ const OAuthCallback = () => {
     const key = params.get('k');
     if (!key) { setError('Lien invalide. Recommence la connexion.'); return; }
     api.post('/api/auth/oauth/exchange', { key })
-      .then(({ data }) => { const r = openSession(data); navigate(data.chooseType ? '/choisir-type' : homeOf(r.user?.role), { replace: true, state: r.restored ? { restored: true } : undefined }); })
+      .then(({ data }) => { const r = openSession(data); navigate(data.chooseType ? `/choisir-type${data.chooseType === 'password' ? '?etape=mot-de-passe' : ''}` : homeOf(r.user?.role), { replace: true, state: r.restored ? { restored: true } : undefined }); })
       .catch((e) => setError(e.response?.data?.error || 'Connexion impossible. Réessaie.'));
   }, [params, openSession, navigate]);
 

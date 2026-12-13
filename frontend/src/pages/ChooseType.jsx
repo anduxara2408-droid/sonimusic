@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Building2, Headphones, Mic2, Music } from 'lucide-react';
 import api from '../lib/api';
 import { useAuth } from '../context/AuthContext';
+import { PASSWORD_HINT, passwordProblem } from '../lib/password';
+import PasswordInput from '../components/PasswordInput';
 import { Alert, AuthShell, Field, inputClass, SubmitButton } from '../components/AuthShell';
 
 const roles = [
@@ -17,6 +19,10 @@ const HOME = { ARTIST: '/artist-dashboard', LABEL: '/label-dashboard', BEATMAKER
 const ChooseType = () => {
   const navigate = useNavigate();
   const { setSessionToken, refreshUser } = useAuth();
+  const [sp] = useSearchParams();
+  const onlyPassword = sp.get('etape') === 'mot-de-passe';
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
   const [role, setRole] = useState('LISTENER');
   const [artistName, setArtistName] = useState('');
   const [country, setCountry] = useState('');
@@ -26,12 +32,15 @@ const ChooseType = () => {
   const submit = async (e) => {
     e.preventDefault();
     setError('');
+    const problem = passwordProblem(password);
+    if (problem) return setError(problem);
+    if (password !== confirm) return setError('Les deux mots de passe ne sont pas identiques.');
     setLoading(true);
     try {
-      const { data } = await api.post('/api/account/choose-type', { role, artistName, country });
+      const { data } = await api.post('/api/account/choose-type', { role: onlyPassword ? 'LISTENER' : role, artistName, country, password });
       if (data.token) setSessionToken(data.token);
       await refreshUser();
-      navigate(HOME[role] || '/', { replace: true });
+      navigate(HOME[data.user?.role || role] || '/', { replace: true });
     } catch (err) {
       setError(err.response?.data?.error || 'Impossible pour le moment. Réessaie.');
     } finally {
@@ -40,10 +49,10 @@ const ChooseType = () => {
   };
 
   return (
-    <AuthShell title="Quel type de compte ?" subtitle="Choisis une seule fois. Tu pourras changer d’adresse ou de mot de passe dans Réglages.">
+    <AuthShell title={onlyPassword ? 'Crée ton mot de passe' : 'Finalise ton compte'} subtitle={onlyPassword ? 'Ton compte vient de Google ou Facebook. Un mot de passe solide protège ton compte et tes revenus.' : 'Choisis ton type de compte (une seule fois) et crée un mot de passe solide pour protéger ton compte.'}>
       <form onSubmit={submit} className="space-y-4">
         {error && <Alert>{error}</Alert>}
-        <div className="grid grid-cols-2 gap-2 sm:gap-3">
+        {!onlyPassword && <div className="grid grid-cols-2 gap-2 sm:gap-3">
           {roles.map((r) => (
             <button key={r.id} type="button" onClick={() => setRole(r.id)} aria-pressed={role === r.id}
               className={`rounded-2xl border p-3 text-left transition sm:p-4 ${role === r.id ? 'border-amber-500 bg-amber-500/10' : 'border-white/10 bg-white/[0.03] hover:border-white/25'}`}>
@@ -52,17 +61,23 @@ const ChooseType = () => {
               <p className="mt-0.5 text-xs leading-snug text-gray-400">{r.text}</p>
             </button>
           ))}
-        </div>
-        {role !== 'LISTENER' && (
+        </div>}
+        {!onlyPassword && role !== 'LISTENER' && (
           <Field label={role === 'LABEL' ? 'Nom du label' : role === 'BEATMAKER' ? 'Nom de beatmaker' : 'Nom d’artiste'}>
             <input required minLength={2} maxLength={100} value={artistName} onChange={(e) => setArtistName(e.target.value)} className={inputClass} placeholder={role === 'LABEL' ? 'Ex. : Sahel Records' : 'Ton nom de scène'} />
           </Field>
         )}
-        {role === 'LABEL' && (
+        {!onlyPassword && role === 'LABEL' && (
           <Field label="Pays du label">
             <input required maxLength={100} value={country} onChange={(e) => setCountry(e.target.value)} className={inputClass} placeholder="Mauritanie, Sénégal, Mali…" />
           </Field>
         )}
+        <Field label="Mot de passe" hint={PASSWORD_HINT}>
+          <PasswordInput required minLength={10} maxLength={72} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={inputClass} />
+        </Field>
+        <Field label="Répète le mot de passe">
+          <PasswordInput required minLength={10} maxLength={72} autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className={inputClass} />
+        </Field>
         <SubmitButton loading={loading}>Continuer</SubmitButton>
       </form>
     </AuthShell>

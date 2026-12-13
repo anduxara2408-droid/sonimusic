@@ -23,7 +23,7 @@ export const Confidentialite = () => (
       <li><b>Activité :</b> titres écoutés, j'aime, abonnements, commentaires, partages. Ces données servent aux statistiques et aux classements.</li>
       <li><b>Auditeurs non connectés :</b> pour compter les écoutes sans tricherie, nous calculons une empreinte anonyme irréversible. L'adresse IP n'est jamais enregistrée en clair.</li>
       <li><b>Achats :</b> titre, projet ou beat acheté, montant, moyen de paiement et référence de transaction. Nous ne stockons jamais de code secret ni de mot de passe de portefeuille mobile.</li>
-      <li><b>Labels et certification :</b> pour vérifier un label ou une certification, nous demandons une pièce d'identité et une photo prise en direct. Seule l'équipe les voit, et elles sont effacées après la décision.</li>
+      <li><b>Labels et certification :</b> pour vérifier un label ou une certification, nous demandons une pièce d'identité et une photo du visage. Le visage et le nom légal doivent être identiques à ceux de la pièce. Ces documents sont gardés dans un espace privé, vus uniquement par l'administrateur, pour la vérification et pour résoudre d'éventuels problèmes. Ils sont effacés à la suppression définitive du compte.</li>
       <li><b>Messagerie :</b> les messages privés sont chiffrés de bout en bout. Nous ne pouvons pas les lire.</li>
       <li><b>Assistant et rédacteur (IA) :</b> les questions que tu leur poses sont traitées par des services d'intelligence artificielle tiers, et nous les gardons pour améliorer les réponses. N'y écris jamais de mot de passe ni d'information personnelle sensible.</li>
     </ul>
@@ -118,7 +118,7 @@ export const ArtistesLabels = () => (
     </ul>
     <H>Labels</H>
     <ul className="list-disc space-y-1 pl-5">
-      <li>Un label doit être vérifié par l'équipe avant d'inviter des artistes : pièce d'identité du responsable et photo prise en direct. Les documents sont effacés après la décision.</li>
+      <li>Un label doit être vérifié par l'équipe avant d'inviter des artistes : pièce d'identité du responsable et photo de son visage (identique à la pièce). Les documents sont gardés dans un espace privé, accessible uniquement à l'administrateur.</li>
       <li>Un artiste rejoint un label seulement s'il accepte l'invitation, et peut le quitter à tout moment. Il ne peut appartenir qu'à un seul label à la fois.</li>
       <li>Le label voit les statistiques de ses artistes et dispose d'une page publique. Il ne peut pas modifier leurs comptes ni leurs titres.</li>
     </ul>

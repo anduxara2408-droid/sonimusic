@@ -112,7 +112,7 @@ export function registerAdminRoutes(app, deps) {
     vals.push((page - 1) * 30);
     const { rows } = await pool.query(
       `SELECT u.id, u.email, u.name, u."artistName", u.handle, u."signupLocation", u."lastLocation", u.role, u."accountStatus", u."emailVerified", u."labelVerified", u.founder, u.verified, (u.verified OR EXISTS (SELECT 1 FROM "BadgeSub" bs WHERE bs."userId" = u.id AND bs."activateAt" <= NOW() AND bs."endsAt" > NOW())) AS certified, (SELECT bs."endsAt" FROM "BadgeSub" bs WHERE bs."userId" = u.id) AS "badgeEndsAt", u."founderNote", u.country, u."profilePic",
-              u."createdAt", u."lastLoginAt", u."deleteAt", u."suspendedUntil", u."closeReason",
+              u."createdAt", u."lastLoginAt", u."deleteAt", u."adminDeleteAt", u."suspendedUntil", u."closeReason",
               (SELECT COUNT(*)::int FROM "Song" s WHERE s."artistId" = u.id AND s.status = 'ACCEPTED') AS songs,
               (SELECT COUNT(*)::int FROM "Strike" k WHERE k."userId" = u.id AND k."expiresAt" > NOW()) AS strikes
          FROM "User" u WHERE ${w} ORDER BY u."createdAt" DESC LIMIT 30 OFFSET $${vals.length}`, vals,
@@ -157,6 +157,7 @@ export function registerAdminRoutes(app, deps) {
         await pool.query(`UPDATE "User" SET "accountStatus" = 'ACTIVE', "closeReason" = NULL, "suspendedUntil" = NULL WHERE id = $1`, [id]);
         await pool.query(`UPDATE "Song" SET status = 'ACCEPTED' WHERE "artistId" = $1 AND status = 'ACCOUNT_HIDDEN'`, [id]);
       }
+      if (action === 'unsuspend') await pool.query('UPDATE "User" SET "adminDeleteAt" = NULL WHERE id = $1', [id]); // lever la suspension annule aussi une suppression programmée
       audit(req, `user.${action}`, 'User', id, { reason, until });
     }
     if (action === 'certify' || action === 'uncertify') {
@@ -178,11 +179,52 @@ export function registerAdminRoutes(app, deps) {
     res.json({ success: true });
   }));
 
+  // Compte officiel (SONIMUSIC) : jamais supprimable depuis l'administration.
+  const isOfficial = (t) => t.role === 'LABEL' && t.handle === 'sonimusic';
+
+  // Suppression avec compte à rebours : le compte est suspendu, puis supprimé à l'échéance, sauf si tu annules avant.
+  app.post('/api/admin/users/:id/schedule-delete', ...A, safe(async (req, res) => {
+    const id = toInt(req.params.id);
+    const target = id && (await pool.query('SELECT * FROM "User" WHERE id = $1', [id])).rows[0];
+    if (!target) return res.status(404).json({ error: 'Compte introuvable' });
+    if (target.id === req.user.id || target.role === 'ADMIN') return res.status(403).json({ error: 'Impossible de supprimer un administrateur' });
+    if (isOfficial(target)) return res.status(403).json({ error: 'Le compte officiel SONIMUSIC ne peut pas être supprimé.' });
+    if (String(req.body?.confirm || '').trim().toLowerCase() !== String(target.email).trim().toLowerCase()) return res.status(400).json({ error: 'Recopie l’adresse e-mail du compte pour confirmer' });
+    const days = Number(req.body?.days);
+    if (![1, 3, 7, 14, 30].includes(days)) return res.status(400).json({ error: 'Choisis le délai avant la suppression' });
+    const at = new Date(Date.now() + days * 86400000);
+    await pool.query(`UPDATE "User" SET "accountStatus" = 'SUSPENDED', "closeReason" = 'Suppression programmée par l’équipe', "suspendedUntil" = NULL, "adminDeleteAt" = $1, "tokenVersion" = "tokenVersion" + 1 WHERE id = $2`, [at, id]);
+    await pool.query(`UPDATE "Song" SET status = 'ACCOUNT_HIDDEN' WHERE "artistId" = $1 AND status = 'ACCEPTED'`, [id]);
+    invalidateUserCache(id);
+    audit(req, 'user.schedule-delete', 'User', id, { email: target.email, days });
+    sendEmail({ to: target.email, ...simpleTpl({ subject: 'Ton compte SONIMUSIC sera supprimé', title: 'Suppression de ton compte programmée', badge: 'Compte', accent: 'red', to: target.email,
+      bodyHtml: para(`Bonjour ${escapeHtmlEmail(target.name || '')},`) + para(`L’équipe SONIMUSIC a programmé la suppression définitive de ton compte le <b>${fmtDate(at)}</b>. D’ici là, ton compte est suspendu.`)
+        + para('Si tu penses qu’il s’agit d’une erreur, contacte-nous avant cette date.'),
+      cta: { label: 'Contacter le service client', url: `${frontendUrl}/contact?type=compte` } }) }).catch(() => {});
+    res.json({ success: true, adminDeleteAt: at });
+  }));
+
+  app.post('/api/admin/users/:id/cancel-delete', ...A, safe(async (req, res) => {
+    const id = toInt(req.params.id);
+    const target = id && (await pool.query('SELECT * FROM "User" WHERE id = $1 AND "adminDeleteAt" IS NOT NULL', [id])).rows[0];
+    if (!target) return res.status(404).json({ error: 'Aucune suppression programmée pour ce compte' });
+    await pool.query('UPDATE "User" SET "adminDeleteAt" = NULL WHERE id = $1', [id]);
+    if (liftSuspension) await liftSuspension(target);
+    else {
+      await pool.query(`UPDATE "User" SET "accountStatus" = 'ACTIVE', "closeReason" = NULL, "suspendedUntil" = NULL WHERE id = $1`, [id]);
+      await pool.query(`UPDATE "Song" SET status = 'ACCEPTED' WHERE "artistId" = $1 AND status = 'ACCOUNT_HIDDEN'`, [id]);
+    }
+    invalidateUserCache(id);
+    audit(req, 'user.cancel-delete', 'User', id, { email: target.email });
+    res.json({ success: true });
+  }));
+
   app.delete('/api/admin/users/:id', ...A, safe(async (req, res) => {
     const id = toInt(req.params.id);
     const target = id && (await pool.query('SELECT * FROM "User" WHERE id = $1', [id])).rows[0];
     if (!target) return res.status(404).json({ error: 'Compte introuvable' });
     if (target.role === 'ADMIN') return res.status(403).json({ error: 'Impossible de supprimer un administrateur' });
+    if (isOfficial(target)) return res.status(403).json({ error: 'Le compte officiel SONIMUSIC ne peut pas être supprimé.' });
     if (String(req.body?.confirm || '').trim().toLowerCase() !== String(target.email).trim().toLowerCase()) return res.status(400).json({ error: 'Recopie l’adresse e-mail du compte pour confirmer' });
     await purgeUser(target);
     invalidateUserCache(id);
