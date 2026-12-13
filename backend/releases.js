@@ -593,8 +593,8 @@ export function registerReleaseRoutes(app, deps) {
           if (!preview) return res.status(400).json({ error: `Titre ${i + 1} : l'extrait d'écoute n'a pas été préparé.` });
         }
         const credits = {
-          composer: str(t.credits?.composer, 200), lyricist: str(t.credits?.lyricist, 200),
-          producer: str(t.credits?.producer, 200), performers: str(t.credits?.performers, 300),
+          composer: str(t.credits?.composer, 400), lyricist: str(t.credits?.lyricist, 400),
+          producer: str(t.credits?.producer, 400), performers: str(t.credits?.performers, 300),
         };
         if (!credits.composer || !credits.producer) return res.status(400).json({ error: `Titre ${i + 1} : indique au moins le compositeur et le producteur.` });
         const dup = audio.checks?.duplicates || [];

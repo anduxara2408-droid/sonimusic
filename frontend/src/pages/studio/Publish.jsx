@@ -7,6 +7,8 @@ import api, { API_URL } from '../../lib/api';
 import { FeaturingPicker, LabelPicker } from '../../components/studio/PeoplePicker';
 import { useAuth } from '../../context/AuthContext';
 import { analyzeAudio, analyzeCover, describeAudioChecks, makePreview, sha256File } from '../../lib/mediaChecks';
+import { AUDIO_ACCEPT, isAudioFile, prepareCover } from '../../lib/autoFix';
+import NameList from '../../components/studio/NameList';
 import { errorMessage, uploadFile } from '../../lib/upload';
 import { artistNet, conversions, formatMRU, PAYOUT_MIN, useRates } from '../../lib/money';
 
@@ -235,8 +237,8 @@ const Publish = () => {
   const addAudio = async (files) => {
     setError('');
     const max = KINDS[kind].max;
-    const accepted = files.filter((f) => /\.(mp3|wav|flac)$/i.test(f.name));
-    if (accepted.length < files.length) setError('Certains fichiers ont été ignorés : seuls MP3, WAV et FLAC sont acceptés.');
+    const accepted = files.filter(isAudioFile);
+    if (accepted.length < files.length) setError('Certains fichiers ont été ignorés : ce ne sont pas des fichiers audio.');
     const room = max - tracks.length;
     if (room <= 0) { setError(`Un ${KINDS[kind].label} contient au maximum ${max} titres.`); return; }
     const list = accepted.slice(0, room).map((file) => ({
@@ -265,7 +267,7 @@ const Publish = () => {
       updateTrack(t.id, { state: 'uploading' });
       const sha = await sha256File(t.file).catch(() => null);
       const res = await uploadFile(t.file, 'audio', {
-        sha256: sha, fingerprint: analysis.fingerprint, clientChecks: analysis.checks,
+        sha256: sha, fingerprint: analysis.fingerprint, clientChecks: analysis.checks, buffer: analysis.buffer,
         onProgress: (p) => updateTrack(t.id, { progress: p, state: p >= 1 ? 'checking' : 'uploading' }),
       });
       updateTrack(t.id, {
@@ -306,12 +308,18 @@ const Publish = () => {
     setError('');
     const c = { file, state: 'analyzing', progress: 0, errors: [], warnings: [] };
     setCover(c);
-    const a = await analyzeCover(file);
-    setCover({ ...c, ...a, state: a.errors.length ? 'error' : 'uploading' });
+    // Image non carrée, trop petite, WebP… : elle est mise aux normes automatiquement, sans rien demander.
+    let ready = file;
+    try { ready = await prepareCover(file); } catch (err) {
+      setCover({ ...c, state: 'error', errors: [errorMessage(err, "Cette image n'a pas pu être lue.")] });
+      return;
+    }
+    const a = await analyzeCover(ready);
+    setCover({ ...c, file: ready, ...a, state: a.errors.length ? 'error' : 'uploading' });
     if (a.errors.length) return;
     try {
-      const res = await uploadFile(file, 'cover', {
-        clientChecks: { blurry: a.blurry },
+      const res = await uploadFile(ready, 'cover', {
+        prepared: true, clientChecks: { blurry: a.blurry },
         onProgress: (p) => setCover((s) => (s ? { ...s, progress: p, state: p >= 1 ? 'checking' : 'uploading' } : s)),
       });
       setCover((s) => ({
@@ -571,9 +579,9 @@ const Publish = () => {
         {step === 1 && (
           <div>
             <h2 className="text-xl font-bold text-white">Fichiers audio</h2>
-            <p className="mt-1 text-sm text-gray-400">WAV ou FLAC recommandés (16 ou 24 bits, 44,1 kHz minimum). MP3 accepté à partir de 128 kbit/s, 320 conseillé. 250 Mo maximum par titre.</p>
+            <p className="mt-1 text-sm text-gray-400">Envoie ton son tel quel : MP3, WAV, FLAC, mais aussi M4A ou un son reçu sur WhatsApp. SONIMUSIC le met aux normes automatiquement.</p>
             <div className="mt-5">
-              <Dropzone accept=".mp3,.wav,.flac,audio/mpeg,audio/wav,audio/flac" multiple={kind !== 'SINGLE' || tracks.length === 0} onFiles={addAudio} disabled={tracks.length >= KINDS[kind].max}>
+              <Dropzone accept={AUDIO_ACCEPT} multiple={kind !== 'SINGLE' || tracks.length === 0} onFiles={addAudio} disabled={tracks.length >= KINDS[kind].max}>
                 <Upload className="h-8 w-8 text-amber-400" />
                 <p className="mt-3 font-semibold text-white">Glisse tes fichiers ici ou clique pour choisir</p>
                 <p className="mt-1 text-xs text-gray-500">{tracks.length}/{KINDS[kind].max} titres · minimum {KINDS[kind].min}</p>
@@ -630,13 +638,13 @@ const Publish = () => {
         {step === 2 && (
           <div>
             <h2 className="text-xl font-bold text-white">Pochette</h2>
-            <p className="mt-1 text-sm text-gray-400">Image carrée JPG ou PNG, 3000 × 3000 px recommandé (1400 px minimum), en couleurs RVB, 10 Mo maximum. Pas de texte flou, de logo de marque, de lien web, de numéro de téléphone ni de contenu choquant.</p>
+            <p className="mt-1 text-sm text-gray-400">Envoie ton image comme elle est : si elle n’est pas carrée, trop petite ou dans un autre format, SONIMUSIC l’ajuste automatiquement, sans la couper. Idéal : 3000 × 3000 px. Pas de texte flou, de logo de marque, de lien web, de numéro de téléphone ni de contenu choquant.</p>
             <div className="mt-5 grid gap-6 sm:grid-cols-[240px_1fr]">
               <div className="aspect-square overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]">
                 {cover?.previewUrl ? <img src={cover.previewUrl} alt="Aperçu de la pochette" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center"><Image className="h-12 w-12 text-gray-600" /></div>}
               </div>
               <div>
-                <Dropzone accept="image/jpeg,image/png" onFiles={addCover}>
+                <Dropzone accept="image/*" onFiles={addCover}>
                   <Upload className="h-7 w-7 text-amber-400" />
                   <p className="mt-2 font-semibold text-white">{cover ? 'Remplacer la pochette' : 'Choisir une image'}</p>
                 </Dropzone>
@@ -748,9 +756,9 @@ const Publish = () => {
                     <div className="grid gap-4 border-t border-white/5 p-4 sm:grid-cols-2">
                       <div><label className={label}>Nom du titre</label><input className={input} maxLength={120} value={t.title} onChange={(e) => updateTrack(t.id, { title: e.target.value })} /></div>
                       <div className="sm:col-span-2"><label className={label}>Featuring sur ce titre</label><FeaturingPicker value={t.featuring} selfId={user?.id} onChange={(v) => updateTrack(t.id, { featuring: v })} /></div>
-                      <div><label className={label}>Compositeur(s) *</label><input className={input} maxLength={200} value={t.composer} onChange={(e) => updateTrack(t.id, { composer: e.target.value })} placeholder="Noms réels ou de scène" /></div>
-                      <div><label className={label}>Auteur(s) des paroles</label><input className={input} maxLength={200} value={t.lyricist} onChange={(e) => updateTrack(t.id, { lyricist: e.target.value })} /></div>
-                      <div><label className={label}>Producteur / beatmaker *</label><input className={input} maxLength={200} value={t.producer} onChange={(e) => updateTrack(t.id, { producer: e.target.value })} /></div>
+                      <div><label className={label}>Compositeur(s) *</label><NameList inputClass={input} value={t.composer} onChange={(v) => updateTrack(t.id, { composer: v })} placeholder="Nom réel ou de scène" /></div>
+                      <div><label className={label}>Auteur(s) des paroles</label><NameList inputClass={input} value={t.lyricist} onChange={(v) => updateTrack(t.id, { lyricist: v })} placeholder="Nom réel ou de scène" /></div>
+                      <div><label className={label}>Producteur / beatmaker *</label><NameList inputClass={input} value={t.producer} onChange={(v) => updateTrack(t.id, { producer: v })} placeholder="Nom du beatmaker" /></div>
                       <div><label className={label}>Code ISRC (facultatif)</label><input className={input} maxLength={15} value={t.isrc} onChange={(e) => updateTrack(t.id, { isrc: e.target.value.toUpperCase() })} placeholder="FR-XXX-26-00001" /></div>
                       <label className="flex items-center gap-3 text-sm text-gray-300"><input type="checkbox" checked={t.explicit || info.explicit} disabled={info.explicit} onChange={(e) => updateTrack(t.id, { explicit: e.target.checked })} className="h-4 w-4 accent-amber-500" />Titre explicite</label>
                     </div>

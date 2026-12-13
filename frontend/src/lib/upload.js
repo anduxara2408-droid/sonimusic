@@ -1,5 +1,6 @@
 import api, { API_URL } from './api';
 import { makeThumb } from './image';
+import { prepareAudio, prepareCover, AUDIO_FIXABLE, COVER_FIXABLE } from './autoFix';
 
 const put = (url, file, { contentType, onProgress, auth }) => new Promise((resolve, reject) => {
   const xhr = new XMLHttpRequest();
@@ -20,8 +21,17 @@ const put = (url, file, { contentType, onProgress, auth }) => new Promise((resol
 /**
  * Envoie un fichier puis demande sa vérification au serveur.
  * Essaie l'envoi direct vers le stockage ; en cas de blocage, passe par le serveur.
+ * Les sons et les pochettes non conformes sont convertis automatiquement, sans rien demander à l'utilisateur :
+ * avant l'envoi si le format est inhabituel, ou après un refus du serveur (un seul nouvel essai).
  */
-export const uploadFile = async (file, kind, { onProgress, sha256, fingerprint, clientChecks, parentId } = {}) => {
+export const uploadFile = async (original, kind, {
+  onProgress, sha256, fingerprint, clientChecks, parentId, buffer, prepared = false, retried = false,
+} = {}) => {
+  let file = original;
+  if (!prepared) {
+    if (kind === 'audio' || kind === 'beat') file = await prepareAudio(original, { buffer });
+    else if (kind === 'cover') file = await prepareCover(original);
+  }
   const { data: sign } = await api.post('/api/uploads/sign', {
     kind, fileName: file.name, size: file.size, mime: file.type, ...(parentId ? { parentId } : {}),
   });
@@ -33,6 +43,17 @@ export const uploadFile = async (file, kind, { onProgress, sha256, fingerprint, 
     await put(`${API_URL}${sign.proxyUrl}`, file, { contentType: sign.contentType, onProgress, auth: true });
   }
   const { data } = await api.post(`/api/uploads/${sign.uploadId}/complete`, { sha256, fingerprint, clientChecks }, { timeout: 60000 });
+  // Refus corrigeable : on convertit le fichier d'origine et on le renvoie une seule fois.
+  if (!data?.ok && !retried) {
+    const errors = data?.errors || [];
+    const audio = (kind === 'audio' || kind === 'beat') && errors.some((e) => AUDIO_FIXABLE.test(e));
+    const cover = kind === 'cover' && errors.some((e) => COVER_FIXABLE.test(e));
+    if (audio || cover) {
+      const fixed = audio ? await prepareAudio(original, { buffer, force: true }) : await prepareCover(original, { force: true });
+      onProgress?.(0);
+      return uploadFile(fixed, kind, { onProgress, sha256, fingerprint, clientChecks, parentId, prepared: true, retried: true });
+    }
+  }
   // Pochette : on envoie aussi une version légère (affichage rapide sur téléphone). Sans effet sur l'original ; si ça échoue, la pochette reste utilisable.
   if (kind === 'cover' && data?.ok) {
     try {
@@ -45,4 +66,4 @@ export const uploadFile = async (file, kind, { onProgress, sha256, fingerprint, 
 };
 
 export const errorMessage = (err, fallback = 'Une erreur est survenue.') =>
-  err?.response?.data?.error || (err?.message === 'network' ? 'Connexion interrompue. Vérifie ton réseau et réessaie.' : fallback);
+  err?.response?.data?.error || err?.userMessage || (err?.message === 'network' ? 'Connexion interrompue. Vérifie ton réseau et réessaie.' : fallback);
