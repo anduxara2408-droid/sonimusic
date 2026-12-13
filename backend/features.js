@@ -349,7 +349,7 @@ export function registerFeatureRoutes(app, deps) {
   app.get('/api/charts/top-songs', async (req, res) => {
     try {
       const period = req.query.period === 'all' ? 'all' : periodOf(req.query.period);
-      const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 50);
+      const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 100);
       let rows = [];
       if (period !== 'all') {
         const r = await pool.query(
@@ -363,9 +363,10 @@ export function registerFeatureRoutes(app, deps) {
         );
         rows = r.rows;
       }
-      if (rows.length === 0) {
+      // Classement vrai : une période sans écoute reste vide (on ne remplace jamais par un autre classement).
+      if (period === 'all') {
         const r = await pool.query(
-          `${SONG_SELECT} WHERE s.status = 'ACCEPTED' ORDER BY s.plays DESC, s."createdAt" DESC, s.id DESC LIMIT $1`,
+          `${SONG_SELECT} WHERE s.status = 'ACCEPTED' AND s.plays > 0 ORDER BY s.plays DESC, s."createdAt" DESC, s.id DESC LIMIT $1`,
           [limit]
         );
         rows = r.rows;
@@ -418,16 +419,16 @@ export function registerFeatureRoutes(app, deps) {
 
   // Score d'un artiste sur la période : écoutes + 3 x j'aime + 5 x nouveaux abonnés + 2 x partages.
   const artistScores = async (period, limit) => {
-    const interval = PERIOD_INTERVALS[period];
+    const interval = PERIOD_INTERVALS[period] || null; // null = depuis toujours
     const r = await pool.query(
       `WITH a AS (SELECT id, name, "artistName", "profilePic", country FROM "User" WHERE role IN ('ARTIST', 'LABEL')),
        p AS (SELECT s."artistId" AS id, COUNT(*) AS n FROM "Play" pl JOIN "Song" s ON s.id = pl."songId"
-             WHERE pl."createdAt" > NOW() - $1::interval AND s.status = 'ACCEPTED' GROUP BY s."artistId"),
+             WHERE ($1::text IS NULL OR pl."createdAt" > NOW() - ($1::text)::interval) AND s.status = 'ACCEPTED' GROUP BY s."artistId"),
        l AS (SELECT s."artistId" AS id, COUNT(*) AS n FROM "Favorite" f JOIN "Song" s ON s.id = f."songId"
-             WHERE f."createdAt" > NOW() - $1::interval AND s.status = 'ACCEPTED' GROUP BY s."artistId"),
-       f AS (SELECT "artistId" AS id, COUNT(*) AS n FROM "Follow" WHERE "createdAt" > NOW() - $1::interval GROUP BY "artistId"),
+             WHERE ($1::text IS NULL OR f."createdAt" > NOW() - ($1::text)::interval) AND s.status = 'ACCEPTED' GROUP BY s."artistId"),
+       f AS (SELECT "artistId" AS id, COUNT(*) AS n FROM "Follow" WHERE ($1::text IS NULL OR "createdAt" > NOW() - ($1::text)::interval) GROUP BY "artistId"),
        sh AS (SELECT s."artistId" AS id, COUNT(*) AS n FROM "Share" x JOIN "Song" s ON s.id = x."songId"
-              WHERE x."createdAt" > NOW() - $1::interval AND s.status = 'ACCEPTED' GROUP BY s."artistId")
+              WHERE ($1::text IS NULL OR x."createdAt" > NOW() - ($1::text)::interval) AND s.status = 'ACCEPTED' GROUP BY s."artistId")
        SELECT a.*, COALESCE(p.n,0) AS plays, COALESCE(l.n,0) AS likes, COALESCE(f.n,0) AS "newFollowers", COALESCE(sh.n,0) AS shares,
               COALESCE(p.n,0) + 3*COALESCE(l.n,0) + 5*COALESCE(f.n,0) + 2*COALESCE(sh.n,0) AS score
        FROM a LEFT JOIN p ON p.id = a.id LEFT JOIN l ON l.id = a.id LEFT JOIN f ON f.id = a.id LEFT JOIN sh ON sh.id = a.id
@@ -444,11 +445,83 @@ export function registerFeatureRoutes(app, deps) {
 
   app.get('/api/charts/artists', async (req, res) => {
     try {
-      const period = periodOf(req.query.period);
-      const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 10, 1), 50);
+      const period = req.query.period === 'all' ? 'all' : periodOf(req.query.period);
+      const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 10, 1), 100);
       res.json({ period, artists: await artistScores(period, limit) });
     } catch (error) {
       console.error('Erreur classement artistes:', error.message);
+      res.status(500).json({ error: 'Erreur serveur' });
+    }
+  });
+
+  // Albums, EP et singles populaires : classés par écoutes réelles de leurs titres (rien d'inventé : zéro écoute = absent).
+  app.get('/api/charts/releases', async (req, res) => {
+    try {
+      const period = req.query.period === 'all' ? 'all' : periodOf(req.query.period);
+      const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 100);
+      const interval = period === 'all' ? null : PERIOD_INTERVALS[period];
+      const { rows } = await pool.query(
+        `SELECT r.id, r.kind, r.title, r."primaryArtist", r."coverUrl", r."artistId", r.mode, r.price,
+                COALESCE(u."artistName", u.name) AS "artistName", x.plays
+           FROM (SELECT s."releaseId", COUNT(*)::int AS plays
+                   FROM "Play" pl JOIN "Song" s ON s.id = pl."songId"
+                  WHERE s."releaseId" IS NOT NULL AND s.status = 'ACCEPTED'
+                    AND ($1::text IS NULL OR pl."createdAt" > NOW() - ($1::text)::interval)
+                  GROUP BY s."releaseId") x
+           JOIN "Release" r ON r.id = x."releaseId" AND r.status = 'PUBLISHED'
+           JOIN "User" u ON u.id = r."artistId"
+          WHERE x.plays > 0
+          ORDER BY x.plays DESC, r.id DESC LIMIT $2`, [interval, limit],
+      );
+      res.json({ period, releases: rows });
+    } catch (error) {
+      console.error('Erreur classement sorties:', error.message);
+      res.status(500).json({ error: 'Erreur serveur' });
+    }
+  });
+
+  // « Écoutés récemment » : les derniers titres écoutés par la personne connectée (jamais ceux des autres).
+  app.get('/api/me/recent-plays', authenticateToken, async (req, res) => {
+    try {
+      const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 50);
+      const r = await pool.query(
+        `SELECT x.*, rp."lastAt" FROM (
+           SELECT "songId", MAX("createdAt") AS "lastAt" FROM "Play" WHERE "userId" = $1 GROUP BY "songId"
+         ) rp
+         JOIN LATERAL (${SONG_SELECT} WHERE s.id = rp."songId" AND s.status = 'ACCEPTED') x ON true
+         ORDER BY rp."lastAt" DESC LIMIT $2`, [req.user.id, limit],
+      );
+      res.json(r.rows.map(withArtist));
+    } catch (error) {
+      console.error('Erreur écoutes récentes:', error.message);
+      res.status(500).json({ error: 'Erreur serveur' });
+    }
+  });
+
+  // « Conçu pour vous » : des titres proches de ce que la personne écoute, aime ou suit. Sans habitude d'écoute : liste vide.
+  app.get('/api/charts/for-you', authenticateToken, async (req, res) => {
+    try {
+      const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 50);
+      const r = await pool.query(
+        `WITH g AS (
+           SELECT LOWER(TRIM(s.genre)) AS genre, COUNT(*) AS n FROM "Play" pl JOIN "Song" s ON s.id = pl."songId"
+            WHERE pl."userId" = $1 AND s.genre IS NOT NULL AND TRIM(s.genre) <> '' GROUP BY 1
+           UNION ALL
+           SELECT LOWER(TRIM(s.genre)), COUNT(*) * 3 FROM "Favorite" f JOIN "Song" s ON s.id = f."songId"
+            WHERE f."userId" = $1 AND s.genre IS NOT NULL AND TRIM(s.genre) <> '' GROUP BY 1
+         ),
+         tg AS (SELECT genre, SUM(n) AS n FROM g GROUP BY genre ORDER BY SUM(n) DESC LIMIT 3),
+         fa AS (SELECT "artistId" FROM "Follow" WHERE "followerId" = $1)
+         SELECT x.* FROM (SELECT s.id FROM "Song" s
+            WHERE s.status = 'ACCEPTED'
+              AND (LOWER(TRIM(s.genre)) IN (SELECT genre FROM tg) OR s."artistId" IN (SELECT "artistId" FROM fa))
+              AND s.id NOT IN (SELECT "songId" FROM "Favorite" WHERE "userId" = $1)
+            ORDER BY (s."artistId" IN (SELECT "artistId" FROM fa)) DESC, s.plays DESC, s."createdAt" DESC LIMIT $2) pick
+         JOIN LATERAL (${SONG_SELECT} WHERE s.id = pick.id) x ON true`, [req.user.id, limit],
+      );
+      res.json(r.rows.map(withArtist));
+    } catch (error) {
+      console.error('Erreur conçu pour vous:', error.message);
       res.status(500).json({ error: 'Erreur serveur' });
     }
   });
