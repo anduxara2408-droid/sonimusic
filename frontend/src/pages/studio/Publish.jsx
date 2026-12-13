@@ -32,6 +32,8 @@ const LABEL_ACCESS = [
   { id: 'FULL', title: 'Nom + statistiques + ventes', text: 'Le label voit aussi les ventes et les revenus de cette sortie.' },
 ];
 const DRAFT_KEY = 'sonimusic:lastDraft';
+const isrcOk = (v) => !v || /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/.test(String(v).toUpperCase().replace(/[-\s]/g, ''));
+const trackComplete = (t) => Boolean(t.title.trim() && t.composer.trim() && t.producer.trim() && isrcOk(t.isrc));
 const featText = (list) => (list || []).map((f) => f.name).join(', ');
 const STEPS = ['Type', 'Audio', 'Pochette', 'Infos', 'Récapitulatif'];
 
@@ -745,13 +747,39 @@ const Publish = () => {
             )}
 
             <section>
-              <h3 className="text-lg font-bold text-white">Titres et crédits</h3>
+              <h3 className="text-lg font-bold text-white">{tracks.length > 1 ? 'Informations de chaque titre' : 'Titres et crédits'}</h3>
+              {tracks.length > 1 && (
+                <p className="mt-1 text-sm text-gray-400">
+                  Remplis les informations du titre 1, puis du titre 2, et ainsi de suite. Le nom, le compositeur et le producteur sont obligatoires pour chaque titre. La pochette est commune à tout le projet.
+                </p>
+              )}
+              {tracks.length > 1 && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {tracks.map((t, i) => {
+                    const complete = trackComplete(t);
+                    return (
+                      <a key={t.id} href={`#titre-${t.id}`} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold ${complete ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' : 'border-amber-500/40 bg-amber-500/10 text-amber-200'}`}>
+                        {complete ? <Check className="h-3.5 w-3.5" /> : <AlertCircle className="h-3.5 w-3.5" />}Titre {i + 1}
+                      </a>
+                    );
+                  })}
+                </div>
+              )}
               <div className="mt-4 space-y-4">
                 {tracks.map((t, i) => (
-                  <details key={t.id} open={tracks.length <= 3 || i === 0} className="group rounded-2xl border border-white/10 bg-white/[0.02]">
+                  <details key={t.id} id={`titre-${t.id}`} open={tracks.length <= 7 || i === 0} className="group scroll-mt-24 rounded-2xl border border-white/10 bg-white/[0.02]">
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4">
-                      <span className="truncate font-semibold text-white">{i + 1}. {t.title || 'Sans titre'}</span>
-                      <ChevronRight className="h-4 w-4 flex-shrink-0 text-gray-500 transition group-open:rotate-90" />
+                      <span className="flex min-w-0 items-center gap-3">
+                        <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-amber-500 text-sm font-black text-black">{i + 1}</span>
+                        <span className="min-w-0">
+                          <span className="block truncate font-semibold text-white">{t.title || 'Sans titre'}</span>
+                          <span className="block text-xs text-gray-400">Titre {i + 1} sur {tracks.length}</span>
+                        </span>
+                      </span>
+                      <span className="flex flex-shrink-0 items-center gap-2">
+                        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${trackComplete(t) ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}`}>{trackComplete(t) ? 'Complet' : 'À compléter'}</span>
+                        <ChevronRight className="h-4 w-4 text-gray-500 transition group-open:rotate-90" />
+                      </span>
                     </summary>
                     <div className="grid gap-4 border-t border-white/5 p-4 sm:grid-cols-2">
                       <div><label className={label}>Nom du titre</label><input className={input} maxLength={120} value={t.title} onChange={(e) => updateTrack(t.id, { title: e.target.value })} /></div>
@@ -760,6 +788,7 @@ const Publish = () => {
                       <div><label className={label}>Auteur(s) des paroles</label><NameList inputClass={input} value={t.lyricist} onChange={(v) => updateTrack(t.id, { lyricist: v })} placeholder="Nom réel ou de scène" /></div>
                       <div><label className={label}>Producteur / beatmaker *</label><NameList inputClass={input} value={t.producer} onChange={(v) => updateTrack(t.id, { producer: v })} placeholder="Nom du beatmaker" /></div>
                       <div><label className={label}>Code ISRC (facultatif)</label><input className={input} maxLength={15} value={t.isrc} onChange={(e) => updateTrack(t.id, { isrc: e.target.value.toUpperCase() })} placeholder="FR-XXX-26-00001" /></div>
+                      <div className="sm:col-span-2"><label className={label}>Interprète(s) (facultatif)</label><NameList inputClass={input} value={t.performers} onChange={(v) => updateTrack(t.id, { performers: v })} placeholder="Qui chante sur ce titre" /></div>
                       <label className="flex items-center gap-3 text-sm text-gray-300"><input type="checkbox" checked={t.explicit || info.explicit} disabled={info.explicit} onChange={(e) => updateTrack(t.id, { explicit: e.target.checked })} className="h-4 w-4 accent-amber-500" />Titre explicite</label>
                     </div>
                   </details>
