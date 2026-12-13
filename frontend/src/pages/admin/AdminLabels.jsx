@@ -56,9 +56,12 @@ const AdminLabels = () => {
                   <td className="p-3 text-xs">{new Date(l.createdAt).toLocaleDateString('fr-FR')}</td>
                   <td className="p-3">
                     {l.labelVerified ? (
-                      <button onClick={() => verify(l, false)} className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300 hover:bg-red-500/15 hover:text-red-300"><ShieldCheck className="h-3.5 w-3.5" /> Identité vérifiée</button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300"><ShieldCheck className="h-3.5 w-3.5" /> Identité vérifiée</span>
+                        <button onClick={() => verify(l, false)} className="text-xs text-gray-500 underline hover:text-red-300">Retirer</button>
+                      </div>
                     ) : (
-                      <button onClick={() => verify(l, true)} className="rounded-full bg-amber-500 px-3 py-1 text-xs font-bold text-black hover:bg-amber-400">Vérifier</button>
+                      <button onClick={() => verify(l, true)} className="rounded-full bg-amber-500 px-3 py-1 text-xs font-bold text-black hover:bg-amber-400">Marquer comme vérifié</button>
                     )}
                   </td>
                 </tr>
