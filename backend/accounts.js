@@ -221,6 +221,26 @@ export function registerAccountRoutes(app, deps) {
     res.json({ success: true, pinnedSongIds: ids });
   });
 
+  // Juste après une inscription Google / Facebook : choix du type de compte (auditeur, artiste, beatmaker, label).
+  // Possible une seule fois, dans l'heure qui suit la création, tant que le mot de passe n'a pas été choisi.
+  app.post('/api/account/choose-type', authenticateToken, sensitiveLimiter, async (req, res) => {
+    const u = await getMe(req.user.id);
+    if (!u || u.role !== 'LISTENER' || u.passwordSet !== false || Date.now() - new Date(u.createdAt).getTime() > 60 * 60 * 1000) {
+      return res.status(400).json({ error: 'Le type de compte ne peut plus être choisi ici. Utilise « Devenir artiste » dans ton espace.' });
+    }
+    const role = String(req.body?.role || '');
+    if (role === 'LISTENER') return res.json({ success: true, user: publicUser(u) });
+    if (!['ARTIST', 'BEATMAKER', 'LABEL'].includes(role)) return res.status(400).json({ error: 'Type de compte invalide.' });
+    const artistName = String(req.body?.artistName || '').trim();
+    const country = String(req.body?.country || '').trim().slice(0, 100);
+    if (artistName.length < 2 || artistName.length > 100) return res.status(400).json({ error: role === 'LABEL' ? 'Nom du label : entre 2 et 100 caractères.' : role === 'BEATMAKER' ? 'Nom de beatmaker : entre 2 et 100 caractères.' : 'Nom d’artiste : entre 2 et 100 caractères.' });
+    if (role === 'LABEL' && !country) return res.status(400).json({ error: 'Indique le pays du label.' });
+    await pool.query(`UPDATE "User" SET role = $1, "artistName" = $2, country = COALESCE(NULLIF($3, ''), country), "tokenVersion" = "tokenVersion" + 1, "updatedAt" = NOW() WHERE id = $4`, [role, artistName, country, u.id]);
+    invalidateUserCache(u.id);
+    const fresh = await getMe(u.id);
+    res.json({ success: true, token: deps.signToken(fresh, req.user.did), user: publicUser(fresh) });
+  });
+
   // Un auditeur devient artiste (nom d'artiste obligatoire, e-mail confirmé).
   app.post('/api/account/become-artist', authenticateToken, sensitiveLimiter, async (req, res) => {
     const u = await getMe(req.user.id);

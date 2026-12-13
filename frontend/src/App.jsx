@@ -16,6 +16,7 @@ import LaunchGate from './components/LaunchGate';
 
 // Chaque page est chargée seulement quand on la visite : le premier affichage du site est beaucoup plus léger.
 const Register = lazy(() => import('./pages/Register'));
+const ChooseType = lazy(() => import('./pages/ChooseType'));
 const Login = lazy(() => import('./pages/Login'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
@@ -160,6 +161,7 @@ function App() {
             <Route path="/bienvenue" element={<Layout><Home /></Layout>} />
             <Route path="/" element={<Layout><Home /></Layout>} />
             <Route path="/register" element={<Layout><Register /></Layout>} />
+            <Route path="/choisir-type" element={<PrivateRoute><Layout><ChooseType /></Layout></PrivateRoute>} />
             <Route path="/login" element={<Layout><Login /></Layout>} />
             <Route path="/forgot-password" element={<Layout><ForgotPassword /></Layout>} />
             <Route path="/reset-password" element={<Layout><ResetPassword /></Layout>} />
