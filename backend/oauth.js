@@ -22,6 +22,7 @@ const enabled = (p) => Boolean(PROVIDERS[p]?.id() && PROVIDERS[p]?.secret());
 const apiBase = () => (process.env.PUBLIC_API_URL || 'https://api.sonimusic.online').replace(/\/+$/, '');
 const redirectUri = (p) => `${apiBase()}/api/auth/oauth/${p}/callback`;
 
+const CREATOR_ROLES = ['ARTIST', 'BEATMAKER', 'LABEL'];
 const COOKIE = 'sm_oauth';
 const readCookie = (req, name) => {
   const m = String(req.headers.cookie || '').split(';').map((s) => s.trim()).find((s) => s.startsWith(`${name}=`));
@@ -82,7 +83,11 @@ export function registerOAuthRoutes(app, deps) {
     if (String(req.headers.host || '').toLowerCase() !== want.toLowerCase()) return res.redirect(302, `${apiBase()}${req.originalUrl}`);
     const nonce = crypto.randomBytes(16).toString('hex');
     const ref = /^[A-Za-z0-9_-]{3,40}$/.test(String(req.query.ref || '')) ? String(req.query.ref) : '';
-    const payload = Buffer.from(JSON.stringify({ p, n: nonce, r: ref, e: Date.now() + 10 * 60 * 1000 })).toString('base64url');
+    // Type de compte choisi sur la page d'inscription (sans effet pour un compte déjà existant).
+    const role = CREATOR_ROLES.includes(String(req.query.role)) ? String(req.query.role) : '';
+    const an = String(req.query.artistName || '').trim().slice(0, 100);
+    const ct = String(req.query.country || '').trim().slice(0, 100);
+    const payload = Buffer.from(JSON.stringify({ p, n: nonce, r: ref, ro: role, an, ct, e: Date.now() + 10 * 60 * 1000 })).toString('base64url');
     const state = `${payload}.${sign(payload)}`;
     res.setHeader('Set-Cookie', `${COOKIE}=${nonce}; Max-Age=600; Path=/api/auth/oauth; HttpOnly; Secure; SameSite=Lax`);
     const q = new URLSearchParams({ client_id: PROVIDERS[p].id(), redirect_uri: redirectUri(p), response_type: 'code', state, ...PROVIDERS[p].extra });
@@ -111,12 +116,15 @@ export function registerOAuthRoutes(app, deps) {
       if (!user) {
         const name = String(prof.name || '').trim().slice(0, 100);
         const hash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
+        // Même règles que le formulaire : un nom est obligatoire pour artiste, beatmaker et label (et le pays pour un label).
+        const an = String(st.an || '').trim(); const ct = String(st.ct || '').trim();
+        const wanted = CREATOR_ROLES.includes(st.ro) && an.length >= 2 && (st.ro !== 'LABEL' || ct) ? st.ro : 'LISTENER';
         user = (await pool.query(
-          `INSERT INTO "User" (email, password, name, role, "emailVerified", "createdAt", "updatedAt")
-           VALUES ($1, $2, $3, 'LISTENER', true, NOW(), NOW()) RETURNING *`,
-          [email, hash, name.length >= 2 ? name : email.split('@')[0]],
+          `INSERT INTO "User" (email, password, name, role, "artistName", country, "emailVerified", "passwordSet", "createdAt", "updatedAt")
+           VALUES ($1, $2, $3, $4, $5, $6, true, false, NOW(), NOW()) RETURNING *`,
+          [email, hash, name.length >= 2 ? name : email.split('@')[0], wanted, wanted === 'LISTENER' ? null : an, ct || null],
         )).rows[0];
-        await assignHandle(pool, { id: user.id, name: user.name, artistName: null }).catch(() => {});
+        await assignHandle(pool, { id: user.id, name: user.name, artistName: wanted === 'LISTENER' ? null : an }).catch(() => {});
         recordSignup(pool, user.id, req).catch(() => {});
         if (st.r) await linkReferral(pool, user.id, st.r).catch(() => {});
       } else if (user.emailVerified === false) {

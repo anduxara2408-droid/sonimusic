@@ -159,8 +159,8 @@ const Register = () => {
 
         <SubmitButton loading={loading}>Créer mon compte</SubmitButton>
       </form>
-      <SocialButtons refCode={refCode} />
-      <p className="mt-3 text-center text-xs text-gray-500">Google et Facebook créent un compte auditeur. Pour un compte artiste, beatmaker ou label, utilise le formulaire ci-dessus.</p>
+      <SocialButtons refCode={refCode} signup={{ role: form.role, artistName: form.artistName, country: form.country }} />
+      <p className="mt-3 text-center text-xs text-gray-500">Google et Facebook créent le compte du type choisi ci-dessus (auditeur, artiste, beatmaker ou label).</p>
     </AuthShell>
   );
 };

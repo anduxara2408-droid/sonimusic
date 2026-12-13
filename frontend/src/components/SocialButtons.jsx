@@ -16,7 +16,7 @@ const FacebookF = () => (
 let cache = null;
 
 // Boutons « Continuer avec Google / Facebook ». Un bouton dont les clés ne sont pas encore réglées reste grisé.
-const SocialButtons = ({ refCode = '', verb = 'Continuer' }) => {
+const SocialButtons = ({ refCode = '', verb = 'Continuer', signup = null }) => {
   const [on, setOn] = useState(cache);
   useEffect(() => {
     if (cache) return;
@@ -26,6 +26,17 @@ const SocialButtons = ({ refCode = '', verb = 'Continuer' }) => {
     { id: 'google', label: 'Google', icon: <GoogleG /> },
     { id: 'facebook', label: 'Facebook', icon: <FacebookF /> },
   ];
+  // Inscription : le type de compte choisi sur la page suit la personne chez Google.
+  const qs = new URLSearchParams();
+  if (refCode) qs.set('ref', refCode);
+  if (signup?.role && signup.role !== 'LISTENER') {
+    qs.set('role', signup.role);
+    if (signup.artistName) qs.set('artistName', signup.artistName);
+    if (signup.country) qs.set('country', signup.country);
+  }
+  const query = qs.toString() ? `?${qs}` : '';
+  const missing = signup && (signup.role === 'ARTIST' || signup.role === 'BEATMAKER' || signup.role === 'LABEL')
+    && (String(signup.artistName || '').trim().length < 2 || (signup.role === 'LABEL' && !String(signup.country || '').trim()));
   const cls = 'flex w-full items-center justify-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm font-semibold text-white transition';
   return (
     <div>
@@ -33,8 +44,12 @@ const SocialButtons = ({ refCode = '', verb = 'Continuer' }) => {
         <span className="h-px flex-1 bg-white/10" />ou<span className="h-px flex-1 bg-white/10" />
       </div>
       <div className="space-y-2.5">
-        {items.map((it) => (on?.[it.id] ? (
-          <a key={it.id} href={`${API_URL}/api/auth/oauth/${it.id}/start${refCode ? `?ref=${encodeURIComponent(refCode)}` : ''}`} className={`${cls} hover:bg-white/10`}>
+        {items.map((it) => (on?.[it.id] && missing ? (
+          <button key={it.id} type="button" disabled className={`${cls} cursor-not-allowed opacity-50`}>
+            {it.icon}{verb} avec {it.label}
+          </button>
+        ) : on?.[it.id] ? (
+          <a key={it.id} href={`${API_URL}/api/auth/oauth/${it.id}/start${query}`} className={`${cls} hover:bg-white/10`}>
             {it.icon}{verb} avec {it.label}
           </a>
         ) : (
@@ -43,6 +58,7 @@ const SocialButtons = ({ refCode = '', verb = 'Continuer' }) => {
           </button>
         )))}
       </div>
+      {missing && <p className="mt-2 text-center text-xs text-amber-300">Remplis d’abord {signup.role === 'LABEL' ? 'le nom et le pays du label' : signup.role === 'BEATMAKER' ? 'ton nom de beatmaker' : 'ton nom d’artiste'} ci-dessus.</p>}
     </div>
   );
 };
