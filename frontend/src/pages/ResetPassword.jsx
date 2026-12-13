@@ -1,3 +1,4 @@
+import { passwordProblem } from '../lib/password';
 import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../lib/api';
@@ -26,7 +27,8 @@ const ResetPassword = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    if (password.length < 8) return setError('Le mot de passe doit contenir au moins 8 caractères.');
+    const pwdProblem = passwordProblem(password);
+    if (pwdProblem) return setError(pwdProblem);
     if (password !== confirm) return setError('Les deux mots de passe ne sont pas identiques.');
     setLoading(true);
     try {
@@ -48,7 +50,7 @@ const ResetPassword = () => {
         <form onSubmit={handleSubmit} className="space-y-4">
           {error && <Alert>{error}</Alert>}
           <Field label="Nouveau mot de passe">
-            <PasswordInput required minLength={8} maxLength={72} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={inputClass} placeholder="8 caractères minimum" />
+            <PasswordInput required minLength={10} maxLength={72} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={inputClass} placeholder="10 caractères minimum" />
           </Field>
           <Field label="Confirmer le mot de passe">
             <PasswordInput required autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className={inputClass} placeholder="Retape le mot de passe" />

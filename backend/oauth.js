@@ -142,7 +142,7 @@ export function registerOAuthRoutes(app, deps) {
       handoff.set(key, {
         exp: Date.now() + 60_000,
         data: {
-          success: true, token: signToken(user, step.deviceId), restored: lifecycle.restored, chooseType: askType,
+          success: true, token: signToken(user, step.deviceId), restored: lifecycle.restored, chooseType: user.passwordSet === false ? (askType ? 'all' : 'password') : false,
           user: { id: user.id, email: user.email, name: user.name, role: user.role, artistName: user.artistName || null, profilePic: user.profilePic || null },
         },
       });

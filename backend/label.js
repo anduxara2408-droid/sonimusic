@@ -142,7 +142,7 @@ export function registerLabelRoutes(app, deps) {
   app.post('/api/label/invite', authenticateToken, inviteLimiter, requireLabel, async (req, res) => {
     try {
       if (req.label.role === 'LABEL' && !req.label.emailVerified) return res.status(403).json({ error: 'Confirme ton adresse e-mail avant d’inviter des artistes.' });
-      if (req.label.role === 'LABEL' && !req.label.labelVerified) return res.status(403).json({ error: 'Ton label doit d’abord être vérifié par l’équipe SONIMUSIC. Envoie ta demande de vérification depuis ton espace label (pièce d’identité et photo).' });
+      if (req.label.role === 'LABEL' && !req.label.labelVerified) return res.status(403).json({ error: 'Ton label doit d’abord être vérifié par l’équipe SONIMUSIC. Envoie ta demande de vérification depuis ton espace label (pièce d’identité et photo de ton visage).' });
       const artistId = toInt(req.body?.artistId);
       const message = typeof req.body?.message === 'string' ? req.body.message.trim().slice(0, 500) : '';
       const artist = artistId ? await getUser(artistId) : null;

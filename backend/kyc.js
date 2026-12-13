@@ -1,7 +1,8 @@
-// Vérification des labels : pièce d'identité du responsable + photo prise en direct
-// (visage, pièce d'identité et papier « SONIMUSIC + date du jour »).
-// Les fichiers sont dans le stockage PRIVÉ, visibles seulement par l'admin via des liens
-// de 5 minutes, et effacés dès que la décision est prise.
+// Vérification des labels et des identités : pièce d'identité du responsable, puis photo de son visage
+// (importée ou prise avec le téléphone). Le visage et le nom légal doivent être identiques à la pièce.
+// Les fichiers sont dans le stockage PRIVÉ, visibles seulement par l'administrateur via des liens de 5 minutes
+// (consultation ou téléchargement). Ils sont conservés après la décision, pour pouvoir corriger un problème ;
+// ils ne sont effacés qu'à la suppression définitive du compte.
 import { notify as pushNotify, notifyAdmins } from './notify.js';
 import { adminPolicyError } from './adminGuard.js';
 import crypto from 'crypto';
@@ -108,10 +109,10 @@ export function registerKycRoutes(app, deps) {
       if (!req.label.emailVerified) return res.status(403).json({ error: 'Confirme d’abord ton adresse e-mail.' });
       const v = await latest(req.label.id);
       if (!v || v.status !== 'DRAFT') return res.status(400).json({ error: 'Ajoute d’abord les deux photos.' });
-      if (!v.idKey || !v.selfieKey) return res.status(400).json({ error: 'Il manque la pièce d’identité ou la photo en direct.' });
+      if (!v.idKey || !v.selfieKey) return res.status(400).json({ error: 'Il manque la pièce d’identité ou la photo de ton visage.' });
       const ownerName = String(req.body?.ownerName || '').trim().replace(/\s+/g, ' ').slice(0, 120);
       const idType = ID_TYPES[req.body?.idType] ? req.body.idType : null;
-      if (ownerName.length < 4) return res.status(400).json({ error: 'Indique le nom complet du responsable, comme sur la pièce.' });
+      if (ownerName.length < 4) return res.status(400).json({ error: 'Indique ton nom légal complet, exactement comme sur la pièce d’identité.' });
       if (!idType) return res.status(400).json({ error: 'Choisis le type de pièce d’identité' });
       if (req.label.role === 'LABEL' && req.body?.charter !== true) return res.status(400).json({ error: 'Tu dois accepter la charte des labels' });
       await pool.query(
@@ -120,10 +121,10 @@ export function registerKycRoutes(app, deps) {
       );
       mail(req.label, 'Demande de vérification reçue', req.label.role === 'LABEL' ? 'Nous vérifions ton label' : 'Nous vérifions ton identité',
         para('Nous avons bien reçu ta pièce d’identité et ta photo. L’équipe vérifie ta demande sous 48 heures ouvrées.')
-        + para('Tes documents sont stockés dans un espace privé, vus uniquement par l’équipe de vérification, et <b>effacés dès que la décision est prise</b>.'),
+        + para('Ton visage et ton nom légal doivent être identiques à ceux de la pièce d’identité. Tes documents sont stockés dans un espace privé, vus uniquement par l’administrateur, et ne servent qu’à la vérification et à la résolution d’éventuels problèmes.'),
         'blue', { label: req.label.role === 'LABEL' ? 'Voir mon espace label' : 'Voir ma certification', url: req.label.role === 'LABEL' ? `${frontendUrl}/label-dashboard` : `${frontendUrl}/certification` });
       notifyAdmins(pool, { title: req.label.role === 'LABEL' ? 'Label à vérifier' : 'Identité à vérifier', message: `${req.label.artistName || req.label.name} a envoyé ses documents.`, link: '/admin/labels', dedupeKey: `kyc:${v.id}:${Date.now()}` });
-      pushNotify(pool, req.label.id, { type: 'label', title: 'Vérification en cours', message: 'Nous examinons tes documents sous 48 h ouvrées. Tu recevras un e-mail avec la décision. Tes documents seront ensuite effacés.', link: '/label-dashboard', dedupeKey: `kyc-sent:${v.id}` });
+      pushNotify(pool, req.label.id, { type: 'label', title: 'Vérification en cours', message: 'Nous examinons tes documents sous 48 h ouvrées. Tu recevras un e-mail avec la décision.', link: '/label-dashboard', dedupeKey: `kyc-sent:${v.id}` });
       // E-mail à l'équipe : adresse de contact + e-mails des comptes administrateurs.
       const adminMails = (await pool.query(`SELECT email FROM "User" WHERE role = 'ADMIN' AND "accountStatus" = 'ACTIVE'`).catch(() => ({ rows: [] }))).rows.map((r) => r.email);
       const labelName = req.label.artistName || req.label.name;
@@ -148,11 +149,15 @@ export function registerKycRoutes(app, deps) {
           WHERE v.status = $1 ORDER BY v."submittedAt" DESC NULLS LAST LIMIT 100`, [status],
       );
       const storage = storageConfigured();
+      const dl = (v, key, what) => presign({ method: 'GET', bucket: PRIV(), key, expires: 300,
+        query: { 'response-content-disposition': `attachment; filename="${what}-${String(v.ownerName || v.labelId).replace(/[^A-Za-z0-9]+/g, '-').slice(0, 40)}-${v.id}${key.slice(key.lastIndexOf('.'))}"` } });
       res.json(rows.map((v) => ({
         id: v.id, labelId: v.labelId, role: v.role, labelName: v.labelName || v.name, email: v.email, country: v.country, accountCreatedAt: v.accountCreatedAt,
         status: v.status, ownerName: v.ownerName, idType: ID_TYPES[v.idType] || v.idType, submittedAt: v.submittedAt, decidedAt: v.decidedAt, reason: v.reason,
         idUrl: storage && v.idKey && !v.filesDeletedAt ? presign({ method: 'GET', bucket: PRIV(), key: v.idKey, expires: 300 }) : null,
         selfieUrl: storage && v.selfieKey && !v.filesDeletedAt ? presign({ method: 'GET', bucket: PRIV(), key: v.selfieKey, expires: 300 }) : null,
+        idDownloadUrl: storage && v.idKey && !v.filesDeletedAt ? dl(v, v.idKey, 'piece-identite') : null,
+        selfieDownloadUrl: storage && v.selfieKey && !v.filesDeletedAt ? dl(v, v.selfieKey, 'visage') : null,
         filesDeleted: Boolean(v.filesDeletedAt),
       })));
     } catch (e) {
@@ -170,7 +175,7 @@ export function registerKycRoutes(app, deps) {
       const v = (await pool.query(`SELECT * FROM "LabelVerification" WHERE id = $1 AND status = 'PENDING'`, [id])).rows[0];
       if (!v) return res.status(404).json({ error: 'Demande introuvable ou déjà traitée' });
       await pool.query(
-        `UPDATE "LabelVerification" SET status = $1, reason = $2, "decidedAt" = NOW(), "decidedBy" = $3, "filesDeletedAt" = NOW() WHERE id = $4`,
+        `UPDATE "LabelVerification" SET status = $1, reason = $2, "decidedAt" = NOW(), "decidedBy" = $3 WHERE id = $4`,
         [approve ? 'APPROVED' : 'REJECTED', approve ? null : reason, req.admin.id, id],
       );
       if (approve) {
@@ -180,10 +185,6 @@ export function registerKycRoutes(app, deps) {
           `UPDATE "BadgeSub" SET "endsAt" = "endsAt" + (NOW() - "activateAt"), "activateAt" = NOW(), "activatedMailAt" = NULL, "remindedDays" = 999, "dripStep" = 0, "updatedAt" = NOW()
             WHERE "userId" = $1 AND "activateAt" < NOW() AND "endsAt" > "activateAt"`, [v.labelId],
         ).catch((e) => console.error('Décalage certification:', e.message));
-      }
-      // Effacement des documents d'identité : on ne garde que la décision.
-      if (storageConfigured()) {
-        for (const k of [v.idKey, v.selfieKey]) if (k) await deleteObject(PRIV(), k).catch(() => {});
       }
       await pool.query(
         `INSERT INTO "AuditLog" ("adminId", action, "targetType", "targetId", details) VALUES ($1, $2, 'User', $3, $4)`,
@@ -195,26 +196,24 @@ export function registerKycRoutes(app, deps) {
       if (label && !isLabel) {
         if (approve) {
           mail(label, 'Ton identité est vérifiée sur SONIMUSIC', 'Identité vérifiée',
-            para('Bonne nouvelle : ton identité est <b>vérifiée</b>. Si tu as déjà un essai ou un abonnement de certification, il démarre maintenant avec sa durée complète, sans jour perdu. Ton badge bleu apparaît d’ici quelques minutes.')
-            + para('Tes documents d’identité ont été effacés de nos serveurs.'),
+            para('Bonne nouvelle : ton identité est <b>vérifiée</b>. Si tu as déjà un essai ou un abonnement de certification, il démarre maintenant avec sa durée complète, sans jour perdu. Ton badge bleu apparaît d’ici quelques minutes.'),
             'green', { label: 'Voir ma certification', url: `${frontendUrl}/certification` });
         } else {
           mail(label, 'Vérification de ton identité : à refaire', 'Demande non validée',
             para('Nous n’avons pas pu valider ta demande pour la raison suivante :') + box(esc(reason), 'red')
-            + para('Tu peux envoyer une nouvelle demande depuis la page Certification. Tes documents ont été effacés de nos serveurs.'),
+            + para('Tu peux envoyer une nouvelle demande depuis la page Certification.'),
             'red', { label: 'Refaire ma demande', url: `${frontendUrl}/certification` });
         }
       } else if (label) {
         if (approve) {
           mail(label, 'Ton label est vérifié sur SONIMUSIC', 'Label vérifié',
             para('Bonne nouvelle : ton label est maintenant <b>vérifié</b>. Le badge apparaît sur ta page et tu peux inviter des artistes à te rejoindre.')
-            + list(['Invite tes artistes depuis ton espace label', 'Chaque artiste doit accepter ton invitation', 'Respecte la charte des labels : contrat écrit, partage clair des revenus, liberté de partir'])
-            + para('Tes documents d’identité ont été effacés de nos serveurs.'),
+            + list(['Invite tes artistes depuis ton espace label', 'Chaque artiste doit accepter ton invitation', 'Respecte la charte des labels : contrat écrit, partage clair des revenus, liberté de partir']),
             'green', { label: 'Inviter mes artistes', url: `${frontendUrl}/label-dashboard` });
         } else {
           mail(label, 'Vérification de ton label : à refaire', 'Demande non validée',
             para('Nous n’avons pas pu valider ta demande pour la raison suivante :') + box(esc(reason), 'red')
-            + para('Tu peux envoyer une nouvelle demande depuis ton espace label. Tes documents ont été effacés de nos serveurs.'),
+            + para('Tu peux envoyer une nouvelle demande depuis ton espace label.'),
             'red', { label: 'Refaire ma demande', url: `${frontendUrl}/label-dashboard` });
         }
       }

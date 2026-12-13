@@ -51,7 +51,7 @@ SONIMUSIC (sonimusic.online) est une plateforme de streaming et de vente de musi
 - Remboursement : écrire au service client (/contact?type=paiement) dans les 14 jours après l'achat, avec le numéro de commande et la référence de transaction.
 ## Certification (badge bleu)
 - Réservée aux artistes, labels et beatmakers. Essai gratuit de 7 jours (une fois par compte), puis 250 MRU le premier mois et 500 MRU par mois ensuite, par Bankily ou Masrvi. Pas de prélèvement automatique ; rappels par e-mail avant la fin.
-- Activation environ 30 minutes après la demande. Le badge s'affiche seulement après validation de l'identité (pièce d'identité + photo de soi tenant un papier « SONIMUSIC » et la date), validée par l'équipe sous 48 h ouvrées ; documents effacés après la décision.
+- Activation environ 30 minutes après la demande. Le badge s'affiche seulement après validation de l'identité (pièce d'identité + photo du visage, identique à la pièce, avec le nom légal exact), validée par l'équipe sous 48 h ouvrées ; documents conservés dans un espace privé, vus par l'administrateur seulement.
 - Avantages : badge bleu, clés d'accès, pièces jointes et messages vocaux chiffrés dans la messagerie, appels audio/vidéo.
 ## Parrainage
 - Page /parrainage : un lien personnel. Quand un artiste invité publie sa première sortie validée, le parrain gagne 7 jours de certification (8 récompenses maximum).

@@ -35,6 +35,7 @@ import { registerBeatRoutes, BEATS_SCHEMA_SQL } from './beats.js';
 import { registerProgramRoutes, PROGRAM_SCHEMA_SQL } from './program.js';
 import { registerMonetizeRoutes, MONETIZE_SCHEMA_SQL } from './monetize.js';
 import { registerBrandRoutes } from './brand.js';
+import { passwordProblem } from './password.js';
 import { gzipResponses, publicCache } from './cache.js';
 import { registerShareRoutes } from './share.js';
 import { registerIdentityRoutes, IDENTITY_SCHEMA_SQL, installRealIp, assignHandle, recordSignup, backfillHandles } from './identity.js';
@@ -117,8 +118,7 @@ const normalizeEmail = (email) => (typeof email === 'string' ? email.trim().toLo
 const isValidEmail = (email) =>
   typeof email === 'string' && email.length <= 254 && EMAIL_REGEX.test(email);
 
-const isValidPassword = (password) =>
-  typeof password === 'string' && password.length >= 8 && password.length <= 72;
+const isValidPassword = (password) => !passwordProblem(password);
 
 const isValidName = (name) =>
   typeof name === 'string' && name.trim().length >= 2 && name.trim().length <= 100;
@@ -393,7 +393,7 @@ app.post('/api/auth/register', registerLimiter, async (req, res) => {
       return res.status(400).json({ error: 'Le nom doit contenir entre 2 et 100 caractères' });
     }
     if (!isValidPassword(password)) {
-      return res.status(400).json({ error: 'Le mot de passe doit contenir entre 8 et 72 caractères' });
+      return res.status(400).json({ error: passwordProblem(password) });
     }
     const artistNameCheck = optionalString(artistName, 100);
     const bioCheck = optionalString(bio, 1000);
@@ -554,12 +554,13 @@ app.get('/api/auth/me', authenticateToken, async (req, res) => {
   try {
     const result = await pool.query(
       `SELECT id, email, name, role, "artistName", bio, country, city, "profilePic", "emailVerified", "createdAt",
-              socials, whatsapp, "whatsappPublic", website, "pinnedSongIds", "emailNews", "labelVerified", handle
+              socials, whatsapp, "whatsappPublic", website, "pinnedSongIds", "emailNews", "labelVerified", handle, "passwordSet"
        FROM "User" WHERE id = $1`,
       [req.user.id]
     );
     if (result.rows.length === 0) return res.status(404).json({ error: 'Utilisateur non trouvé' });
-    res.json(result.rows[0]);
+    const { passwordSet, ...me } = result.rows[0];
+    res.json({ ...me, hasPassword: passwordSet !== false });
   } catch (error) {
     console.error('Erreur /me:', error);
     res.status(401).json({ error: 'Token invalide' });
@@ -625,7 +626,7 @@ app.post('/api/auth/reset-password', resetLimiter, async (req, res) => {
       return res.status(400).json({ error: 'Token invalide ou expiré' });
     }
     if (!isValidPassword(newPassword)) {
-      return res.status(400).json({ error: 'Le mot de passe doit contenir entre 8 et 72 caractères' });
+      return res.status(400).json({ error: passwordProblem(newPassword) });
     }
     const userResult = await pool.query('SELECT id, password FROM "User" WHERE LOWER(email) = $1', [email]);
     const user = userResult.rows[0];

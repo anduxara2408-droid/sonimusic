@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BadgeCheck, Building2 } from 'lucide-react';
+import { Building2, ShieldCheck } from 'lucide-react';
 import api from '../../lib/api';
 import LabelVerifications from './LabelVerifications';
 
@@ -16,7 +16,7 @@ const AdminLabels = () => {
   }, []);
 
   const verify = async (l, verified) => {
-    if (!window.confirm(verified ? `Vérifier le label « ${l.labelName || l.name} » ?` : `Retirer la vérification de « ${l.labelName || l.name} » ?`)) return;
+    if (!window.confirm(verified ? `Marquer le label « ${l.labelName || l.name} » comme vérifié (sans demande de documents) ? Cela ne donne pas la certification.` : `Retirer la vérification de « ${l.labelName || l.name} » ?`)) return;
     await api.post(`/api/admin/labels/${l.id}/verify`, { verified }).catch(() => {});
     load();
   };
@@ -38,7 +38,7 @@ const AdminLabels = () => {
       <LabelVerifications />
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-bold text-white"><Building2 className="h-6 w-6 text-amber-400" /> Labels</h1>
-        <p className="mt-1 text-sm text-gray-400">Tous les labels inscrits. Normalement, un label est vérifié via sa demande ci-dessus (pièce d’identité et photo en direct). Tu peux aussi retirer le badge d’un label qui ne respecte pas la charte. Seuls les labels vérifiés peuvent inviter des artistes.</p>
+        <p className="mt-1 text-sm text-gray-400">Tous les labels inscrits. Normalement, un label est vérifié via sa demande ci-dessus (pièce d’identité et photo du visage). « Identité vérifiée » n’est pas la certification : le badge bleu de certification se demande à part (essai ou abonnement). Seuls les labels vérifiés peuvent inviter des artistes.</p>
         <div className="mt-4 overflow-x-auto rounded-xl border border-white/10">
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead className="bg-white/5 text-xs uppercase text-gray-400">
@@ -56,7 +56,7 @@ const AdminLabels = () => {
                   <td className="p-3 text-xs">{new Date(l.createdAt).toLocaleDateString('fr-FR')}</td>
                   <td className="p-3">
                     {l.labelVerified ? (
-                      <button onClick={() => verify(l, false)} className="inline-flex items-center gap-1 rounded-full bg-sky-500/15 px-3 py-1 text-xs font-semibold text-sky-300 hover:bg-red-500/15 hover:text-red-300"><BadgeCheck className="h-3.5 w-3.5" /> Vérifié</button>
+                      <button onClick={() => verify(l, false)} className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300 hover:bg-red-500/15 hover:text-red-300"><ShieldCheck className="h-3.5 w-3.5" /> Identité vérifiée</button>
                     ) : (
                       <button onClick={() => verify(l, true)} className="rounded-full bg-amber-500 px-3 py-1 text-xs font-bold text-black hover:bg-amber-400">Vérifier</button>
                     )}
