@@ -158,6 +158,30 @@ const LaunchGateCard = () => {
   );
 };
 
+const StatsReset = ({ since, onDone }) => {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const go = async (restore) => {
+    const ok = window.confirm(restore
+      ? 'Revenir aux chiffres réels depuis le début ?'
+      : 'Remettre tous les chiffres à zéro (ventes, écoutes, inscriptions, actifs) ? Rien n’est supprimé : les compteurs repartent simplement d’aujourd’hui.');
+    if (!ok) return;
+    setBusy(true); setMsg('');
+    try { await api.post('/api/admin/stats/reset', { restore }); onDone(); } catch { setMsg('Impossible pour l’instant.'); }
+    setBusy(false);
+  };
+  return (
+    <section className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+      <p className="text-xs text-gray-400">{since ? `Les chiffres comptent depuis le ${fmtDateTime(since)}. Rien n’a été supprimé.` : 'Les chiffres comptent depuis le début, tests compris.'}</p>
+      <div className="flex items-center gap-2">
+        {msg && <span className="text-xs text-red-300">{msg}</span>}
+        <button disabled={busy} onClick={() => go(false)} className="rounded-lg bg-amber-500 px-3 py-2 text-sm font-bold text-black hover:bg-amber-400 disabled:opacity-50">Remettre les chiffres à zéro</button>
+        {since && <button disabled={busy} onClick={() => go(true)} className="rounded-lg bg-white/10 px-3 py-2 text-sm font-semibold text-white hover:bg-white/15 disabled:opacity-50">Revenir aux vrais chiffres</button>}
+      </div>
+    </section>
+  );
+};
+
 const TwoFactorWarning = () => {
   const [off, setOff] = useState(false);
   useEffect(() => { api.get('/api/security').then(({ data }) => setOff(!data.twoFactorMethod)).catch(() => {}); }, []);
@@ -174,9 +198,8 @@ const TwoFactorWarning = () => {
 const AdminOverview = () => {
   const [d, setD] = useState(null);
   const [error, setError] = useState('');
-  useEffect(() => {
-    api.get('/api/admin/overview').then(({ data }) => setD(data)).catch((e) => setError(e.response?.data?.error || 'Chargement impossible'));
-  }, []);
+  const load = () => api.get('/api/admin/overview').then(({ data }) => setD(data)).catch((e) => setError(e.response?.data?.error || 'Chargement impossible'));
+  useEffect(() => { load(); }, []);
 
   if (error) return <p className="flex items-center gap-2 text-red-300"><AlertCircle className="h-5 w-5" />{error}</p>;
   if (!d) return <Loader className="h-6 w-6 animate-spin text-amber-400" />;
@@ -214,6 +237,7 @@ const AdminOverview = () => {
 
       <TwoFactorWarning />
       <LaunchGateCard />
+      <StatsReset since={d.statsSince} onDone={load} />
       <Health />
 
       <div className="mb-3 grid grid-cols-2 gap-3 md:grid-cols-4">

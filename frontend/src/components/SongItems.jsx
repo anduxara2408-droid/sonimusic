@@ -65,9 +65,11 @@ export const SongRow = ({ song, list, rank, showStats = true }) => {
       </div>
       <div className="min-w-0 flex-1">
         <p className={`flex min-w-0 items-center gap-2 text-sm font-semibold ${active ? 'text-amber-400' : 'text-white'}`}><span className="truncate">{song.title}</span><SaleBadge song={song} /></p>
-        <Link to={song.artist?.id ? `/artist/${song.artist.id}` : '#'} onClick={(e) => e.stopPropagation()} className="truncate text-xs text-gray-400 hover:text-white">
-          {artistNameOf(song)}
-        </Link>
+        {song.artist?.id ? (
+          <Link to={`/artist/${song.artist.id}`} onClick={(e) => e.stopPropagation()} className="block truncate text-xs text-gray-400 hover:text-white">
+            {artistNameOf(song)}
+          </Link>
+        ) : <span className="block truncate text-xs text-gray-400">{artistNameOf(song)}</span>}
       </div>
       {showStats && (
         <span className="hidden items-center gap-1 text-xs text-gray-500 sm:flex" title="Écoutes">

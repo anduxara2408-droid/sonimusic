@@ -60,12 +60,13 @@ export function registerAdminRoutes(app, deps) {
   // ---------- Vue d'ensemble ----------
   app.get('/api/admin/overview', ...A, safe(async (req, res) => {
     try {
+      const since = (await pool.query(`SELECT value FROM "Setting" WHERE key = 'statsSince'`).catch(() => ({ rows: [] }))).rows[0]?.value?.at || '1970-01-01T00:00:00Z';
       const n = (await pool.query(`SELECT
         (SELECT COUNT(*) FROM "User")::int AS users,
         (SELECT COUNT(*) FROM "User" WHERE role = 'LISTENER')::int AS listeners,
         (SELECT COUNT(*) FROM "User" WHERE role = 'ARTIST')::int AS artists,
         (SELECT COUNT(*) FROM "User" WHERE role = 'LABEL')::int AS labels,
-        (SELECT COUNT(*) FROM "User" WHERE "createdAt" > NOW() - INTERVAL '7 days')::int AS "newUsers7",
+        (SELECT COUNT(*) FROM "User" WHERE "createdAt" > GREATEST(NOW() - INTERVAL '7 days', $1::timestamptz))::int AS "newUsers7",
         (SELECT COUNT(*) FROM "User" WHERE "accountStatus" <> 'ACTIVE')::int AS "closedAccounts",
         (SELECT COUNT(*) FROM "Song" WHERE status = 'ACCEPTED')::int AS songs,
         (SELECT COUNT(*) FROM "Song" WHERE status = 'ACCEPTED' AND "isForSale" = true)::int AS "forSale",
@@ -75,27 +76,36 @@ export function registerAdminRoutes(app, deps) {
         (SELECT COUNT(*) FROM "Order" WHERE status = 'SUBMITTED')::int AS "paymentsToVerify",
         (SELECT COALESCE(EXTRACT(EPOCH FROM (NOW() - MIN("submittedAt")))/3600, 0) FROM "Order" WHERE status = 'SUBMITTED')::int AS "oldestPaymentHours",
         (SELECT COUNT(*) FROM "Payout" WHERE status = 'REQUESTED')::int AS "payoutsToDo",
-        (SELECT COUNT(*) FROM "User" WHERE "lastLoginAt" > NOW() - INTERVAL '7 days')::int AS active7,
-        (SELECT COALESCE(SUM(amount),0) FROM "Order" WHERE status = 'PAID' AND "paidAt" > NOW() - INTERVAL '30 days')::int AS sales30,
-        (SELECT COALESCE(SUM("platformShare"),0) FROM "Order" WHERE status = 'PAID' AND "paidAt" > NOW() - INTERVAL '30 days')::int AS platform30,
-        (SELECT COUNT(*) FROM "Order" WHERE status = 'PAID' AND "paidAt" > NOW() - INTERVAL '30 days')::int AS orders30,
-        (SELECT COUNT(*) FROM "Play" WHERE "createdAt" > NOW() - INTERVAL '7 days')::int AS plays7,
-        (SELECT COUNT(*) FROM "Play" WHERE "createdAt" > NOW() - INTERVAL '14 days' AND "createdAt" <= NOW() - INTERVAL '7 days')::int AS "playsPrev7",
-        (SELECT COUNT(*) FROM "User" WHERE "createdAt" > NOW() - INTERVAL '14 days' AND "createdAt" <= NOW() - INTERVAL '7 days')::int AS "newUsersPrev7",
-        (SELECT COUNT(DISTINCT "listenerKey") FROM "Play" WHERE "createdAt" > NOW() - INTERVAL '7 days')::int AS listeners7`)).rows[0];
+        (SELECT COUNT(*) FROM "User" WHERE "lastLoginAt" > GREATEST(NOW() - INTERVAL '7 days', $1::timestamptz))::int AS active7,
+        (SELECT COALESCE(SUM(amount),0) FROM "Order" WHERE status = 'PAID' AND "paidAt" > GREATEST(NOW() - INTERVAL '30 days', $1::timestamptz))::int AS sales30,
+        (SELECT COALESCE(SUM("platformShare"),0) FROM "Order" WHERE status = 'PAID' AND "paidAt" > GREATEST(NOW() - INTERVAL '30 days', $1::timestamptz))::int AS platform30,
+        (SELECT COUNT(*) FROM "Order" WHERE status = 'PAID' AND "paidAt" > GREATEST(NOW() - INTERVAL '30 days', $1::timestamptz))::int AS orders30,
+        (SELECT COUNT(*) FROM "Play" WHERE "createdAt" > GREATEST(NOW() - INTERVAL '7 days', $1::timestamptz))::int AS plays7,
+        (SELECT COUNT(*) FROM "Play" WHERE "createdAt" > GREATEST(NOW() - INTERVAL '14 days', $1::timestamptz) AND "createdAt" <= GREATEST(NOW() - INTERVAL '7 days', $1::timestamptz))::int AS "playsPrev7",
+        (SELECT COUNT(*) FROM "User" WHERE "createdAt" > GREATEST(NOW() - INTERVAL '14 days', $1::timestamptz) AND "createdAt" <= GREATEST(NOW() - INTERVAL '7 days', $1::timestamptz))::int AS "newUsersPrev7",
+        (SELECT COUNT(DISTINCT "listenerKey") FROM "Play" WHERE "createdAt" > GREATEST(NOW() - INTERVAL '7 days', $1::timestamptz))::int AS listeners7`, [since])).rows[0];
       const daily = (await pool.query(`SELECT to_char(d::date,'YYYY-MM-DD') AS day,
-          (SELECT COUNT(*) FROM "User" WHERE "createdAt"::date = d::date)::int AS signups,
-          (SELECT COUNT(*) FROM "Play" WHERE "createdAt"::date = d::date)::int AS plays,
-          (SELECT COALESCE(SUM(amount),0) FROM "Order" WHERE status = 'PAID' AND "paidAt"::date = d::date)::int AS sales
-        FROM generate_series(CURRENT_DATE - INTERVAL '29 days', CURRENT_DATE, INTERVAL '1 day') d ORDER BY d`)).rows;
+          (SELECT COUNT(*) FROM "User" WHERE "createdAt"::date = d::date AND "createdAt" >= $1::timestamptz)::int AS signups,
+          (SELECT COUNT(*) FROM "Play" WHERE "createdAt"::date = d::date AND "createdAt" >= $1::timestamptz)::int AS plays,
+          (SELECT COALESCE(SUM(amount),0) FROM "Order" WHERE status = 'PAID' AND "paidAt"::date = d::date AND "paidAt" >= $1::timestamptz)::int AS sales
+        FROM generate_series(CURRENT_DATE - INTERVAL '29 days', CURRENT_DATE, INTERVAL '1 day') d ORDER BY d`, [since])).rows;
       const recentUsers = (await pool.query(`SELECT id, name, "artistName", email, role, "createdAt", "profilePic" FROM "User" ORDER BY "createdAt" DESC LIMIT 8`)).rows;
       const topSongs = (await pool.query(`SELECT s.id, s.title, s.plays, COALESCE(u."artistName", u.name) AS artist FROM "Song" s LEFT JOIN "User" u ON u.id = s."artistId" WHERE s.status = 'ACCEPTED' ORDER BY s.plays DESC NULLS LAST LIMIT 8`)).rows;
-      const closures = (await pool.query(`SELECT reason, mode, COUNT(*)::int AS n FROM "AccountClosure" WHERE "createdAt" > NOW() - INTERVAL '90 days' GROUP BY reason, mode ORDER BY n DESC`).catch(() => ({ rows: [] }))).rows;
-      res.json({ totals: n, daily, recentUsers, topSongs, closures });
+      const closures = (await pool.query(`SELECT reason, mode, COUNT(*)::int AS n FROM "AccountClosure" WHERE "createdAt" > GREATEST(NOW() - INTERVAL '90 days', $1::timestamptz) GROUP BY reason, mode ORDER BY n DESC`, [since]).catch(() => ({ rows: [] }))).rows;
+      res.json({ totals: n, daily, recentUsers, topSongs, closures, statsSince: since === '1970-01-01T00:00:00Z' ? null : since });
     } catch (e) {
       console.error('Admin overview:', e.message);
       res.status(500).json({ error: 'Erreur serveur' });
     }
+  }));
+
+  // Remise à zéro des chiffres : ne supprime rien. Les compteurs (ventes, écoutes, inscriptions, actifs) repartent d'aujourd'hui.
+  app.post('/api/admin/stats/reset', ...A, safe(async (req, res) => {
+    const restore = req.body?.restore === true;
+    if (restore) await pool.query(`DELETE FROM "Setting" WHERE key = 'statsSince'`);
+    else await pool.query(`INSERT INTO "Setting" (key, value, "updatedAt") VALUES ('statsSince', $1, NOW()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, "updatedAt" = NOW()`, [JSON.stringify({ at: new Date().toISOString() })]);
+    audit(req, restore ? 'stats.restore' : 'stats.reset', 'Setting', 'statsSince', {});
+    res.json({ success: true });
   }));
 
   // ---------- Comptes ----------
