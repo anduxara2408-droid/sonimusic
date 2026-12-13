@@ -160,6 +160,7 @@ const withArtist = (row) => {
   return song;
 };
 
+const BAD_LOGIN = 'Email ou mot de passe incorrect. Si tu t’es inscrit avec Google ou Facebook, utilise le bouton correspondant.';
 const hashResetToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
 
 const sendEmail = async ({ to, subject, html }) => {
@@ -498,11 +499,11 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
     const email = normalizeEmail(req.body?.email);
     const { password } = req.body || {};
     if (!email || typeof password !== 'string' || password.length === 0) {
-      return res.status(401).json({ error: 'Email ou mot de passe incorrect' });
+      return res.status(401).json({ error: BAD_LOGIN });
     }
     const result = await pool.query('SELECT * FROM "User" WHERE LOWER(email) = $1', [email]);
     if (result.rows.length === 0) {
-      return res.status(401).json({ error: 'Email ou mot de passe incorrect' });
+      return res.status(401).json({ error: BAD_LOGIN });
     }
     const user = result.rows[0];
     const locked = securityApi.lockMessage(user);
@@ -510,7 +511,8 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
     const isValid = await bcrypt.compare(password, user.password);
     if (!isValid) {
       await securityApi.onBadPassword(user, req).catch((e) => console.error('Sécurité connexion:', e.message));
-      return res.status(401).json({ error: 'Email ou mot de passe incorrect' });
+      // Même message pour tous les comptes (on ne révèle pas si l'adresse existe).
+      return res.status(401).json({ error: BAD_LOGIN });
     }
     if (user.emailVerified === false) {
       // Mot de passe correct mais email non confirmé : on renvoie un nouveau lien.
@@ -573,21 +575,26 @@ const FORGOT_PASSWORD_RESPONSE = {
   message: 'Si un compte existe avec cet email, un lien de réinitialisation vous a été envoyé.'
 };
 
+// Jeton « sans état » : signé avec le secret du serveur et lié au mot de passe actuel.
+// Plusieurs e-mails demandés à la suite restent donc tous valables (2 h), et le lien meurt dès que le mot de passe change.
+const RESET_TTL_MS = 2 * ONE_HOUR;
+const resetSig = (id, exp, passwordHash) => crypto.createHmac('sha256', JWT_SECRET).update(`reset:${id}:${exp}:${passwordHash}`).digest('hex');
+const makeResetToken = (u) => { const exp = Date.now() + RESET_TTL_MS; return `${exp}.${resetSig(u.id, exp, u.password)}`; };
+const resetTokenValid = (u, token) => {
+  const [expStr, sig] = String(token).split('.');
+  const exp = Number(expStr);
+  if (!Number.isFinite(exp) || exp < Date.now() || !sig || sig.length !== 64) return false;
+  const good = Buffer.from(resetSig(u.id, exp, u.password));
+  const got = Buffer.from(sig);
+  return good.length === got.length && crypto.timingSafeEqual(good, got);
+};
+
 const processForgotPassword = async (email) => {
-  const userResult = await pool.query('SELECT id, email, name FROM "User" WHERE LOWER(email) = $1', [email]);
+  const userResult = await pool.query('SELECT id, email, name, password FROM "User" WHERE LOWER(email) = $1', [email]);
   if (userResult.rows.length === 0) return;
 
   const user = userResult.rows[0];
-  const rawToken = crypto.randomBytes(32).toString('hex');
-  const resetTokenExpiry = new Date(Date.now() + ONE_HOUR);
-
-  // Seul le hash SHA-256 du token est stocké en base.
-  await pool.query(
-    `UPDATE "User" SET "resetToken" = $1, "resetTokenExpiry" = $2 WHERE id = $3`,
-    [hashResetToken(rawToken), resetTokenExpiry, user.id]
-  );
-
-  const resetUrl = `${FRONTEND_URL}/reset-password?token=${rawToken}&email=${encodeURIComponent(user.email)}`;
+  const resetUrl = `${FRONTEND_URL}/reset-password?token=${makeResetToken(user)}&email=${encodeURIComponent(user.email)}`;
 
   await sendEmail({ to: user.email, ...resetPasswordTpl({ name: user.name, url: resetUrl }) });
 };
@@ -620,17 +627,14 @@ app.post('/api/auth/reset-password', resetLimiter, async (req, res) => {
     if (!isValidPassword(newPassword)) {
       return res.status(400).json({ error: 'Le mot de passe doit contenir entre 8 et 72 caractères' });
     }
-    const userResult = await pool.query(
-      `SELECT id FROM "User" WHERE LOWER(email) = $1 AND "resetToken" = $2 AND "resetTokenExpiry" > NOW()`,
-      [email, hashResetToken(token)]
-    );
-    if (userResult.rows.length === 0) {
-      return res.status(400).json({ error: 'Token invalide ou expiré' });
-    }
+    const userResult = await pool.query('SELECT id, password FROM "User" WHERE LOWER(email) = $1', [email]);
     const user = userResult.rows[0];
+    if (!user || !resetTokenValid(user, token)) {
+      return res.status(400).json({ error: 'Lien invalide ou expiré. Demande un nouveau lien.' });
+    }
     const hashedPassword = await bcrypt.hash(newPassword, 10);
     await pool.query(
-      `UPDATE "User" SET password = $1, "resetToken" = NULL, "resetTokenExpiry" = NULL, "emailVerified" = true, "tokenVersion" = "tokenVersion" + 1, "failedLogins" = 0, "lockedUntil" = NULL, "updatedAt" = NOW() WHERE id = $2`,
+      `UPDATE "User" SET password = $1, "passwordSet" = true, "resetToken" = NULL, "resetTokenExpiry" = NULL, "emailVerified" = true, "tokenVersion" = "tokenVersion" + 1, "failedLogins" = 0, "lockedUntil" = NULL, "updatedAt" = NOW() WHERE id = $2`,
       [hashedPassword, user.id]
     );
     invalidateUserCache(user.id);

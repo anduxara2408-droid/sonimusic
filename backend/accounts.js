@@ -124,6 +124,7 @@ export function registerAccountRoutes(app, deps) {
     pendingEmail: u.pendingEmail && u.pendingEmailExpiry > new Date() ? u.pendingEmail : null,
     labelVerified: u.labelVerified, createdAt: u.createdAt,
     handle: u.handle, handleChangedAt: u.handleChangedAt, hideFollowing: Boolean(u.hideFollowing),
+    hasPassword: u.passwordSet !== false,
   });
 
   const unsubToken = (id) => crypto.createHmac('sha256', jwtSecret).update(`news:${id}`).digest('hex').slice(0, 32);
@@ -258,12 +259,14 @@ export function registerAccountRoutes(app, deps) {
   app.post('/api/account/password', authenticateToken, sensitiveLimiter, async (req, res) => {
     const { currentPassword, newPassword } = req.body || {};
     const u = await getMe(req.user.id);
-    if (!u || typeof currentPassword !== 'string' || !(await bcrypt.compare(currentPassword, u.password))) {
+    // Compte créé avec Google / Facebook : aucun mot de passe actuel à donner, on en crée un.
+    const neverSet = u?.passwordSet === false;
+    if (!u || (!neverSet && (typeof currentPassword !== 'string' || !(await bcrypt.compare(currentPassword, u.password))))) {
       return res.status(400).json({ error: 'Mot de passe actuel incorrect' });
     }
     if (!isValidPassword(newPassword)) return res.status(400).json({ error: 'Le nouveau mot de passe doit contenir entre 8 et 72 caractères' });
-    if (await bcrypt.compare(newPassword, u.password)) return res.status(400).json({ error: 'Choisis un mot de passe différent de l’actuel' });
-    await pool.query('UPDATE "User" SET password = $1, "tokenVersion" = "tokenVersion" + 1, "updatedAt" = NOW() WHERE id = $2', [await bcrypt.hash(newPassword, 10), u.id]);
+    if (!neverSet && await bcrypt.compare(newPassword, u.password)) return res.status(400).json({ error: 'Choisis un mot de passe différent de l’actuel' });
+    await pool.query('UPDATE "User" SET password = $1, "passwordSet" = true, "tokenVersion" = "tokenVersion" + 1, "updatedAt" = NOW() WHERE id = $2', [await bcrypt.hash(newPassword, 10), u.id]);
     invalidateUserCache(u.id);
     const mail = passwordChangedTpl({ name: u.name, to: u.email });
     sendEmail({ to: u.email, ...mail }).catch(() => {});
@@ -274,7 +277,7 @@ export function registerAccountRoutes(app, deps) {
   app.post('/api/account/email', authenticateToken, sensitiveLimiter, async (req, res) => {
     const newEmail = normalizeEmail(req.body?.newEmail);
     const u = await getMe(req.user.id);
-    if (!u || typeof req.body?.password !== 'string' || !(await bcrypt.compare(req.body.password, u.password))) {
+    if (!u || (u.passwordSet !== false && (typeof req.body?.password !== 'string' || !(await bcrypt.compare(req.body.password, u.password))))) {
       return res.status(400).json({ error: 'Mot de passe incorrect' });
     }
     if (!isValidEmail(newEmail)) return res.status(400).json({ error: 'Adresse e-mail invalide' });

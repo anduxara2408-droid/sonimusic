@@ -403,6 +403,7 @@ const SecurityTab = ({ data }) => {
   const [pwMsg, setPwMsg] = useState(null);
   const [emMsg, setEmMsg] = useState(null);
   const [busy, setBusy] = useState('');
+  const [hasPw, setHasPw] = useState(data.user.hasPassword !== false);
 
   const changePw = async (e) => {
     e.preventDefault();
@@ -412,8 +413,9 @@ const SecurityTab = ({ data }) => {
     try {
       const { data: r } = await api.post('/api/account/password', { currentPassword: pw.currentPassword, newPassword: pw.newPassword });
       if (r.token) setSessionToken(r.token);
+      setHasPw(true);
       setPw({ currentPassword: '', newPassword: '', confirm: '' });
-      setPwMsg({ ok: true, text: 'Mot de passe modifié. Tes autres appareils ont été déconnectés.' });
+      setPwMsg({ ok: true, text: 'Mot de passe enregistré. Tes autres appareils ont été déconnectés.' });
     } catch (err) {
       setPwMsg({ ok: false, text: err.response?.data?.error || 'Modification impossible.' });
     } finally {
@@ -446,7 +448,7 @@ const SecurityTab = ({ data }) => {
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <input type="email" required className={input} placeholder="Nouvelle adresse e-mail" value={em.newEmail} onChange={(e) => setEm((s) => ({ ...s, newEmail: e.target.value }))} />
-          <PasswordInput required className={input} placeholder="Mot de passe actuel" autoComplete="current-password" value={em.password} onChange={(e) => setEm((s) => ({ ...s, password: e.target.value }))} />
+          {hasPw ? <PasswordInput required className={input} placeholder="Mot de passe actuel" autoComplete="current-password" value={em.password} onChange={(e) => setEm((s) => ({ ...s, password: e.target.value }))} /> : <p className="self-center text-xs text-gray-500">Aucun mot de passe demandé : ton compte vient de Google ou Facebook.</p>}
         </div>
         <p className="text-xs text-gray-500">Un lien de confirmation est envoyé à la nouvelle adresse, et ton adresse actuelle est prévenue.</p>
         {emMsg && <Notice kind={emMsg.ok ? 'ok' : 'err'}>{emMsg.text}</Notice>}
@@ -454,14 +456,19 @@ const SecurityTab = ({ data }) => {
       </form>
 
       <form onSubmit={changePw} className={`${card} space-y-4`}>
-        <h3 className="flex items-center gap-2 font-bold text-white"><Shield className="h-5 w-5 text-amber-400" /> Mot de passe</h3>
-        <PasswordInput required className={input} placeholder="Mot de passe actuel" autoComplete="current-password" value={pw.currentPassword} onChange={(e) => setPw((s) => ({ ...s, currentPassword: e.target.value }))} />
+        <h3 className="flex items-center gap-2 font-bold text-white"><Shield className="h-5 w-5 text-amber-400" /> {!hasPw ? 'Créer un mot de passe' : 'Mot de passe'}</h3>
+        {!hasPw ? (
+          <p className="text-sm text-gray-400">Ton compte a été créé avec Google ou Facebook, il n’a pas encore de mot de passe. Choisis-en un pour pouvoir aussi te connecter avec ton e-mail.</p>
+        ) : (
+          <PasswordInput required className={input} placeholder="Mot de passe actuel" autoComplete="current-password" value={pw.currentPassword} onChange={(e) => setPw((s) => ({ ...s, currentPassword: e.target.value }))} />
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
           <PasswordInput required minLength={8} maxLength={72} className={input} placeholder="Nouveau mot de passe (8 caractères min.)" autoComplete="new-password" value={pw.newPassword} onChange={(e) => setPw((s) => ({ ...s, newPassword: e.target.value }))} />
           <PasswordInput required className={input} placeholder="Confirmer le nouveau mot de passe" autoComplete="new-password" value={pw.confirm} onChange={(e) => setPw((s) => ({ ...s, confirm: e.target.value }))} />
         </div>
         {pwMsg && <Notice kind={pwMsg.ok ? 'ok' : 'err'}>{pwMsg.text}</Notice>}
-        <button type="submit" disabled={busy === 'pw'} className="rounded-full bg-white/10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/15 disabled:opacity-50">Modifier le mot de passe</button>
+        <button type="submit" disabled={busy === 'pw'} className="rounded-full bg-white/10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/15 disabled:opacity-50">{!hasPw ? 'Créer le mot de passe' : 'Modifier le mot de passe'}</button>
+        {hasPw && <p className="text-xs text-gray-500">Mot de passe actuel oublié ou compte créé avec Google ? Utilise <a href="/forgot-password" className="text-amber-400 underline">Mot de passe oublié</a>.</p>}
       </form>
 
       <SecurityPanel />
