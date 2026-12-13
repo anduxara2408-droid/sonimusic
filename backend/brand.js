@@ -44,6 +44,26 @@ export function registerBrandRoutes(app, { pool, authenticateToken, requireAdmin
     res.json(Object.entries(v).filter(([, url]) => url).map(([key, url]) => ({ key, label: BRAND_NETWORKS[key].label, url })));
   }));
 
+  // Page d'attente avant le lancement : interrupteur dans l'administration (désactivé tant que rien n'est réglé).
+  const gateOn = async () => {
+    const r = await pool.query(`SELECT value FROM "Setting" WHERE key = 'launchGate'`).catch(() => ({ rows: [] }));
+    return r.rows[0]?.value?.enabled === true;
+  };
+  app.get('/api/site/gate', wrap(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ enabled: await gateOn() });
+  }));
+  app.get('/api/admin/site/gate', ...A, wrap(async (req, res) => res.json({ enabled: await gateOn() })));
+  app.put('/api/admin/site/gate', ...A, wrap(async (req, res) => {
+    const enabled = req.body?.enabled === true;
+    await pool.query(`INSERT INTO "Setting" (key, value, "updatedAt") VALUES ('launchGate', $1, NOW()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, "updatedAt" = NOW()`, [JSON.stringify({ enabled })]);
+    await pool.query(
+      `INSERT INTO "AuditLog" ("adminId", action, "targetType", "targetId", details, ip) VALUES ($1,$2,$3,$4,$5,$6)`,
+      [req.user?.id || null, 'site.gate', 'Setting', 'launchGate', JSON.stringify({ enabled }), req.ip || null],
+    ).catch(() => {});
+    res.json({ enabled });
+  }));
+
   app.get('/api/admin/social', ...A, wrap(async (req, res) => res.json({ links: await load(), networks: Object.fromEntries(Object.entries(BRAND_NETWORKS).map(([k, n]) => [k, n.label])) })));
   app.put('/api/admin/social', ...A, wrap(async (req, res) => {
     const b = req.body?.links || {};

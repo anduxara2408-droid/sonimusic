@@ -12,6 +12,7 @@ import { CallProvider } from './context/CallContext';
 import { LikesProvider } from './context/LikesContext';
 
 import { WelcomeGate } from './components/Welcome';
+import LaunchGate from './components/LaunchGate';
 
 // Chaque page est chargée seulement quand on la visite : le premier affichage du site est beaucoup plus léger.
 const Register = lazy(() => import('./pages/Register'));
@@ -154,6 +155,7 @@ function App() {
           <WelcomeGate />
           <ErrorBoundary>
           <Suspense fallback={<div className="min-h-screen bg-[#0d0d0e]" />}>
+          <LaunchGate>
           <Routes>
             <Route path="/bienvenue" element={<Layout><Home /></Layout>} />
             <Route path="/" element={<Layout><Home /></Layout>} />
@@ -247,6 +249,7 @@ function App() {
             
             <Route path="*" element={<Navigate to="/" />} />
           </Routes>
+          </LaunchGate>
           </Suspense>
           </ErrorBoundary>
         </BrowserRouter>
