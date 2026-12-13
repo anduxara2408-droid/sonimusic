@@ -23,6 +23,13 @@ const decode = (ctx, buf) => new Promise((resolve, reject) => {
   if (p?.then) p.then(resolve, reject);
 });
 
+// Décode un fichier audio avec le décodeur du téléphone (MP3, WAV, FLAC, M4A, AAC, OGG, OPUS…).
+export const decodeFile = async (file) => {
+  const ctx = getCtx();
+  if (!ctx) throw new Error('no-audio-context');
+  return decode(ctx, await file.arrayBuffer());
+};
+
 /**
  * Analyse un fichier audio : durée, silences, saturation, volume, empreinte.
  * Renvoie aussi l'AudioBuffer décodé (pour fabriquer un extrait).

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { CheckCircle2, Loader, Upload } from 'lucide-react';
 import api from '../../lib/api';
 import { uploadFile, errorMessage } from '../../lib/upload';
+import { AUDIO_ACCEPT } from '../../lib/autoFix';
 import { TIER_NAME } from '../../components/beats/BeatCard';
 
 const TIERS = ['BASIC', 'PREMIUM', 'UNLIMITED', 'EXCLUSIVE'];
@@ -94,9 +95,9 @@ export default function BeatEditor() {
       <section className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
         <h2 className="font-bold text-white">Fichiers</h2>
         <FileSlot label="Version d’écoute" hint="MP3 ou WAV, 30 Mo max. Avec ton tag vocal : c’est ce que le public écoute." kind="beatpreview" accept=".mp3,.wav" value={files.previewUploadId} onChange={setFile('previewUploadId')} />
-        <FileSlot label="Fichier principal" hint="MP3, WAV ou FLAC sans tag, livré à l’acheteur après paiement." kind="beat" accept=".mp3,.wav,.flac" value={files.masterUploadId} onChange={setFile('masterUploadId')} />
+        <FileSlot label="Fichier principal" hint="Ton fichier sans tag, livré à l’acheteur après paiement. Tout format audio accepté, converti si besoin." kind="beat" accept={AUDIO_ACCEPT} value={files.masterUploadId} onChange={setFile('masterUploadId')} />
         <FileSlot label="Stems (pistes séparées)" hint="Un fichier ZIP. Livré avec les licences Illimitée et Exclusive." kind="stems" accept=".zip" value={files.stemsUploadId} onChange={setFile('stemsUploadId')} optional />
-        <FileSlot label="Pochette" hint="JPG ou PNG, carrée, 1000 px minimum." kind="cover" accept=".jpg,.jpeg,.png" value={files.coverUploadId} onChange={setFile('coverUploadId')} optional />
+        <FileSlot label="Pochette" hint="Ton image : ajustée automatiquement si besoin." kind="cover" accept="image/*" value={files.coverUploadId} onChange={setFile('coverUploadId')} optional />
       </section>
 
       <section className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
