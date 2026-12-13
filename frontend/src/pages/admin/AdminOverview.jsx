@@ -131,6 +131,33 @@ const Newsletter = () => {
   );
 };
 
+const LaunchGateCard = () => {
+  const [on, setOn] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  useEffect(() => { api.get('/api/admin/site/gate').then(({ data }) => setOn(data.enabled)).catch(() => {}); }, []);
+  if (on === null) return null;
+  const toggle = async () => {
+    setBusy(true); setMsg('');
+    try { const { data } = await api.put('/api/admin/site/gate', { enabled: !on }); setOn(data.enabled); setMsg(data.enabled ? 'Page d’attente activée.' : 'Site ouvert à tout le monde.'); } catch { setMsg('Changement impossible pour l’instant.'); }
+    setBusy(false);
+  };
+  return (
+    <section className={`mb-6 rounded-2xl border p-4 ${on ? 'border-amber-500/40 bg-amber-500/10' : 'border-emerald-500/30 bg-emerald-500/[0.06]'}`}>
+      <h2 className="font-bold">{on ? 'Page d’attente activée' : 'Site ouvert à tout le monde'}</h2>
+      <p className="mt-1 text-xs text-gray-400">
+        {on
+          ? 'Les visiteurs et les auditeurs voient seulement l’accueil, l’inscription et la connexion, puis « ouvre bientôt ». Les artistes, beatmakers, labels et admins entrent normalement.'
+          : 'Active la page d’attente avant le lancement : les visiteurs ne voient que l’accueil et peuvent créer un compte.'}
+      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <button onClick={toggle} disabled={busy} className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-bold text-black hover:bg-amber-400 disabled:opacity-50">{busy ? '…' : on ? 'Ouvrir le site à tout le monde' : 'Activer la page d’attente'}</button>
+        {msg && <span className="text-sm text-gray-300">{msg}</span>}
+      </div>
+    </section>
+  );
+};
+
 const TwoFactorWarning = () => {
   const [off, setOff] = useState(false);
   useEffect(() => { api.get('/api/security').then(({ data }) => setOff(!data.twoFactorMethod)).catch(() => {}); }, []);
@@ -186,6 +213,7 @@ const AdminOverview = () => {
       </div>
 
       <TwoFactorWarning />
+      <LaunchGateCard />
       <Health />
 
       <div className="mb-3 grid grid-cols-2 gap-3 md:grid-cols-4">
