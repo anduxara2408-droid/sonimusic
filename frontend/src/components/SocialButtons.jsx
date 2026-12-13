@@ -29,7 +29,7 @@ const SocialButtons = ({ refCode = '', verb = 'Continuer', signup = null }) => {
   // Inscription : le type de compte choisi sur la page suit la personne chez Google.
   const qs = new URLSearchParams();
   if (refCode) qs.set('ref', refCode);
-  if (signup?.role && signup.role !== 'LISTENER') {
+  if (signup?.role) {
     qs.set('role', signup.role);
     if (signup.artistName) qs.set('artistName', signup.artistName);
     if (signup.country) qs.set('country', signup.country);

@@ -84,7 +84,7 @@ export function registerOAuthRoutes(app, deps) {
     const nonce = crypto.randomBytes(16).toString('hex');
     const ref = /^[A-Za-z0-9_-]{3,40}$/.test(String(req.query.ref || '')) ? String(req.query.ref) : '';
     // Type de compte choisi sur la page d'inscription (sans effet pour un compte déjà existant).
-    const role = CREATOR_ROLES.includes(String(req.query.role)) ? String(req.query.role) : '';
+    const role = ['LISTENER', ...CREATOR_ROLES].includes(String(req.query.role)) ? String(req.query.role) : '';
     const an = String(req.query.artistName || '').trim().slice(0, 100);
     const ct = String(req.query.country || '').trim().slice(0, 100);
     const payload = Buffer.from(JSON.stringify({ p, n: nonce, r: ref, ro: role, an, ct, e: Date.now() + 10 * 60 * 1000 })).toString('base64url');
@@ -113,6 +113,7 @@ export function registerOAuthRoutes(app, deps) {
       if (!email) return toLogin(res, 'email');
 
       let user = (await pool.query('SELECT * FROM "User" WHERE LOWER(email) = $1', [email])).rows[0];
+      let askType = false;
       if (!user) {
         const name = String(prof.name || '').trim().slice(0, 100);
         const hash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
@@ -124,6 +125,7 @@ export function registerOAuthRoutes(app, deps) {
            VALUES ($1, $2, $3, $4, $5, $6, true, false, NOW(), NOW()) RETURNING *`,
           [email, hash, name.length >= 2 ? name : email.split('@')[0], wanted, wanted === 'LISTENER' ? null : an, ct || null],
         )).rows[0];
+        askType = wanted === 'LISTENER' && st.ro !== 'LISTENER'; // type non choisi ou incomplet : on le demande juste après
         await assignHandle(pool, { id: user.id, name: user.name, artistName: wanted === 'LISTENER' ? null : an }).catch(() => {});
         recordSignup(pool, user.id, req).catch(() => {});
         if (st.r) await linkReferral(pool, user.id, st.r).catch(() => {});
@@ -140,7 +142,7 @@ export function registerOAuthRoutes(app, deps) {
       handoff.set(key, {
         exp: Date.now() + 60_000,
         data: {
-          success: true, token: signToken(user, step.deviceId), restored: lifecycle.restored,
+          success: true, token: signToken(user, step.deviceId), restored: lifecycle.restored, chooseType: askType,
           user: { id: user.id, email: user.email, name: user.name, role: user.role, artistName: user.artistName || null, profilePic: user.profilePic || null },
         },
       });
