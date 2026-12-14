@@ -96,6 +96,7 @@ const Footer = () => {
         <div className="mt-6 space-y-1 text-center text-xs text-gray-500">
           <p>© {new Date().getFullYear()} SONIMUSIC. Tous droits réservés.</p>
           <p>Création SONIMUSIC · {ADDRESS.line2} · Langue : Français</p>
+          <p>SONIMUSIC est une plateforme indépendante de musique soninké et mauritanienne. Elle n’a aucun lien avec Sony Music ni avec aucune autre maison de disques.</p>
         </div>
       </div>
     </footer>
