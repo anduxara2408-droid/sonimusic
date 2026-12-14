@@ -288,7 +288,7 @@ const Publish = () => {
       updateTrack(t.id, { state: 'uploading' });
       const sha = await sha256File(t.file).catch(() => null);
       const res = await uploadFile(t.file, 'audio', {
-        sha256: sha, fingerprint: analysis.fingerprint, clientChecks: analysis.checks, buffer: analysis.buffer,
+        sha256: sha, fingerprint: analysis.fingerprint, landmarks: analysis.landmarks, clientChecks: analysis.checks, buffer: analysis.buffer,
         onNotice: () => updateTrack(t.id, { state: 'converting', notice: AUDIO_NOTICE }),
         onProgress: (p) => updateTrack(t.id, { progress: p, state: p >= 1 ? 'checking' : 'uploading' }),
       });
