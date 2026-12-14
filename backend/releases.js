@@ -16,6 +16,7 @@ import {
   parseAudioHeader, auditAudio, parseImageHeader, auditCover, isValidGtin, isValidIsrc, normalizeIsrc,
 } from './media.js';
 import { everyAligned } from './jobs.js';
+import { PrintIndex, decodePacked, MAX_TRACKS as PRINT_MAX } from './fingerprint.js';
 
 export const RELEASES_SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS "Upload" (
@@ -37,6 +38,12 @@ CREATE TABLE IF NOT EXISTS "Upload" (
 );
 ALTER TABLE "Upload" ADD COLUMN IF NOT EXISTS "expiresAt" TIMESTAMPTZ;
 ALTER TABLE "Upload" ADD COLUMN IF NOT EXISTS "parentId" INTEGER;
+CREATE TABLE IF NOT EXISTS "AudioPrint" (
+  "uploadId"  INTEGER PRIMARY KEY REFERENCES "Upload"(id) ON DELETE CASCADE,
+  prints      BYTEA NOT NULL,
+  n           INTEGER NOT NULL,
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 CREATE TABLE IF NOT EXISTS "SongLyrics" (
   "songId"    INTEGER PRIMARY KEY REFERENCES "Song"(id) ON DELETE CASCADE,
   body        TEXT NOT NULL,
@@ -302,6 +309,47 @@ export function registerReleaseRoutes(app, deps) {
   });
 
   // ------------------------------------------------------------
+  // Empreintes fines des titres (voir fingerprint.js) : chargées en mémoire au premier besoin.
+  // Elles ne servent qu'à repérer un passage déjà présent sur SONIMUSIC ; aucun refus automatique.
+  // ------------------------------------------------------------
+  const printIndex = new PrintIndex();
+  let printsLoading = null;
+  const loadPrints = () => {
+    if (!printsLoading) {
+      printsLoading = pool.query(
+        `SELECT p."uploadId", p.prints FROM "AudioPrint" p JOIN "Upload" u ON u.id = p."uploadId"
+          WHERE u.status IN ('READY','ATTACHED') ORDER BY p."uploadId" LIMIT $1`, [PRINT_MAX],
+      ).then(({ rows }) => {
+        rows.forEach((r) => {
+          const d = decodePacked(Buffer.from(r.prints).toString('base64'));
+          if (d) printIndex.add(r.uploadId, d);
+        });
+      }).catch((e) => { printsLoading = null; console.error('Chargement des empreintes:', e.message); });
+    }
+    return printsLoading;
+  };
+  const findPassages = async (printData, upload) => {
+    await loadPrints();
+    const found = printIndex.match(printData, { excludeId: upload.id });
+    if (!found.length) return [];
+    const ids = found.map((f) => f.uploadId);
+    const { rows } = await pool.query(
+      `SELECT rt."audioUploadId" AS "uploadId", rt."songId", rt.title, r.status, r."artistId"
+         FROM "ReleaseTrack" rt JOIN "Release" r ON r.id = rt."releaseId"
+        WHERE rt."audioUploadId" = ANY($1::int[]) AND r.status IN ('PUBLISHED','PREORDER','PENDING_REVIEW')`, [ids],
+    );
+    const info = new Map(rows.map((r) => [r.uploadId, r]));
+    return found.filter((f) => info.has(f.uploadId)).map((f) => {
+      const r = info.get(f.uploadId);
+      return {
+        uploadId: f.uploadId, songId: r.songId, title: r.title, sameOwner: r.artistId === upload.userId, published: r.status === 'PUBLISHED',
+        aligned: f.aligned, dense: f.dense, atNew: f.atNew, atOld: f.atOld, span: f.span,
+      };
+    });
+  };
+  const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
+
+  // ------------------------------------------------------------
   // 2. Fin d'envoi : vérification réelle du fichier côté serveur.
   // ------------------------------------------------------------
   app.post('/api/uploads/:id/complete', authenticateToken, requireStorage, async (req, res) => {
@@ -386,7 +434,28 @@ export function registerReleaseRoutes(app, deps) {
             }
           });
         }
+        // Passage commun avec un autre titre du site (même un petit extrait, même mélangé à autre chose).
+        const printData = decodePacked(req.body?.landmarks);
+        if (printData && !errors.length) {
+          try {
+            const passages = await findPassages(printData, up);
+            passages.forEach((p) => {
+              const known = duplicates.find((d) => (p.songId && d.songId === p.songId));
+              const detail = { uploadId: p.uploadId, aligned: p.aligned, dense: p.dense, atNew: p.atNew, atOld: p.atOld, span: p.span };
+              if (known) Object.assign(known, detail);
+              else duplicates.push({ songId: p.songId, title: p.title, sameOwner: p.sameOwner, exact: false, fingerprint: true, published: p.published, ...detail });
+            });
+          } catch (e) { console.error('Recherche de passages communs:', e.message); }
+        }
         duplicates.forEach((d) => {
+          if (d.fingerprint) {
+            if (d.sameOwner) return; // titre du même compte : l'équipe le voit, l'artiste n'a rien à faire
+            const where = `à ${clock(d.atNew)} dans ton son`;
+            warnings.push(d.published && d.title
+              ? `Un passage de ${Math.max(1, Math.round(d.span))} s (${where}) est identique à « ${d.title} », déjà publié sur SONIMUSIC. Tu peux continuer : l’équipe vérifiera.`
+              : `Un passage (${where}) est identique à un autre titre du site. Tu peux continuer : l’équipe vérifiera.`);
+            return;
+          }
           if (d.sameOwner) warnings.push(`Ce son ressemble à un de tes titres déjà publiés${d.title ? ` (« ${d.title} »)` : ''}.`);
           else warnings.push('Ce son correspond à un titre déjà publié par un autre compte : il sera vérifié par l’équipe.');
         });
@@ -400,6 +469,15 @@ export function registerReleaseRoutes(app, deps) {
           sha256, fingerprint ? JSON.stringify(fingerprint) : null, up.id],
       );
       if (errors.length) deleteObject(up.bucket, up.key).catch(() => {});
+      else if (up.kind === 'audio') {
+        const mine = decodePacked(req.body?.landmarks);
+        if (mine) {
+          pool.query(
+            `INSERT INTO "AudioPrint" ("uploadId", prints, n) VALUES ($1,$2,$3) ON CONFLICT ("uploadId") DO UPDATE SET prints = EXCLUDED.prints, n = EXCLUDED.n`,
+            [up.id, mine.raw, mine.hashes.length],
+          ).then(() => { if (printsLoading) printIndex.add(up.id, mine); }).catch((e) => console.error('Enregistrement empreinte:', e.message));
+        }
+      }
       res.json({
         uploadId: up.id, ok: !errors.length, meta, errors, warnings, duplicates: duplicates.length,
         url: up.kind === 'cover' && !errors.length ? `${publicApiUrl}/api/media/${up.id}` : undefined,
@@ -1009,6 +1087,30 @@ export function registerReleaseRoutes(app, deps) {
         audioUrl: aKey ? presign({ method: 'GET', bucket: aBucket, key: aKey, expires: 3600 }) : null,
         previewUrl: pKey ? presign({ method: 'GET', bucket: pBucket, key: pKey, expires: 3600 }) : null,
       }));
+      // Pour comparer à l'oreille : lien d'écoute du titre avec lequel un son a un passage commun.
+      const matchIds = [...new Set(tracks.flatMap((t) => (t.audioChecks?.duplicates || []).map((d) => d.uploadId).filter(Boolean)))];
+      if (matchIds.length) {
+        const found = (await pool.query(
+          `SELECT u.id, u.bucket, u.key, rt.title, rt."releaseId", r.status, COALESCE(a."artistName", a.name) AS who
+             FROM "Upload" u LEFT JOIN "ReleaseTrack" rt ON rt."audioUploadId" = u.id
+             LEFT JOIN "Release" r ON r.id = rt."releaseId" LEFT JOIN "User" a ON a.id = r."artistId"
+            WHERE u.id = ANY($1::int[]) AND u.status <> 'DELETED' ORDER BY rt.id`, [matchIds],
+        )).rows;
+        const byId = new Map(found.map((x) => [x.id, x]));
+        tracks.forEach((t) => {
+          if (!t.audioChecks?.duplicates) return;
+          t.audioChecks = {
+            ...t.audioChecks,
+            duplicates: t.audioChecks.duplicates.map((d) => {
+              const x = d.uploadId && byId.get(d.uploadId);
+              return x ? {
+                ...d, otherUrl: presign({ method: 'GET', bucket: x.bucket, key: x.key, expires: 3600 }),
+                otherTitle: x.title, otherWho: x.who, otherReleaseId: x.releaseId, otherStatus: x.status,
+              } : d;
+            }),
+          };
+        });
+      }
       const proofIds = Array.isArray(r.proofs) ? r.proofs : [];
       const proofs = proofIds.length ? (await pool.query('SELECT id, bucket, key, "originalName", meta FROM "Upload" WHERE id = ANY($1::int[])', [proofIds])).rows
         .map((p) => ({ id: p.id, name: p.originalName, format: p.meta?.format, url: presign({ method: 'GET', bucket: p.bucket, key: p.key, expires: 3600 }) })) : [];
@@ -1233,6 +1335,7 @@ export function registerReleaseRoutes(app, deps) {
           await pool.query(`UPDATE "Upload" SET status = 'DELETED' WHERE id = $1`, [u.id]);
         }
       }
+      await pool.query(`DELETE FROM "AudioPrint" WHERE "uploadId" IN (SELECT id FROM "Upload" WHERE status IN ('DELETED','REJECTED'))`).catch(() => {});
       // Versions légères dont la pochette a été supprimée.
       const th = await pool.query(
         `SELECT t.id, t.bucket, t.key FROM "Upload" t JOIN "Upload" p ON p.id = t."parentId"

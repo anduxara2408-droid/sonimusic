@@ -25,7 +25,7 @@ const put = (url, file, { contentType, onProgress, auth }) => new Promise((resol
  * avant l'envoi si le format est inhabituel, ou après un refus du serveur (un seul nouvel essai).
  */
 export const uploadFile = async (original, kind, {
-  onProgress, onNotice, sha256, fingerprint, clientChecks, parentId, buffer, prepared = false, retried = false,
+  onProgress, onNotice, sha256, fingerprint, landmarks, clientChecks, parentId, buffer, prepared = false, retried = false,
 } = {}) => {
   let file = original;
   if (!prepared) {
@@ -42,7 +42,7 @@ export const uploadFile = async (original, kind, {
     onProgress?.(0);
     await put(`${API_URL}${sign.proxyUrl}`, file, { contentType: sign.contentType, onProgress, auth: true });
   }
-  const { data } = await api.post(`/api/uploads/${sign.uploadId}/complete`, { sha256, fingerprint, clientChecks }, { timeout: 60000 });
+  const { data } = await api.post(`/api/uploads/${sign.uploadId}/complete`, { sha256, fingerprint, landmarks, clientChecks }, { timeout: 60000 });
   // Refus corrigeable : on convertit le fichier d'origine et on le renvoie une seule fois.
   if (!data?.ok && !retried) {
     const errors = data?.errors || [];
@@ -51,7 +51,7 @@ export const uploadFile = async (original, kind, {
     if (audio || cover) {
       const fixed = audio ? await prepareAudio(original, { buffer, force: true, onFix: onNotice }) : await prepareCover(original, { force: true, onFix: onNotice });
       onProgress?.(0);
-      const res = await uploadFile(fixed, kind, { onProgress, onNotice, sha256, fingerprint, clientChecks, parentId, prepared: true, retried: true });
+      const res = await uploadFile(fixed, kind, { onProgress, onNotice, sha256, fingerprint, landmarks, clientChecks, parentId, prepared: true, retried: true });
       const weak = errors.some((e) => /qualité insuffisante/.test(e));
       // Un son de faible qualité passe après conversion, mais la conversion ne l'améliore pas : on le dit.
       if (res?.ok && weak) res.warnings = [...(res.warnings || []), "La qualité du son d'origine est faible. La conversion le met aux normes du site mais ne l'améliore pas : pour un meilleur rendu, envoie la version d'origine (WAV, ou MP3 en 320 kbit/s)."];

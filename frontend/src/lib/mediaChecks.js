@@ -1,6 +1,8 @@
 // Analyses réalisées dans le navigateur avant l'envoi : rapides, gratuites,
 // et complétées ensuite par la vérification côté serveur.
 
+import { computeLandmarks, packLandmarks } from './fingerprint.js';
+
 const AUDIO_DEEP_LIMIT = 160 * 1024 * 1024; // au-delà, analyse fine ignorée (mémoire des téléphones)
 
 export const sha256File = async (file) => {
@@ -35,7 +37,7 @@ export const decodeFile = async (file) => {
  * Renvoie aussi l'AudioBuffer décodé (pour fabriquer un extrait).
  */
 export const analyzeAudio = async (file) => {
-  const result = { duration: null, checks: {}, fingerprint: null, buffer: null, deep: false };
+  const result = { duration: null, checks: {}, fingerprint: null, landmarks: null, buffer: null, deep: false };
   const ctx = getCtx();
   if (!ctx || file.size > AUDIO_DEEP_LIMIT) {
     result.duration = await new Promise((resolve) => {
@@ -106,6 +108,8 @@ export const analyzeAudio = async (file) => {
     fp.push(v); if (v > max) max = v;
   }
   result.fingerprint = fp.map((v) => Math.round((max ? v / max : 0) * 1000));
+  // Empreinte fine (repères temps-fréquence) : sert à retrouver un même passage dans un autre titre du site.
+  try { result.landmarks = packLandmarks(computeLandmarks(chans, sampleRate)); } catch { result.landmarks = null; }
   return result;
 };
 

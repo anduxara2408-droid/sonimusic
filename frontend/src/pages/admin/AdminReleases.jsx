@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { AlertCircle, CheckCircle, ChevronRight, FileWarning, Loader, ShieldCheck, X } from 'lucide-react';
+import { AlertCircle, CheckCircle, ChevronRight, ExternalLink, FileWarning, Loader, ShieldCheck, X } from 'lucide-react';
 import api from '../../lib/api';
 import CoverOptimizer from './CoverOptimizer';
 
@@ -62,6 +62,88 @@ export const AdminReleases = () => {
         ))}
       </ul>
     </div>
+  );
+};
+
+// Écoute comparée : le nouveau titre et le titre du site qui a un passage commun avec lui.
+const Comparison = ({ track, match }) => {
+  const mine = useRef(null);
+  const other = useRef(null);
+  const jump = (ref, sec) => {
+    const el = ref.current;
+    if (!el) return;
+    const go = () => { el.currentTime = Math.max(0, sec); el.play().catch(() => {}); };
+    if (el.readyState >= 1) go(); else { el.addEventListener('loadedmetadata', go, { once: true }); el.load(); }
+  };
+  const link = match.otherReleaseId ? `/admin/releases/${match.otherReleaseId}` : null;
+  return (
+    <div className="mt-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3">
+      <p className="text-sm font-semibold text-amber-200">
+        Passage commun d’environ {Math.max(1, Math.round(match.span || 0))} s avec « {match.otherTitle || match.title || 'un autre titre'} »
+        {match.otherWho ? ` (${match.otherWho})` : ''}{match.sameOwner ? ', même compte' : ', autre compte'}.
+      </p>
+      <p className="mt-1 text-xs text-gray-400">Le site compare les empreintes sonores. Une alerte peut venir d’une boucle courante : écoute pour décider.</p>
+      <div className="mt-3 grid gap-3 md:grid-cols-2">
+        <div>
+          <p className="text-xs font-semibold text-gray-300">Nouveau titre : {track.title}</p>
+          <audio ref={mine} controls preload="none" src={track.audioUrl} className="mt-1 w-full" />
+          <button type="button" onClick={() => jump(mine, match.atNew)} className="mt-1 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20">
+            Écouter le nouveau titre à {fmtTime(match.atNew)}
+          </button>
+        </div>
+        <div>
+          <p className="text-xs font-semibold text-gray-300">Titre du site : {match.otherTitle || match.title}</p>
+          <audio ref={other} controls preload="none" src={match.otherUrl} className="mt-1 w-full" />
+          <button type="button" onClick={() => jump(other, match.atOld)} className="mt-1 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20">
+            Écouter l’autre titre à {fmtTime(match.atOld)}
+          </button>
+          {link && <Link to={link} className="ml-2 text-xs text-amber-400 underline">Voir la sortie</Link>}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Contrôles gratuits à faire à la main pour ce que le site ne peut pas voir (musique venue d’ailleurs).
+const FreeChecks = ({ release, tracks }) => {
+  const q = (txt) => encodeURIComponent(txt);
+  const producer = (t) => (t.credits?.producer || release.beatProducer || '').trim();
+  return (
+    <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+      <h2 className="font-bold text-white">Vérifications gratuites hors du site</h2>
+      <p className="mt-2 text-sm text-gray-400">
+        Le site ne détecte que les passages repris d’un autre titre de SONIMUSIC. Pour un beat ou un sample venu d’ailleurs, voici ce que tu peux faire sans payer.
+      </p>
+      <ul className="mt-3 space-y-3">
+        {tracks.map((t) => (
+          <li key={t.id} className="text-sm text-gray-300">
+            <p className="font-semibold text-white">{t.position}. {t.title}</p>
+            <div className="mt-1 flex flex-wrap gap-2">
+              {[
+                ['YouTube : le titre', `https://www.youtube.com/results?search_query=${q(`${t.title} ${release.primaryArtist || ''}`)}`],
+                ['YouTube : type beat', `https://www.youtube.com/results?search_query=${q(`${t.title} type beat`)}`],
+                producer(t) && ['YouTube : le producteur', `https://www.youtube.com/results?search_query=${q(`${producer(t)} beat`)}`],
+                ['Google : le titre', `https://www.google.com/search?q=${q(`"${t.title}" ${release.primaryArtist || ''} instrumental`)}`],
+              ].filter(Boolean).map(([label, href]) => (
+                <a key={label} href={href} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20">
+                  {label} <ExternalLink className="h-3 w-3" />
+                </a>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-4 rounded-xl bg-white/5 p-3 text-sm text-gray-300">
+        <p className="font-semibold text-white">Test gratuit avec YouTube (Content ID)</p>
+        <ol className="mt-1 list-decimal space-y-1 pl-5">
+          <li>Télécharge le son avec le lien « Ouvrir le fichier » sous le lecteur du titre.</li>
+          <li>Sur YouTube Studio, envoie-le en vidéo « Privée » (pas publique).</li>
+          <li>Attends la fin des vérifications : YouTube indique s’il détecte des droits d’auteur, et lesquels.</li>
+          <li>Supprime ensuite la vidéo.</li>
+        </ol>
+        <p className="mt-2 text-xs text-gray-400">Ce test ne voit que la musique enregistrée dans Content ID. Il ne trouve pas un beat local jamais déposé. Un service payant (AudD, environ 5 dollars par mois) pourra être ajouté plus tard.</p>
+      </div>
+    </section>
   );
 };
 
@@ -145,22 +227,26 @@ export const AdminReleaseDetail = () => {
                     Fichier : {t.audioName} · {t.audioMeta?.format?.toUpperCase()} · {t.audioMeta?.sampleRate ? `${t.audioMeta.sampleRate / 1000} kHz` : ''}{t.audioMeta?.bitsPerSample ? ` · ${t.audioMeta.bitsPerSample} bits` : ''}{t.audioMeta?.bitrate && t.audioMeta.format === 'mp3' ? ` · ${t.audioMeta.bitrate} kbit/s` : ''}
                   </p>
                   {t.audioUrl && <audio controls preload="none" src={t.audioUrl} className="mt-2 w-full" />}
+                  {t.audioUrl && <a href={t.audioUrl} target="_blank" rel="noreferrer noopener" className="mt-1 inline-block text-xs text-amber-400 underline">Ouvrir le fichier pour le télécharger</a>}
                   {t.previewUrl && <><p className="mt-2 text-xs text-gray-400">Extrait public :</p><audio controls preload="none" src={t.previewUrl} className="mt-1 w-full" /></>}
                   <p className="mt-2 text-sm text-gray-300">Compositeur : {t.credits?.composer || '–'} · Paroles : {t.credits?.lyricist || '–'} · Production : {t.credits?.producer || '–'}</p>
                   <ul className="mt-2 space-y-1">
                     {(t.audioChecks?.errors || []).map((e) => <Check key={e} ok={false}>{e}</Check>)}
                     {(t.audioChecks?.warnings || []).map((w) => <Check key={w} ok={false}>{w}</Check>)}
-                    {!t.audioChecks?.warnings?.length && !t.audioChecks?.errors?.length && <Check ok>Contrôles automatiques conformes</Check>}
+                    {!t.audioChecks?.warnings?.length && !t.audioChecks?.errors?.length && <Check ok>Contrôles techniques conformes</Check>}
                     {(t.audioChecks?.duplicates || []).map((x) => (
-                      <Check key={`${x.songId}${x.title}`} ok={false}>
-                        {x.exact ? 'Fichier identique' : 'Enregistrement similaire'} à {x.songId ? <Link to={`/song/${x.songId}`} className="underline">« {x.title} »</Link> : 'un fichier existant'}{x.sameOwner ? ' (même artiste)' : ' (autre compte)'}
+                      <Check key={`${x.songId}${x.title}${x.uploadId}`} ok={false}>
+                        {x.exact ? 'Fichier identique' : x.fingerprint ? 'Passage commun' : 'Enregistrement similaire'} avec {x.songId ? <Link to={`/song/${x.songId}`} className="underline">« {x.title} »</Link> : 'un fichier existant'}{x.sameOwner ? ' (même artiste)' : ' (autre compte)'}
                       </Check>
                     ))}
                   </ul>
+                  {(t.audioChecks?.duplicates || []).filter((x) => x.otherUrl && x.atNew != null && t.audioUrl).map((x) => <Comparison key={`c${x.uploadId}`} track={t} match={x} />)}
                 </li>
               ))}
             </ul>
           </section>
+
+          <FreeChecks release={r} tracks={d.tracks} />
 
           {r.mode === 'SALE' && (
             <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
