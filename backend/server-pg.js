@@ -1218,7 +1218,7 @@ app.post('/api/admin/newsletter/test', authenticateToken, adminApi.requireAdmin,
   try { res.json(await accountApi.newsTest(req.user.id)); } catch (e) { console.error('Newsletter essai:', e.message); res.status(500).json({ error: 'Erreur serveur' }); }
 });
 registerHealthRoutes(app, { pool, authenticateToken, requireAdmin: adminApi.requireAdmin, rateLimit, disableJobs: process.env.DISABLE_JOBS === '1' });
-registerPostRoutes(app, { pool, authenticateToken, requireAdmin: adminApi.requireAdmin, rateLimit });
+registerPostRoutes(app, { pool, authenticateToken, optionalAuth, requireAdmin: adminApi.requireAdmin, rateLimit });
 registerReferralRoutes(app, { pool, authenticateToken, frontendUrl: FRONTEND_URL });
 registerBadgeRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, disableJobs: process.env.DISABLE_JOBS === '1' });
 registerPaymentRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, supportEmail: process.env.SUPPORT_EMAIL || 'contact@sonimusic.online', disableJobs: process.env.DISABLE_JOBS === '1' });

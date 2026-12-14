@@ -30,6 +30,15 @@ export const notifyAdmins = (pool, { type = 'admin', title, message = '', link =
   [type, clip(title, 140), clip(message, 400), clip(link, 300), clip(dedupeKey, 200)],
 ).catch((e) => console.error('Notification admin:', e.message));
 
+// Prévient tous les comptes actifs (annonce officielle : maintenance, nouveauté, changement).
+// Une ligne par personne : à revoir (affichage sans copie) si le site compte un jour des dizaines de milliers de comptes.
+export const notifyEveryone = (pool, { type = 'info', title, message = '', link = null, actorId = null, dedupeKey = null }) => pool.query(
+  `INSERT INTO "Notification" ("userId", type, title, message, link, "actorId", "dedupeKey")
+   SELECT u.id, $1, $2, $3, $4, $5, $6 FROM "User" u
+    WHERE u."accountStatus" = 'ACTIVE' AND u.role <> 'ADMIN' AND u.id IS DISTINCT FROM $5::int ON CONFLICT DO NOTHING`,
+  [type, clip(title, 140), clip(message, 400), clip(link, 300), actorId, clip(dedupeKey, 200)],
+).catch((e) => console.error('Notification générale:', e.message));
+
 // Prévient les abonnés d'un artiste (nouvelle sortie).
 export const notifyFollowers = (pool, artistId, { type = 'release', title, message = '', link = null, dedupeKey = null }) => pool.query(
   `INSERT INTO "Notification" ("userId", type, title, message, link, "actorId", "dedupeKey")

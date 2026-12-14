@@ -21,7 +21,7 @@ const formatDate = (date) => {
 const profileLink = (c) => (c.userRole === 'ARTIST' ? `/artist/${c.userId}` : `/user/${c.userId}`);
 
 // Bouton « Réagir » + sélecteur des 6 réactions.
-const ReactionBar = ({ comment, onReact, canReact }) => {
+export const ReactionBar = ({ comment, onReact, canReact }) => {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   useEffect(() => {

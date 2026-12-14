@@ -1,3 +1,4 @@
+import OfficialProfile from './OfficialProfile';
 import OfficialPosts from '../../components/home/OfficialPosts';
 import React, { useEffect, useState } from 'react';
 import ShareLink from '../../components/ShareLink';
@@ -30,6 +31,7 @@ const LabelPage = () => {
   if (!d) return <div className="flex justify-center py-20"><div className="h-10 w-10 animate-spin rounded-full border-t-2 border-amber-500" /></div>;
 
   const { label, artists, songs } = d;
+  if (isOfficialAccount({ role: 'LABEL', handle: label.handle })) return <OfficialProfile label={label} social={social} setSocial={setSocial} isMe={user?.id === label.id} />;
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
       <section className="rounded-3xl border border-white/10 bg-gradient-to-br from-sky-600/20 via-transparent to-amber-600/20 p-6 sm:p-10">
