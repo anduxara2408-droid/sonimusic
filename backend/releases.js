@@ -574,7 +574,7 @@ export function registerReleaseRoutes(app, deps) {
 
       const reviewReasons = [];
       if (mode === 'SALE') reviewReasons.push('Projet à vendre : vérification complète obligatoire.');
-      if (cover.checks?.warnings?.length) reviewReasons.push(...cover.checks.warnings.map((w) => `Pochette : ${w}`));
+      if (cover.checks?.warnings?.length) reviewReasons.push(...cover.checks.warnings.map((w) => (/^Pochette/i.test(w) ? w : `Pochette : ${w}`)));
 
       const tracks = [];
       const seenAudio = new Set();
@@ -676,8 +676,18 @@ export function registerReleaseRoutes(app, deps) {
             [release.id, t.position, t.title, t.featuring, t.isrc || null, t.explicit, t.audio.id, t.preview?.id || null, t.duration, JSON.stringify(t.credits), songId, t.featuringIds],
           );
         }
-        // Le brouillon a servi : on le supprime.
-        if (toInt(b.draftId)) await client.query('DELETE FROM "ReleaseDraft" WHERE id = $1 AND "userId" = $2', [toInt(b.draftId), userId]);
+        // Le brouillon a servi : on garde une copie (pour pouvoir rouvrir la sortie en cas de refus), puis on le supprime.
+        if (toInt(b.draftId)) {
+          const dr = (await client.query('SELECT data FROM "ReleaseDraft" WHERE id = $1 AND "userId" = $2', [toInt(b.draftId), userId])).rows[0];
+          if (dr?.data) {
+            const { rejection, ...snapshot } = dr.data;
+            await client.query('UPDATE "Release" SET "draftData" = $1 WHERE id = $2', [JSON.stringify(snapshot), release.id]);
+            // Correction d'une sortie refusée : l'ancienne version est remplacée par la nouvelle.
+            const prev = toInt(rejection?.releaseId);
+            if (prev) await client.query(`UPDATE "Release" SET status = 'SUPERSEDED', "draftData" = NULL, "updatedAt" = NOW() WHERE id = $1 AND "artistId" = $2 AND status = 'REJECTED'`, [prev, userId]);
+          }
+          await client.query('DELETE FROM "ReleaseDraft" WHERE id = $1 AND "userId" = $2', [toInt(b.draftId), userId]);
+        }
         await client.query('COMMIT');
         if (publishNow) rewardReferrer(pool, userId).catch(() => {});
       } catch (e) {
@@ -731,11 +741,12 @@ export function registerReleaseRoutes(app, deps) {
     try {
       const { rows } = await pool.query(
         `SELECT r.id, r.ref, r.mode, r.kind, r.title, r.status, r."coverUrl", r.price, r."rejectionReason", r."createdAt", r."reviewedAt",
-                r.genre, r.featuring, r."downloadAt", r."labelId", r."labelAccess", r."labelStatus",
+                r.genre, r.featuring, r."downloadAt", r."labelId", r."labelAccess", r."labelStatus", r."rejectionParts",
+                (r.status = 'REJECTED' AND r."draftData" IS NOT NULL) AS "canFix",
                 (SELECT COALESCE("artistName", name) FROM "User" WHERE id = r."labelId") AS "labelName",
                 (SELECT COUNT(*)::int FROM "ReleaseTrack" t WHERE t."releaseId" = r.id) AS tracks,
                 NOT COALESCE((SELECT bool_or("radioOptOut") FROM "Song" s WHERE s."releaseId" = r.id), false) AS radio
-           FROM "Release" r WHERE r."artistId" = $1 ORDER BY r."createdAt" DESC LIMIT 100`, [req.user.id],
+           FROM "Release" r WHERE r."artistId" = $1 AND r.status <> 'SUPERSEDED' ORDER BY r."createdAt" DESC LIMIT 100`, [req.user.id],
       );
       const strikes = (await pool.query(
         `SELECT reason, "createdAt", "expiresAt" FROM "Strike" WHERE "userId" = $1 AND "expiresAt" > NOW() ORDER BY "createdAt" DESC`, [req.user.id],
@@ -987,6 +998,7 @@ export function registerReleaseRoutes(app, deps) {
            FROM "Release" r JOIN "User" u ON u.id = r."artistId" WHERE r.id = $1`, [id],
       )).rows[0];
       if (!r) return res.status(404).json({ error: 'Sortie introuvable' });
+      delete r.draftData;
       const tracks = (await pool.query(
         `SELECT t.*, a.meta AS "audioMeta", a.checks AS "audioChecks", a.bucket AS "aBucket", a.key AS "aKey", a."originalName" AS "audioName",
                 p.bucket AS "pBucket", p.key AS "pKey"
@@ -1012,9 +1024,57 @@ export function registerReleaseRoutes(app, deps) {
     }
   });
 
+  // Parties à corriger choisies par l'administrateur : { cover, info, proofs, tracks: [positions] }.
+  const cleanParts = (p) => ({
+    cover: p?.cover === true, info: p?.info === true, proofs: p?.proofs === true,
+    tracks: Array.isArray(p?.tracks) ? [...new Set(p.tracks.map(toInt).filter((n) => n > 0 && n <= 100))] : [],
+  });
+  const partsText = (p) => [
+    p?.cover && 'la pochette', ...(p?.tracks || []).map((n) => `le titre ${n}`), p?.info && 'les informations', p?.proofs && 'les preuves de licence',
+  ].filter(Boolean).join(', ');
+
+  const draftUploadIds = (data) => {
+    const ids = new Set();
+    const add = (v) => { const n = Number(v); if (Number.isInteger(n) && n > 0) ids.add(n); };
+    (data?.tracks || []).forEach((t) => { add(t.uploadId); add(t.previewId); });
+    add(data?.cover?.uploadId);
+    (data?.proofs || []).forEach((x) => add(x.uploadId));
+    return [...ids].slice(0, 80);
+  };
+
+  // Sortie refusée : le projet est rouvert comme brouillon, déjà rempli. L'artiste corrige seulement ce qui est demandé.
+  const openFixDraft = async (r, reason, parts) => {
+    const have = (await pool.query(
+      `SELECT id FROM "ReleaseDraft" WHERE "userId" = $1 AND data->'rejection'->>'releaseId' = $2 LIMIT 1`, [r.artistId, String(r.id)],
+    )).rows[0];
+    if (have) return have.id;
+    const data = { ...(r.draftData || {}), rejection: { releaseId: r.id, ref: r.ref, reason, at: new Date().toISOString(), parts } };
+    const step = parts.tracks.length ? 1 : parts.cover ? 2 : (parts.info || parts.proofs) ? 3 : 4;
+    const row = (await pool.query(
+      `INSERT INTO "ReleaseDraft" ("userId", number, data, step, title, "uploadIds")
+       VALUES ($1, COALESCE((SELECT MAX(number) FROM "ReleaseDraft" WHERE "userId" = $1), 0) + 1, $2, $3, $4, $5) RETURNING id`,
+      [r.artistId, JSON.stringify(data), step, str(data.info?.title, 120) || r.title, draftUploadIds(data)],
+    )).rows[0];
+    return row.id;
+  };
+
+  // L'artiste rouvre lui-même une sortie refusée (si le brouillon a été supprimé entre-temps).
+  app.post('/api/releases/:id/reopen', authenticateToken, async (req, res) => {
+    try {
+      const r = (await pool.query(`SELECT * FROM "Release" WHERE id = $1 AND "artistId" = $2 AND status = 'REJECTED'`, [toInt(req.params.id), req.user.id])).rows[0];
+      if (!r || !r.draftData) return res.status(404).json({ error: 'Cette sortie ne peut pas être rouverte. Crée une nouvelle publication.' });
+      const draftId = await openFixDraft(r, r.rejectionReason || '', cleanParts(r.rejectionParts));
+      res.json({ draftId });
+    } catch (e) {
+      console.error('Erreur réouverture sortie:', e.message);
+      res.status(500).json({ error: 'Erreur serveur' });
+    }
+  });
+
   const decide = async (req, res, action) => {
     const id = toInt(req.params.id);
     const reason = str(req.body?.reason, 2000);
+    const parts = cleanParts(req.body?.parts);
     const giveStrike = req.body?.strike === true;
     if (action !== 'approve' && reason.length < 10) return res.status(400).json({ error: 'Explique la raison (10 caractères minimum) : elle sera envoyée à l’artiste.' });
     try {
@@ -1033,12 +1093,24 @@ export function registerReleaseRoutes(app, deps) {
         `UPDATE "Release" SET status = $1, "rejectionReason" = $2, "reviewedBy" = $3, "reviewedAt" = NOW(), "updatedAt" = NOW() WHERE id = $4`,
         [newStatus, action === 'approve' ? null : reason, req.admin.id, id],
       );
+      if (action === 'reject') await pool.query('UPDATE "Release" SET "rejectionParts" = $1 WHERE id = $2', [JSON.stringify(parts), id]);
       await pool.query(
         `UPDATE "Song" SET status = $1, "isVerified" = $2, "rejectionReason" = $3, "updatedAt" = NOW() WHERE "releaseId" = $4`,
         [songStatus, action === 'approve' && !toPreorder, action === 'approve' ? null : reason, id],
       );
       if (action === 'approve') await rewardReferrer(pool, r.artistId);
-      if (action === 'reject') {
+      let fixDraftId = null;
+      if (action === 'reject' && r.draftData) {
+        // Les fichiers repassent à « prêts » : l'artiste les réutilise dans son brouillon corrigé.
+        await pool.query(
+          `UPDATE "Upload" SET status = 'READY'
+            WHERE status = 'ATTACHED' AND "userId" = $2 AND id IN (SELECT "audioUploadId" FROM "ReleaseTrack" WHERE "releaseId" = $1
+                         UNION SELECT "previewUploadId" FROM "ReleaseTrack" WHERE "releaseId" = $1
+                         UNION SELECT "coverUploadId" FROM "Release" WHERE id = $1
+                         UNION SELECT (jsonb_array_elements_text(proofs))::int FROM "Release" WHERE id = $1)`, [id, r.artistId],
+        );
+        fixDraftId = await openFixDraft(r, reason, parts);
+      } else if (action === 'reject') {
         // Fichiers d'une sortie refusée : conservés 14 jours (litige éventuel), puis supprimés.
         await pool.query(
           `UPDATE "Upload" SET status = 'ORPHAN', "expiresAt" = NOW() + INTERVAL '14 days'
@@ -1057,7 +1129,7 @@ export function registerReleaseRoutes(app, deps) {
         ? `<p style="background:#fef2f2;padding:12px;border-radius:8px"><b>Avertissement ${strikes}/${MAX_ACTIVE_STRIKES}</b> ajouté à ton compte (valable 90 jours). À ${MAX_ACTIVE_STRIKES} avertissements, la publication est suspendue.</p>` : '';
       const mail = {
         approve: { subject: `« ${r.title} » est validée et en ligne`, title: 'Sortie validée', body: `<p>Bonjour ${escapeHtml(r.who)},</p><p>Bonne nouvelle : « <b>${t}</b> » (réf. ${r.ref}) a été validée par l'équipe et est maintenant en ligne.</p>` },
-        reject: { subject: `« ${r.title} » n'a pas été validée`, title: 'Sortie non validée', body: `<p>Bonjour ${escapeHtml(r.who)},</p><p>« <b>${t}</b> » (réf. ${r.ref}) n'a pas pu être validée pour la raison suivante :</p><blockquote style="border-left:3px solid #b45309;padding-left:12px;color:#333">${escapeHtml(reason).replace(/\n/g, '<br>')}</blockquote>${strikeHtml}<p>Tu peux corriger et soumettre à nouveau. Une question ? <a href="${frontendUrl}/contact">Service client</a>.</p>` },
+        reject: { subject: `« ${r.title} » n'a pas été validée`, title: 'Sortie non validée', body: `<p>Bonjour ${escapeHtml(r.who)},</p><p>« <b>${t}</b> » (réf. ${r.ref}) n'a pas pu être validée pour la raison suivante :</p><blockquote style="border-left:3px solid #b45309;padding-left:12px;color:#333">${escapeHtml(reason).replace(/\n/g, '<br>')}</blockquote>${strikeHtml}${fixDraftId ? `${partsText(parts) ? `<p><b>À corriger :</b> ${escapeHtml(partsText(parts))}.</p>` : ''}<p>Tout ce que tu avais envoyé est conservé : tu ne recommences pas à zéro. <a href="${frontendUrl}/studio/publish?draft=${fixDraftId}"><b>Corriger et renvoyer</b></a>.</p>` : '<p>Tu peux corriger et soumettre à nouveau.</p>'}<p>Une question ? <a href="${frontendUrl}/contact">Service client</a>.</p>` },
         takedown: { subject: `« ${r.title} » a été retirée`, title: 'Sortie retirée', body: `<p>Bonjour ${escapeHtml(r.who)},</p><p>« <b>${t}</b> » (réf. ${r.ref}) a été retirée de SONIMUSIC pour la raison suivante :</p><blockquote style="border-left:3px solid #b45309;padding-left:12px;color:#333">${escapeHtml(reason).replace(/\n/g, '<br>')}</blockquote>${strikeHtml}<p>Si tu penses qu'il s'agit d'une erreur, réponds via le <a href="${frontendUrl}/contact?type=droits">service client</a> avec tes preuves.</p>` },
       }[action];
       if (toPreorder) {

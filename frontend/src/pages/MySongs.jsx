@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Disc3, Plus, RefreshCw, CheckCircle2, Clock, XCircle, AlertCircle, Building2, Trash2 } from 'lucide-react';
 import api from '../lib/api';
+import FixReleaseButton from '../components/studio/FixReleaseButton';
 
 // Titres gratuits : l'artiste choisit s'ils passent à la radio.
 const RadioControl = ({ r, onChange }) => {
@@ -168,6 +169,7 @@ export default function MySongs() {
                       <LabelControl r={r} onChange={load} />
                       <RadioControl r={r} onChange={load} />
                       {r.rejectionReason && <p className="mt-1 text-xs text-red-300">Motif : {r.rejectionReason}</p>}
+                      <FixReleaseButton release={r} />
                     </div>
                   </div>
                 );

@@ -79,6 +79,7 @@ export const AdminReleaseDetail = () => {
   const [action, setAction] = useState(null);
   const [reason, setReason] = useState('');
   const [strike, setStrike] = useState(false);
+  const [parts, setParts] = useState({ cover: false, info: false, proofs: false, tracks: [] });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
 
@@ -90,9 +91,9 @@ export const AdminReleaseDetail = () => {
   const decide = async (kind) => {
     setBusy(true); setMsg('');
     try {
-      await api.post(`/api/admin/releases/${id}/${kind}`, { reason, strike });
-      setMsg(kind === 'approve' ? 'Sortie validée : l’artiste a été prévenu.' : kind === 'reject' ? 'Sortie refusée : l’artiste a reçu la raison par e-mail.' : 'Sortie retirée.');
-      setAction(null); setReason(''); setStrike(false);
+      await api.post(`/api/admin/releases/${id}/${kind}`, { reason, strike, ...(kind === 'reject' ? { parts } : {}) });
+      setMsg(kind === 'approve' ? 'Sortie validée : l’artiste a été prévenu.' : kind === 'reject' ? 'Sortie refusée : l’artiste a reçu la raison par e-mail et peut corriger sans tout recommencer.' : 'Sortie retirée.');
+      setAction(null); setReason(''); setStrike(false); setParts({ cover: false, info: false, proofs: false, tracks: [] });
       load();
     } catch (e) {
       setMsg(e.response?.data?.error || 'Action impossible');
@@ -193,7 +194,7 @@ export const AdminReleaseDetail = () => {
             <ul className="mt-3 space-y-1.5">
               {(d.cover?.checks?.warnings || []).map((w) => <Check key={w} ok={false}>Pochette : {w}</Check>)}
               {!d.cover?.checks?.warnings?.length && <Check ok>Pochette conforme ({d.cover?.meta?.width} × {d.cover?.meta?.height} px)</Check>}
-              {(r.reviewReasons || []).map((x) => <Check key={x} ok={false}>{x}</Check>)}
+              {(r.reviewReasons || []).filter((x) => !/^Pochette/i.test(x)).map((x) => <Check key={x} ok={false}>{x}</Check>)}
               <Check ok>Déclarations acceptées le {fmtDate(r.declarations?.acceptedAt)}</Check>
             </ul>
           </section>
@@ -205,7 +206,7 @@ export const AdminReleaseDetail = () => {
                 {['PENDING_REVIEW', 'TAKEN_DOWN'].includes(r.status) && <button onClick={() => decide('approve')} disabled={busy} className="rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-black hover:bg-emerald-400 disabled:opacity-50">{r.status === 'TAKEN_DOWN' ? 'Remettre en ligne' : 'Valider et publier'}</button>}
                 {r.status === 'PENDING_REVIEW' && <button onClick={() => setAction('reject')} className="rounded-xl border border-red-500/50 px-4 py-3 text-sm font-bold text-red-300 hover:bg-red-500/10">Refuser</button>}
                 {(r.status === 'PUBLISHED' || r.status === 'PREORDER') && <button onClick={() => setAction('takedown')} className="rounded-xl border border-red-500/50 px-4 py-3 text-sm font-bold text-red-300 hover:bg-red-500/10">Retirer du site</button>}
-                {r.status === 'REJECTED' && <p className="text-sm text-gray-400">Sortie refusée le {fmtDate(r.reviewedAt)}. L’artiste peut la soumettre à nouveau.</p>}
+                {r.status === 'REJECTED' && <p className="text-sm text-gray-400">Sortie refusée le {fmtDate(r.reviewedAt)}. L’artiste peut corriger et la renvoyer.</p>}
               </div>
             )}
             {action && (
@@ -216,6 +217,23 @@ export const AdminReleaseDetail = () => {
                 </div>
                 <textarea rows={5} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={2000}
                   className="mt-3 w-full rounded-xl border border-white/10 bg-white/[0.04] p-3 text-sm text-white outline-none focus:border-amber-500" placeholder="Explique précisément ce qui doit être corrigé" />
+                {action === 'reject' && (
+                  <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+                    <p className="text-sm font-semibold text-white">Qu’est-ce que l’artiste doit corriger ?</p>
+                    <p className="mt-0.5 text-xs text-gray-400">Il retrouvera son projet déjà rempli et ne changera que les parties cochées.</p>
+                    <div className="mt-2 grid gap-1.5">
+                      {[['cover', 'La pochette'], ['info', 'Les informations (nom, genre, crédits…)'], ...(r.mode === 'SALE' ? [['proofs', 'Les preuves de licence du beat']] : [])].map(([k, text]) => (
+                        <label key={k} className="flex items-center gap-2 text-sm text-gray-300"><input type="checkbox" checked={parts[k]} onChange={(e) => setParts((p) => ({ ...p, [k]: e.target.checked }))} className="h-4 w-4 accent-amber-500" />{text}</label>
+                      ))}
+                      {d.tracks.map((t) => (
+                        <label key={t.id} className="flex items-center gap-2 text-sm text-gray-300">
+                          <input type="checkbox" checked={parts.tracks.includes(t.position)} onChange={(e) => setParts((p) => ({ ...p, tracks: e.target.checked ? [...p.tracks, t.position] : p.tracks.filter((n) => n !== t.position) }))} className="h-4 w-4 accent-amber-500" />
+                          Le titre {t.position} : {t.title}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <label className="mt-3 flex items-start gap-2 text-sm text-gray-300">
                   <input type="checkbox" checked={strike} onChange={(e) => setStrike(e.target.checked)} className="mt-0.5 h-4 w-4 accent-red-500" />
                   <span>Donner un avertissement (90 jours). À 3, la publication est bloquée. À réserver aux violations de droits ou fraudes.</span>
