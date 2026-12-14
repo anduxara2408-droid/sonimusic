@@ -20,9 +20,12 @@ const FileSlot = ({ label, hint, kind, accept, value, onChange, optional }) => {
     const f = e.target.files?.[0];
     e.target.value = '';
     if (!f) return;
-    setState({ busy: true, pct: 0, err: '', name: f.name });
+    setState({ busy: true, pct: 0, err: '', name: f.name, note: '' });
     try {
-      const r = await uploadFile(f, kind, { onProgress: (p) => setState((s) => ({ ...s, pct: p })) });
+      const r = await uploadFile(f, kind, {
+        onNotice: () => setState((s) => ({ ...s, note: 'Conversion en cours : ce fichier n’est pas conforme, SONIMUSIC le convertit automatiquement.' })),
+        onProgress: (p) => setState((s) => ({ ...s, pct: p })),
+      });
       if (!r.ok) setState({ busy: false, pct: 0, err: r.errors?.[0] || 'Fichier refusé.', name: '' });
       else { setState({ busy: false, pct: 1, err: '', name: f.name }); onChange(r.uploadId); }
     } catch (err) { setState({ busy: false, pct: 0, err: errorMessage(err, 'Envoi impossible.'), name: '' }); }
@@ -32,7 +35,7 @@ const FileSlot = ({ label, hint, kind, accept, value, onChange, optional }) => {
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-white">{label}{optional && <span className="ml-1 font-normal text-gray-500">(facultatif)</span>}</p>
-          <p className="truncate text-xs text-gray-500">{state.busy ? `Envoi… ${Math.round(state.pct * 100)} %` : value ? <span className="text-emerald-400">✓ {state.name || 'Fichier enregistré'}</span> : hint}</p>
+          <p className="truncate text-xs text-gray-500">{state.busy ? (state.note && state.pct === 0 ? state.note : `Envoi… ${Math.round(state.pct * 100)} %`) : value ? <span className="text-emerald-400">✓ {state.name || 'Fichier enregistré'}</span> : hint}</p>
         </div>
         <div className="flex flex-shrink-0 gap-2">
           {value && optional && !state.busy && <button type="button" onClick={() => { onChange(null); setState({ busy: false, pct: 0, err: '', name: '' }); }} className="text-xs text-gray-400 hover:text-red-300">Retirer</button>}

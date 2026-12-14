@@ -25,12 +25,12 @@ const put = (url, file, { contentType, onProgress, auth }) => new Promise((resol
  * avant l'envoi si le format est inhabituel, ou après un refus du serveur (un seul nouvel essai).
  */
 export const uploadFile = async (original, kind, {
-  onProgress, sha256, fingerprint, clientChecks, parentId, buffer, prepared = false, retried = false,
+  onProgress, onNotice, sha256, fingerprint, clientChecks, parentId, buffer, prepared = false, retried = false,
 } = {}) => {
   let file = original;
   if (!prepared) {
-    if (kind === 'audio' || kind === 'beat') file = await prepareAudio(original, { buffer });
-    else if (kind === 'cover') file = await prepareCover(original);
+    if (kind === 'audio' || kind === 'beat') file = await prepareAudio(original, { buffer, onFix: onNotice });
+    else if (kind === 'cover') file = await prepareCover(original, { onFix: onNotice });
   }
   const { data: sign } = await api.post('/api/uploads/sign', {
     kind, fileName: file.name, size: file.size, mime: file.type, ...(parentId ? { parentId } : {}),
@@ -49,9 +49,13 @@ export const uploadFile = async (original, kind, {
     const audio = (kind === 'audio' || kind === 'beat') && errors.some((e) => AUDIO_FIXABLE.test(e));
     const cover = kind === 'cover' && errors.some((e) => COVER_FIXABLE.test(e));
     if (audio || cover) {
-      const fixed = audio ? await prepareAudio(original, { buffer, force: true }) : await prepareCover(original, { force: true });
+      const fixed = audio ? await prepareAudio(original, { buffer, force: true, onFix: onNotice }) : await prepareCover(original, { force: true, onFix: onNotice });
       onProgress?.(0);
-      return uploadFile(fixed, kind, { onProgress, sha256, fingerprint, clientChecks, parentId, prepared: true, retried: true });
+      const res = await uploadFile(fixed, kind, { onProgress, onNotice, sha256, fingerprint, clientChecks, parentId, prepared: true, retried: true });
+      const weak = errors.some((e) => /qualité insuffisante/.test(e));
+      // Un son de faible qualité passe après conversion, mais la conversion ne l'améliore pas : on le dit.
+      if (res?.ok && weak) res.warnings = [...(res.warnings || []), "La qualité du son d'origine est faible. La conversion le met aux normes du site mais ne l'améliore pas : pour un meilleur rendu, envoie la version d'origine (WAV, ou MP3 en 320 kbit/s)."];
+      return res ? { ...res, converted: true } : res;
     }
   }
   // Pochette : on envoie aussi une version légère (affichage rapide sur téléphone). Sans effet sur l'original ; si ça échoue, la pochette reste utilisable.
@@ -62,7 +66,7 @@ export const uploadFile = async (original, kind, {
       await uploadFile(t, 'covthumb', { parentId: data.uploadId });
     } catch { /* version légère facultative */ }
   }
-  return data;
+  return data ? { ...data, converted: file !== original } : data;
 };
 
 export const errorMessage = (err, fallback = 'Une erreur est survenue.') =>

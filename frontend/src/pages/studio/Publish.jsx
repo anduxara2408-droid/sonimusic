@@ -52,9 +52,19 @@ const Issues = ({ errors = [], warnings = [] }) => (
   ) : null
 );
 
+const AUDIO_NOTICE = "Ce son n'est pas conforme aux normes du site. SONIMUSIC le convertit automatiquement, tu n'as rien à faire. Patiente quelques instants et ne quitte pas la page.";
+const COVER_NOTICE = "Cette image n'est pas conforme (format, taille ou forme). SONIMUSIC l'ajuste automatiquement, tu n'as rien à faire. Patiente quelques instants.";
+const Notice = ({ text }) => (
+  <p className="mt-3 flex gap-2 rounded-xl border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-sm text-sky-200"><Loader className="mt-0.5 h-4 w-4 flex-shrink-0 animate-spin" />{text}</p>
+);
+const Converted = ({ text }) => (
+  <p className="mt-3 flex gap-2 text-sm text-sky-200"><CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0" />{text}</p>
+);
+
 const StatusPill = ({ state }) => {
   const map = {
     analyzing: ['Analyse…', 'bg-white/10 text-gray-300'],
+    converting: ['Conversion en cours…', 'bg-sky-500/15 text-sky-300'],
     uploading: ['Envoi…', 'bg-white/10 text-gray-300'],
     checking: ['Vérification…', 'bg-white/10 text-gray-300'],
     ok: ['Conforme', 'bg-emerald-500/15 text-emerald-300'],
@@ -62,7 +72,7 @@ const StatusPill = ({ state }) => {
     error: ['Refusé', 'bg-red-500/15 text-red-300'],
   };
   const [text, cls] = map[state] || map.analyzing;
-  return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${cls}`}>{['analyzing', 'uploading', 'checking'].includes(state) && <Loader className="h-3 w-3 animate-spin" />}{text}</span>;
+  return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${cls}`}>{['analyzing', 'converting', 'uploading', 'checking'].includes(state) && <Loader className="h-3 w-3 animate-spin" />}{text}</span>;
 };
 
 const Dropzone = ({ accept, multiple, onFiles, children, disabled }) => {
@@ -123,7 +133,7 @@ const Publish = () => {
 
   // Avertit avant de quitter la page en cours de publication.
   // (Le brouillon est enregistré automatiquement ; on ne prévient que si un envoi ou une sauvegarde est en cours.)
-  const uploading = tracks.some((t) => ['analyzing', 'uploading', 'checking'].includes(t.state)) || ['uploading', 'checking', 'analyzing'].includes(cover?.state);
+  const uploading = tracks.some((t) => ['analyzing', 'converting', 'uploading', 'checking'].includes(t.state)) || ['uploading', 'checking', 'analyzing', 'converting'].includes(cover?.state);
   const unsaved = ['pending', 'saving', 'error'].includes(saveStateRef.current);
   useEffect(() => {
     const dirty = !done && (uploading || (tracks.length > 0 && unsaved));
@@ -270,12 +280,13 @@ const Publish = () => {
       const sha = await sha256File(t.file).catch(() => null);
       const res = await uploadFile(t.file, 'audio', {
         sha256: sha, fingerprint: analysis.fingerprint, clientChecks: analysis.checks, buffer: analysis.buffer,
+        onNotice: () => updateTrack(t.id, { state: 'converting', notice: AUDIO_NOTICE }),
         onProgress: (p) => updateTrack(t.id, { progress: p, state: p >= 1 ? 'checking' : 'uploading' }),
       });
       updateTrack(t.id, {
         uploadId: res.ok ? res.uploadId : null, meta: res.meta, errors: res.errors,
         warnings: [...new Set([...(res.warnings || [])])], state: !res.ok ? 'error' : res.warnings?.length ? 'warn' : 'ok',
-        duration: res.meta?.duration || analysis.duration,
+        duration: res.meta?.duration || analysis.duration, notice: '', converted: Boolean(res.converted),
       });
     } catch (err) {
       updateTrack(t.id, { state: 'error', errors: [errorMessage(err, "L'envoi a échoué.")] });
@@ -312,20 +323,22 @@ const Publish = () => {
     setCover(c);
     // Image non carrée, trop petite, WebP… : elle est mise aux normes automatiquement, sans rien demander.
     let ready = file;
-    try { ready = await prepareCover(file); } catch (err) {
+    try { ready = await prepareCover(file, { onFix: () => setCover({ ...c, state: 'converting' }) }); } catch (err) {
       setCover({ ...c, state: 'error', errors: [errorMessage(err, "Cette image n'a pas pu être lue.")] });
       return;
     }
     const a = await analyzeCover(ready);
-    setCover({ ...c, file: ready, ...a, state: a.errors.length ? 'error' : 'uploading' });
+    const converted = ready !== file;
+    setCover({ ...c, file: ready, ...a, converted, state: a.errors.length ? 'error' : 'uploading' });
     if (a.errors.length) return;
     try {
       const res = await uploadFile(ready, 'cover', {
         prepared: true, clientChecks: { blurry: a.blurry },
+        onNotice: () => setCover((s) => (s ? { ...s, state: 'converting' } : s)),
         onProgress: (p) => setCover((s) => (s ? { ...s, progress: p, state: p >= 1 ? 'checking' : 'uploading' } : s)),
       });
       setCover((s) => ({
-        ...s, uploadId: res.ok ? res.uploadId : null, errors: res.errors, warnings: [...new Set([...(res.warnings || []), ...a.warnings])],
+        ...s, converted: s?.converted || Boolean(res.converted), uploadId: res.ok ? res.uploadId : null, errors: res.errors, warnings: [...new Set([...(res.warnings || []), ...a.warnings])],
         state: !res.ok ? 'error' : (res.warnings?.length || a.warnings.length) ? 'warn' : 'ok',
       }));
     } catch (err) {
@@ -613,6 +626,8 @@ const Publish = () => {
                       {['uploading', 'checking'].includes(t.state) && (
                         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-amber-500 transition-all" style={{ width: `${Math.round(t.progress * 100)}%` }} /></div>
                       )}
+                      {t.state === 'converting' && <Notice text={t.notice || AUDIO_NOTICE} />}
+                      {t.converted && t.state !== 'converting' && <Converted text="Ce son a été converti automatiquement pour respecter les normes du site." />}
                       <Issues errors={t.errors} warnings={t.warnings} />
                       {mode === 'SALE' && t.duration > 0 && ['ok', 'warn'].includes(t.state) && (
                         <div className="mt-4 rounded-xl bg-black/30 p-3">
@@ -632,7 +647,7 @@ const Publish = () => {
                 </li>
               ))}
             </ul>
-            {tracks.some((t) => t.state === 'error') && <p className="mt-4 text-sm text-red-300">Retire les fichiers refusés, corrige-les puis renvoie-les.</p>}
+            {tracks.some((t) => t.state === 'error') && <p className="mt-4 text-sm text-red-300">Certains fichiers n’ont pas pu être mis aux normes. Retire-les, puis renvoie-les.</p>}
           </div>
         )}
 
@@ -657,6 +672,8 @@ const Publish = () => {
                       {cover.width && <span className="text-xs text-gray-400">{cover.width} × {cover.height} px{(cover.fileSize || cover.file?.size) ? ` · ${fmtSize(cover.fileSize || cover.file.size)}` : ''}</span>}
                     </div>
                     {['uploading', 'checking'].includes(cover.state) && <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-amber-500" style={{ width: `${Math.round(cover.progress * 100)}%` }} /></div>}
+                    {cover.state === 'converting' && <Notice text={COVER_NOTICE} />}
+                    {cover.converted && cover.state !== 'converting' && <Converted text="Cette image a été ajustée automatiquement (format carré, taille minimale)." />}
                     <Issues errors={cover.errors} warnings={cover.warnings} />
                   </div>
                 )}
