@@ -703,6 +703,22 @@ app.get('/api/artists', async (req, res) => {
   }
 });
 
+// Artistes fondateurs (badge donné à la main par l'équipe) : section de l'accueil.
+app.get('/api/artists/founders', async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT id, name, "artistName", handle, "profilePic", "founderSince"
+      FROM "User" WHERE founder = true AND role IN ('ARTIST', 'LABEL') AND "accountStatus" = 'ACTIVE'
+        AND COALESCE(handle, '') <> 'sonimusic'
+      ORDER BY "founderSince" NULLS LAST, id LIMIT 24
+    `);
+    res.json(result.rows);
+  } catch (error) {
+    console.error('Erreur artistes fondateurs:', error);
+    res.status(500).json({ error: 'Erreur lors de la récupération des artistes fondateurs' });
+  }
+});
+
 app.get('/api/artists/:id', async (req, res) => {
   try {
     const id = toPositiveInt(req.params.id);

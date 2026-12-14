@@ -40,12 +40,14 @@ const Home = () => {
   const [artists, setArtists] = useState(null);
   const [highlights, setHighlights] = useState({});
   const [forSale, setForSale] = useState([]);
+  const [founders, setFounders] = useState([]);
 
   useEffect(() => {
     api.get('/api/charts/top-songs', { params: { period: 'week', limit: 10 } }).then(({ data }) => setTop(data.songs || [])).catch(() => setTop([]));
     api.get('/api/charts/new').then(({ data }) => setFresh(data || [])).catch(() => setFresh([]));
     api.get('/api/artists').then(({ data }) => setArtists(data || [])).catch(() => setArtists([]));
     api.get('/api/store/songs', { params: { limit: 12 } }).then(({ data }) => setForSale(Array.isArray(data) ? data : [])).catch(() => {});
+    api.get('/api/artists/founders').then(({ data }) => setFounders(Array.isArray(data) ? data : [])).catch(() => {});
     api.get('/api/charts/highlights').then(({ data }) => setHighlights(data || {})).catch(() => {});
   }, []);
 
@@ -115,6 +117,16 @@ const Home = () => {
           <Highlight label="Artiste du mois" artist={highlights.month} icon={Crown} />
         </div>
       </section>
+
+      {/* Artistes fondateurs */}
+      {founders.length > 0 && (
+        <section className="mt-10">
+          <SectionTitle title="Artistes fondateurs" subtitle="Les premiers artistes qui ont cru à SONIMUSIC avant son lancement" />
+          <div className="grid grid-cols-3 gap-4 sm:grid-cols-4 lg:grid-cols-6">
+            {founders.map((a) => <ArtistCard key={a.id} artist={a} badge="Fondateur" />)}
+          </div>
+        </section>
+      )}
 
       {/* Top de la semaine */}
       <section className="mt-10">
