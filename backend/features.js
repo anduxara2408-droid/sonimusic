@@ -417,11 +417,12 @@ export function registerFeatureRoutes(app, deps) {
     }
   });
 
+  // Le compte officiel SONIMUSIC ne distribue aucun son : il n'entre jamais dans les classements d'artistes.
   // Score d'un artiste sur la période : écoutes + 3 x j'aime + 5 x nouveaux abonnés + 2 x partages.
   const artistScores = async (period, limit) => {
     const interval = PERIOD_INTERVALS[period] || null; // null = depuis toujours
     const r = await pool.query(
-      `WITH a AS (SELECT id, name, "artistName", "profilePic", country FROM "User" WHERE role IN ('ARTIST', 'LABEL')),
+      `WITH a AS (SELECT id, name, "artistName", "profilePic", country FROM "User" WHERE role IN ('ARTIST', 'LABEL') AND COALESCE(handle, '') <> 'sonimusic'),
        p AS (SELECT s."artistId" AS id, COUNT(*) AS n FROM "Play" pl JOIN "Song" s ON s.id = pl."songId"
              WHERE ($1::text IS NULL OR pl."createdAt" > NOW() - ($1::text)::interval) AND s.status = 'ACCEPTED' GROUP BY s."artistId"),
        l AS (SELECT s."artistId" AS id, COUNT(*) AS n FROM "Favorite" f JOIN "Song" s ON s.id = f."songId"
