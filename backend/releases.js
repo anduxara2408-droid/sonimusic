@@ -1265,6 +1265,86 @@ export function registerReleaseRoutes(app, deps) {
     }
   };
 
+  // Anciens titres sans empreinte fine : le navigateur de l'admin les lit un par un et envoie l'empreinte.
+  app.get('/api/admin/prints/missing', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+      const { rows } = await pool.query(
+        `SELECT DISTINCT ON (u.id) u.id, rt.title FROM "Upload" u
+           JOIN "ReleaseTrack" rt ON rt."audioUploadId" = u.id JOIN "Release" r ON r.id = rt."releaseId"
+          WHERE u.kind = 'audio' AND u.status = 'ATTACHED' AND r.status IN ('PUBLISHED','PREORDER','PENDING_REVIEW')
+            AND NOT EXISTS (SELECT 1 FROM "AudioPrint" p WHERE p."uploadId" = u.id)
+          ORDER BY u.id LIMIT 300`,
+      );
+      res.json({ tracks: rows });
+    } catch (e) { res.status(500).json({ error: 'Erreur serveur' }); }
+  });
+
+  app.get('/api/admin/prints/:id/file', authenticateToken, requireAdmin, requireStorage, async (req, res) => {
+    try {
+      const up = (await pool.query(`SELECT bucket, key, mime, size FROM "Upload" WHERE id = $1 AND kind = 'audio' AND status = 'ATTACHED'`, [toInt(req.params.id)])).rows[0];
+      if (!up || Number(up.size) > 160 * 1024 * 1024) return res.status(404).end();
+      const r = await fetch(presign({ method: 'GET', bucket: up.bucket, key: up.key, expires: 600 }));
+      if (!r.ok || !r.body) return res.status(502).end();
+      res.set({ 'Content-Type': up.mime || 'audio/mpeg', 'Cache-Control': 'private, no-store' });
+      const len = r.headers.get('content-length');
+      if (len) res.set('Content-Length', len);
+      Readable.fromWeb(r.body).on('error', () => res.destroy()).pipe(res);
+    } catch (e) { if (!res.headersSent) res.status(500).end(); }
+  });
+
+  app.post('/api/admin/prints/:id', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+      const up = (await pool.query(`SELECT id, "userId" FROM "Upload" WHERE id = $1 AND kind = 'audio' AND status = 'ATTACHED'`, [toInt(req.params.id)])).rows[0];
+      const mine = decodePacked(req.body?.landmarks);
+      if (!up || !mine) return res.status(400).json({ error: 'Empreinte invalide' });
+      await pool.query(
+        `INSERT INTO "AudioPrint" ("uploadId", prints, n) VALUES ($1,$2,$3) ON CONFLICT ("uploadId") DO UPDATE SET prints = EXCLUDED.prints, n = EXCLUDED.n`,
+        [up.id, mine.raw, mine.hashes.length],
+      );
+      await loadPrints();
+      const passages = await findPassages(mine, up);
+      printIndex.add(up.id, mine);
+      res.json({ ok: true, passages: passages.map((p) => ({ title: p.title, sameOwner: p.sameOwner, span: p.span, atNew: p.atNew, atOld: p.atOld })) });
+    } catch (e) {
+      console.error('Erreur empreinte ancien titre:', e.message);
+      res.status(500).json({ error: 'Erreur serveur' });
+    }
+  });
+
+  // Recherche gratuite par nom dans deux catalogues publics (Deezer, Apple Music). Ce n'est PAS une écoute du son :
+  // elle montre seulement si un titre de même nom existe ailleurs, avec un extrait de 30 s à comparer à l'oreille.
+  app.get('/api/admin/releases/:id/external-check', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+      const tracks = (await pool.query(
+        `SELECT t.position, t.title, r."primaryArtist" FROM "ReleaseTrack" t JOIN "Release" r ON r.id = t."releaseId" WHERE t."releaseId" = $1 ORDER BY t.position`, [toInt(req.params.id)],
+      )).rows;
+      const get = async (url) => {
+        try {
+          const r = await fetch(url, { signal: AbortSignal.timeout(6000) });
+          return r.ok ? await r.json() : null;
+        } catch { return null; }
+      };
+      const out = [];
+      for (const t of tracks.slice(0, 20)) {
+        const name = String(t.title).replace(/\s*[\(\[].*?[\)\]]/g, '').trim().slice(0, 80);
+        // eslint-disable-next-line no-await-in-loop
+        const [dz, it] = await Promise.all([
+          get(`https://api.deezer.com/search/track?q=${encodeURIComponent(`track:"${name}"`)}&limit=5`),
+          get(`https://itunes.apple.com/search?term=${encodeURIComponent(name)}&media=music&entity=song&limit=5`),
+        ]);
+        const items = [
+          ...(dz?.data || []).map((x) => ({ source: 'Deezer', title: x.title, artist: x.artist?.name, link: x.link, preview: x.preview })),
+          ...(it?.results || []).map((x) => ({ source: 'Apple Music', title: x.trackName, artist: x.artistName, link: x.trackViewUrl, preview: x.previewUrl })),
+        ].filter((x) => x.title && /^https:\/\//.test(x.link || ''));
+        out.push({ position: t.position, title: t.title, ok: Boolean(dz || it), items });
+      }
+      res.json({ tracks: out });
+    } catch (e) {
+      console.error('Erreur recherche externe:', e.message);
+      res.status(500).json({ error: 'Erreur serveur' });
+    }
+  });
+
   // Anciennes pochettes sans version légère : le navigateur de l'admin les réduit une par une.
   app.get('/api/admin/covers/missing-thumb', authenticateToken, requireAdmin, async (req, res) => {
     try {
