@@ -61,6 +61,8 @@ const Converted = ({ text }) => (
   <p className="mt-3 flex gap-2 text-sm text-sky-200"><CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0" />{text}</p>
 );
 
+const FixTag = () => <span className="rounded-full bg-red-500/15 px-2.5 py-1 text-xs font-semibold text-red-300">À corriger</span>;
+
 const StatusPill = ({ state }) => {
   const map = {
     analyzing: ['Analyse…', 'bg-white/10 text-gray-300'],
@@ -126,10 +128,16 @@ const Publish = () => {
   saveStateRef.current = saveState;
   const [drafts, setDrafts] = useState(null);
   const [resumed, setResumed] = useState(null);
+  const [rejection, setRejection] = useState(null); // demande de correction après un refus
   const loadedRef = useRef(false);
 
   const setI = (k) => (e) => setInfo((s) => ({ ...s, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
   const updateTrack = (id, patch) => setTracks((ts) => ts.map((t) => (t.id === id ? { ...t, ...(typeof patch === 'function' ? patch(t) : patch) } : t)));
+
+  // Parties à corriger demandées par l'équipe après un refus.
+  const fixParts = rejection?.parts || {};
+  const fixTrack = (i) => Boolean(fixParts.tracks?.includes(i + 1));
+  const stepFix = (i) => Boolean(rejection) && ((i === 1 && (fixParts.tracks?.length > 0)) || (i === 2 && fixParts.cover) || (i === 3 && (fixParts.info || fixParts.proofs || fixParts.tracks?.length > 0)));
 
   // Avertit avant de quitter la page en cours de publication.
   // (Le brouillon est enregistré automatiquement ; on ne prévient que si un envoi ou une sauvegarde est en cours.)
@@ -146,7 +154,7 @@ const Publish = () => {
 
   // ---------- BROUILLONS ----------
   const serialize = useCallback(() => ({
-    mode, kind, info, note, decl,
+    mode, kind, info, note, decl, rejection,
     tracks: tracks.map((t) => ({
       uploadId: t.uploadId || null, fileName: t.fileName || t.file?.name, fileSize: t.fileSize || t.file?.size, state: t.state,
       meta: t.meta, warnings: t.warnings, duration: t.duration, title: t.title, featuring: (t.featuring || []).map((f) => ({ id: f.id, name: f.name })), isrc: t.isrc, explicit: t.explicit,
@@ -155,7 +163,7 @@ const Publish = () => {
     })).filter((t) => t.uploadId),
     cover: cover?.uploadId ? { uploadId: cover.uploadId, url: `${API_URL}/api/media/${cover.uploadId}`, width: cover.width, height: cover.height, warnings: cover.warnings, state: cover.state, fileName: cover.fileName || cover.file?.name, fileSize: cover.fileSize || cover.file?.size } : null,
     proofs: proofs.filter((p) => p.uploadId).map((p) => ({ uploadId: p.uploadId, fileName: p.fileName || p.file?.name, state: p.state })),
-  }), [mode, kind, info, note, decl, tracks, cover, proofs]);
+  }), [mode, kind, info, note, decl, rejection, tracks, cover, proofs]);
 
   const hydrate = (d, missing = []) => {
     const data = d.data || {};
@@ -165,6 +173,7 @@ const Publish = () => {
     setInfo((s) => ({ ...s, ...(data.info || {}), featuring: Array.isArray(data.info?.featuring) ? data.info.featuring : [] }));
     setNote(data.note || '');
     setDecl(data.decl || {});
+    setRejection(data.rejection || null);
     setTracks((data.tracks || []).map((t) => ({
       ...t, id: ++uid, file: null, buffer: null, progress: 1, errors: gone.has(t.uploadId) ? ['Fichier expiré : retire ce titre et renvoie-le.'] : [],
       state: gone.has(t.uploadId) ? 'error' : t.state, uploadId: gone.has(t.uploadId) ? null : t.uploadId,
@@ -291,6 +300,20 @@ const Publish = () => {
     } catch (err) {
       updateTrack(t.id, { state: 'error', errors: [errorMessage(err, "L'envoi a échoué.")] });
     }
+  };
+
+  // Remplace seulement le fichier audio d'un titre : son nom, ses crédits et sa place sont conservés.
+  const replaceAudio = async (id, files) => {
+    const file = files?.[0];
+    if (!file) return;
+    if (!isAudioFile(file)) { setError("Ce fichier n'est pas un son."); return; }
+    setError('');
+    if (playing === id) { audioRef.current?.pause(); setPlaying(null); }
+    updateTrack(id, {
+      file, fileName: file.name, fileSize: file.size, uploadId: null, previewId: null, previewBuiltFrom: null, meta: null,
+      errors: [], warnings: [], state: 'analyzing', progress: 0, buffer: null, duration: null, converted: false, notice: '',
+    });
+    await processTrack({ id, file });
   };
 
   const removeTrack = (id) => {
@@ -532,22 +555,38 @@ const Publish = () => {
       )}
 
       {/* Progression */}
+      {rejection && (
+        <div className="mt-4 rounded-2xl border border-red-500/40 bg-red-500/10 p-4">
+          <p className="flex items-center gap-2 font-bold text-red-200"><AlertCircle className="h-5 w-5 flex-shrink-0" />Ce projet a été refusé : corrige seulement ce qui est demandé</p>
+          {rejection.reason && <p className="mt-2 whitespace-pre-line text-sm text-red-100">{rejection.reason}</p>}
+          {(fixParts.cover || fixParts.info || fixParts.proofs || fixParts.tracks?.length > 0) && (
+            <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-white">
+              <span className="font-semibold">À corriger :</span>
+              {fixParts.cover && <span className="rounded-full bg-red-500/20 px-2.5 py-1 text-xs font-semibold text-red-200">La pochette</span>}
+              {(fixParts.tracks || []).map((n) => <span key={n} className="rounded-full bg-red-500/20 px-2.5 py-1 text-xs font-semibold text-red-200">Le titre {n}</span>)}
+              {fixParts.info && <span className="rounded-full bg-red-500/20 px-2.5 py-1 text-xs font-semibold text-red-200">Les informations</span>}
+              {fixParts.proofs && <span className="rounded-full bg-red-500/20 px-2.5 py-1 text-xs font-semibold text-red-200">Les preuves de licence</span>}
+            </p>
+          )}
+          <p className="mt-3 text-xs text-gray-300">Tout ce que tu avais envoyé est conservé. Change seulement la partie concernée, puis va au « Récapitulatif » et renvoie le projet.</p>
+        </div>
+      )}
       <ol className="mt-8 grid grid-cols-5 gap-2">
         {STEPS.map((s, i) => (
           <li key={s}>
             <button
               type="button"
-              disabled={i > step}
-              onClick={() => i < step && setStep(i)}
+              disabled={i > step && !rejection}
+              onClick={() => (i < step || rejection) && setStep(i)}
               className="w-full text-left disabled:cursor-default"
             >
-              <span className={`block h-1.5 rounded-full ${i <= step ? 'bg-amber-500' : 'bg-white/10'}`} />
-              <span className={`mt-2 hidden text-xs font-semibold sm:block ${i === step ? 'text-white' : i < step ? 'text-amber-400' : 'text-gray-500'}`}>{i + 1}. {s}</span>
+              <span className={`block h-1.5 rounded-full ${stepFix(i) ? 'bg-red-400' : i <= step || rejection ? 'bg-amber-500' : 'bg-white/10'}`} />
+              <span className={`mt-2 hidden text-xs font-semibold sm:block ${i === step ? 'text-white' : i < step ? 'text-amber-400' : 'text-gray-500'}`}>{i + 1}. {s}{stepFix(i) && <span className="ml-1 inline-block h-2 w-2 rounded-full bg-red-400" />}</span>
             </button>
           </li>
         ))}
       </ol>
-      <p className="mt-2 text-xs font-semibold text-gray-400 sm:hidden">Étape {step + 1} sur {STEPS.length} : {STEPS[step]}</p>
+      <p className="mt-2 text-xs font-semibold text-gray-400 sm:hidden">Étape {step + 1} sur {STEPS.length} : {STEPS[step]}{stepFix(step) ? ' · à corriger' : ''}</p>
 
       <div className="mt-6 rounded-3xl border border-white/10 bg-[#121212] p-5 sm:p-8">
         {/* ÉTAPE 1 : TYPE */}
@@ -618,6 +657,7 @@ const Publish = () => {
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="truncate font-semibold text-white">{t.fileName || t.file?.name}</p>
                         <StatusPill state={t.state} />
+                        {fixTrack(i) && <FixTag />}
                       </div>
                       <p className="mt-0.5 text-xs text-gray-400">
                         {(t.fileSize || t.file?.size) ? `${fmtSize(t.fileSize || t.file.size)} · ` : ''}{fmtTime(t.duration)}
@@ -642,7 +682,13 @@ const Publish = () => {
                         </div>
                       )}
                     </div>
-                    <button type="button" onClick={() => removeTrack(t.id)} className="rounded-lg p-2 text-gray-500 hover:bg-white/5 hover:text-red-400" aria-label="Retirer"><Trash2 className="h-4 w-4" /></button>
+                    <div className="flex flex-shrink-0 flex-col items-end gap-1">
+                      <label className="cursor-pointer rounded-lg border border-white/15 px-2.5 py-1.5 text-xs font-semibold text-amber-300 hover:bg-white/5">
+                        Remplacer le son
+                        <input type="file" accept={AUDIO_ACCEPT} className="hidden" onChange={(e) => { replaceAudio(t.id, [...e.target.files]); e.target.value = ''; }} />
+                      </label>
+                      <button type="button" onClick={() => removeTrack(t.id)} className="rounded-lg p-2 text-gray-500 hover:bg-white/5 hover:text-red-400" aria-label="Retirer"><Trash2 className="h-4 w-4" /></button>
+                    </div>
                   </div>
                 </li>
               ))}
@@ -654,7 +700,7 @@ const Publish = () => {
         {/* ÉTAPE 3 : POCHETTE */}
         {step === 2 && (
           <div>
-            <h2 className="text-xl font-bold text-white">Pochette</h2>
+            <h2 className="flex flex-wrap items-center gap-2 text-xl font-bold text-white">Pochette {rejection && fixParts.cover && <FixTag />}</h2>
             <p className="mt-1 text-sm text-gray-400">Envoie ton image comme elle est : si elle n’est pas carrée, trop petite ou dans un autre format, SONIMUSIC l’ajuste automatiquement, sans la couper. Idéal : 3000 × 3000 px. Pas de texte flou, de logo de marque, de lien web, de numéro de téléphone ni de contenu choquant.</p>
             <div className="mt-5 grid gap-6 sm:grid-cols-[240px_1fr]">
               <div className="aspect-square overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]">
@@ -686,7 +732,7 @@ const Publish = () => {
         {step === 3 && (
           <div className="space-y-8">
             <section>
-              <h2 className="text-xl font-bold text-white">Informations de la sortie</h2>
+              <h2 className="flex flex-wrap items-center gap-2 text-xl font-bold text-white">Informations de la sortie {rejection && fixParts.info && <FixTag />}</h2>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div className="sm:col-span-2"><label className={label} htmlFor="r-title">Titre de la sortie</label><input id="r-title" className={input} maxLength={120} value={info.title} onChange={setI('title')} placeholder={kind === 'SINGLE' ? 'Souvent le nom du titre principal' : 'Nom du projet'} /></div>
                 <div><label className={label} htmlFor="r-artist">Artiste principal</label><input id="r-artist" className={input} maxLength={100} value={info.primaryArtist} onChange={setI('primaryArtist')} /></div>
@@ -794,6 +840,7 @@ const Publish = () => {
                         </span>
                       </span>
                       <span className="flex flex-shrink-0 items-center gap-2">
+                        {fixTrack(i) && <FixTag />}
                         <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${trackComplete(t) ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}`}>{trackComplete(t) ? 'Complet' : 'À compléter'}</span>
                         <ChevronRight className="h-4 w-4 text-gray-500 transition group-open:rotate-90" />
                       </span>
@@ -849,7 +896,7 @@ const Publish = () => {
               <h3 className="text-lg font-bold text-white">Message à l’équipe {mode === 'SALE' ? '' : '(facultatif)'}</h3>
               <p className="mt-1 text-sm text-gray-400">Explique ce qui peut aider à vérifier tes droits : contexte, contrats, liens vers tes autres plateformes…</p>
               <textarea rows={4} className={`${input} mt-3 resize-y`} maxLength={3000} value={note} onChange={(e) => setNote(e.target.value)} />
-              <h4 className="mt-5 text-sm font-semibold text-gray-300">Justificatifs {proofsNeeded ? <span className="text-amber-400">(preuve de licence obligatoire)</span> : '(facultatif)'}</h4>
+              <h4 className="mt-5 text-sm font-semibold text-gray-300">Justificatifs {rejection && fixParts.proofs && <FixTag />} {proofsNeeded ? <span className="text-amber-400">(preuve de licence obligatoire)</span> : '(facultatif)'}</h4>
               <p className="mt-1 text-xs text-gray-500">Captures d’écran, contrats ou reçus : JPG, PNG, WEBP ou PDF, 10 Mo maximum, 6 fichiers. Visibles uniquement par l’équipe.</p>
               <div className="mt-3">
                 <Dropzone accept="image/jpeg,image/png,image/webp,application/pdf" multiple onFiles={addProofs} disabled={proofs.length >= 6}>

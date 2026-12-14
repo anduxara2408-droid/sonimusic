@@ -6,6 +6,8 @@ import { everyAligned } from './jobs.js';
 
 export const PUBLISHING_SCHEMA_SQL = `
 ALTER TABLE "Release" ADD COLUMN IF NOT EXISTS "featuringIds" INTEGER[] NOT NULL DEFAULT '{}';
+ALTER TABLE "Release" ADD COLUMN IF NOT EXISTS "draftData" JSONB;
+ALTER TABLE "Release" ADD COLUMN IF NOT EXISTS "rejectionParts" JSONB;
 ALTER TABLE "Release" ADD COLUMN IF NOT EXISTS "labelId" INTEGER;
 ALTER TABLE "Release" ADD COLUMN IF NOT EXISTS "labelAccess" TEXT;
 ALTER TABLE "Release" ADD COLUMN IF NOT EXISTS "labelStatus" TEXT;
@@ -202,7 +204,9 @@ export function registerPublishingRoutes(app, { pool, authenticateToken, rateLim
     const id = Number(req.params.id) || null;
     if (id) {
       const r = await pool.query(
-        `UPDATE "ReleaseDraft" SET data = $1, step = $2, title = $3, "uploadIds" = $4, "updatedAt" = NOW(), "remindedAt" = NULL
+        `UPDATE "ReleaseDraft" SET data = CASE WHEN data ? 'rejection' AND NOT ($1::jsonb ? 'rejection')
+                                               THEN $1::jsonb || jsonb_build_object('rejection', data->'rejection') ELSE $1::jsonb END,
+                step = $2, title = $3, "uploadIds" = $4, "updatedAt" = NOW(), "remindedAt" = NULL
           WHERE id = $5 AND "userId" = $6 RETURNING id, number, title, step, data, "createdAt", "updatedAt"`,
         [data, step, title, uploads, id, req.user.id],
       );

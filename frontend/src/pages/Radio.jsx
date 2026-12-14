@@ -27,14 +27,17 @@ const Radio = () => {
       const audio = audioRef.current;
       if (play && onRef.current && audio) {
         const src = mediaUrl(data.current.audioFile);
-        if (!audio.src.endsWith(src)) audio.src = src;
-        const startAt = data.position;
-        const seekAndPlay = () => {
-          try { audio.currentTime = startAt; } catch { /* ignoré */ }
-          audio.play().catch(() => { onRef.current = false; setOn(false); });
+        const changed = !audio.src.endsWith(src);
+        if (changed) audio.src = src;
+        // Se recale sur la seconde exacte du direct, sans saccade si on y est déjà.
+        const seek = () => {
+          try { if (changed || audio.ended || Math.abs(audio.currentTime - data.position) > 2) audio.currentTime = data.position; } catch { /* ignoré */ }
         };
-        if (audio.readyState >= 1) seekAndPlay();
-        else audio.addEventListener('loadedmetadata', seekAndPlay, { once: true });
+        if (audio.readyState >= 1) seek();
+        else audio.addEventListener('loadedmetadata', seek, { once: true });
+        // La lecture est lancée tout de suite : avec « preload none », le navigateur ne charge le titre suivant qu'à ce moment.
+        // (Avant, on attendait le chargement, qui ne venait jamais : il fallait appuyer sur pause puis sur lecture.)
+        audio.play().catch((e) => { if (e?.name === 'NotAllowedError') { onRef.current = false; setOn(false); } });
       }
       clearTimeout(timerRef.current);
       timerRef.current = setTimeout(() => sync(onRef.current), Math.max(1000, data.remaining * 1000 + 300));
@@ -86,7 +89,7 @@ const Radio = () => {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6">
-      <audio ref={audioRef} preload="none" muted={muted} />
+      <audio ref={audioRef} preload="auto" muted={muted} />
       <div className="flex items-center gap-3">
         <RadioIcon className="h-8 w-8 text-amber-400" />
         <div>

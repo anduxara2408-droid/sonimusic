@@ -4,6 +4,7 @@ import { CheckCircle2, ChevronRight, CircleHelp, CreditCard, Edit, Eye, Headset,
 import api, { formatCount } from '../../lib/api';
 import Avatar from '../Avatar';
 import { Cover } from '../SongItems';
+import FixReleaseButton from './FixReleaseButton';
 
 // Éléments communs à l'espace artiste et à l'espace label.
 
@@ -196,6 +197,7 @@ export const MyReleases = ({ title = 'Mes sorties' }) => {
                     <p className="text-xs text-gray-400">{r.kind === 'SINGLE' ? 'Single' : r.kind === 'EP' ? 'EP' : 'Album'} · {r.tracks} titre{r.tracks > 1 ? 's' : ''} · {r.mode === 'SALE' ? `${Number(r.price).toLocaleString('fr-FR')} MRU` : 'Gratuit'} · {r.ref}</p>
                     <span className={`mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${cls}`}>{r.status === 'PUBLISHED' && <CheckCircle2 className="h-3 w-3" />}{text}</span>
                     {r.rejectionReason && <p className="mt-1 text-xs text-red-300">Motif : {r.rejectionReason}</p>}
+                    <FixReleaseButton release={r} />
                   </div>
                 </div>
               );
