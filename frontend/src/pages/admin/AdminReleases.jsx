@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AlertCircle, CheckCircle, ChevronRight, ExternalLink, FileWarning, Loader, ShieldCheck, X } from 'lucide-react';
 import api from '../../lib/api';
 import CoverOptimizer from './CoverOptimizer';
+import PrintBackfill from './PrintBackfill';
 
 const TABS = [
   ['PENDING_REVIEW', 'À vérifier'],
@@ -42,6 +43,7 @@ export const AdminReleases = () => {
         ))}
       </div>
       <div className="mt-6"><CoverOptimizer /></div>
+      <div className="mt-3"><PrintBackfill /></div>
       {error && <p className="mt-6 text-red-300">{error}</p>}
       {!data && !error && <Loader className="mt-10 h-6 w-6 animate-spin text-amber-400" />}
       {data && data.releases.length === 0 && <p className="mt-10 text-gray-400">Aucune sortie dans cette catégorie.</p>}
@@ -106,6 +108,14 @@ const Comparison = ({ track, match }) => {
 
 // Contrôles gratuits à faire à la main pour ce que le site ne peut pas voir (musique venue d’ailleurs).
 const FreeChecks = ({ release, tracks }) => {
+  const [ext, setExt] = useState({ busy: false, data: null, error: '' });
+  const lookup = async () => {
+    setExt({ busy: true, data: null, error: '' });
+    try {
+      const { data } = await api.get(`/api/admin/releases/${release.id}/external-check`, { timeout: 90000 });
+      setExt({ busy: false, data: data.tracks, error: '' });
+    } catch (e) { setExt({ busy: false, data: null, error: e.response?.data?.error || 'Recherche impossible' }); }
+  };
   const q = (txt) => encodeURIComponent(txt);
   const producer = (t) => (t.credits?.producer || release.beatProducer || '').trim();
   return (
@@ -133,6 +143,29 @@ const FreeChecks = ({ release, tracks }) => {
           </li>
         ))}
       </ul>
+      <div className="mt-4 rounded-xl bg-white/5 p-3 text-sm text-gray-300">
+        <p className="font-semibold text-white">Titres de même nom sur Deezer et Apple Music</p>
+        <p className="mt-1 text-xs text-gray-400">Recherche par le nom seulement, pas par le son. Écoute les extraits de 30 s pour comparer.</p>
+        <button type="button" onClick={lookup} disabled={ext.busy} className="mt-2 inline-flex items-center gap-2 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20 disabled:opacity-50">
+          {ext.busy && <Loader className="h-3 w-3 animate-spin" />} Chercher
+        </button>
+        {ext.error && <p className="mt-2 text-red-300">{ext.error}</p>}
+        {ext.data?.map((t) => (
+          <div key={t.position} className="mt-3">
+            <p className="font-semibold text-white">{t.position}. {t.title}</p>
+            {!t.ok && <p className="text-xs text-gray-400">Les catalogues n’ont pas répondu : réessaie plus tard.</p>}
+            {t.ok && t.items.length === 0 && <p className="text-xs text-gray-400">Aucun titre de ce nom trouvé.</p>}
+            <ul className="mt-1 space-y-2">
+              {t.items.map((x) => (
+                <li key={`${x.source}${x.link}`} className="rounded-lg bg-black/20 p-2">
+                  <a href={x.link} target="_blank" rel="noreferrer noopener" className="text-amber-400 underline">{x.title}</a> · {x.artist} <span className="text-xs text-gray-500">({x.source})</span>
+                  {x.preview && <audio controls preload="none" src={x.preview} className="mt-1 w-full" />}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
       <div className="mt-4 rounded-xl bg-white/5 p-3 text-sm text-gray-300">
         <p className="font-semibold text-white">Test gratuit avec YouTube (Content ID)</p>
         <ol className="mt-1 list-decimal space-y-1 pl-5">
