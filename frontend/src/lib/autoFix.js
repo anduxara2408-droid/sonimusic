@@ -39,8 +39,9 @@ const toWavFile = async (audio, name) => {
  * Un fichier déjà dans ces formats est gardé tel quel, sauf si `force` est demandé
  * (le serveur l'a refusé : on le convertit en WAV stéréo 16 bits).
  */
-export const prepareAudio = async (file, { buffer, force } = {}) => {
+export const prepareAudio = async (file, { buffer, force, onFix } = {}) => {
   if (!force && NATIVE_AUDIO.includes(ext(file.name))) return file;
+  onFix?.();
   let audio = buffer;
   if (!audio) {
     try { audio = await decodeFile(file); } catch {
@@ -75,7 +76,7 @@ const toJpeg = (canvas) => new Promise((resolve, reject) => {
  * Une image rectangulaire n'est jamais coupée : elle est placée sur un fond flou de la même image.
  * Une image presque carrée est simplement recadrée au centre.
  */
-export const prepareCover = async (file, { force } = {}) => {
+export const prepareCover = async (file, { force, onFix } = {}) => {
   let img;
   try { img = await loadImage(file); } catch {
     throw userError("Cette image n'a pas pu être lue. Enregistre-la en JPG ou PNG, puis réessaie.");
@@ -85,6 +86,7 @@ export const prepareCover = async (file, { force } = {}) => {
   const type = file.type || ({ jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png' })[ext(file.name)] || '';
   if (!force && ['image/jpeg', 'image/png'].includes(type) && w === h && w >= 1400 && file.size <= MAX_COVER_BYTES) return file;
 
+  onFix?.();
   const side = Math.min(3000, Math.max(1400, w === h ? w : Math.max(w, h)));
   const canvas = document.createElement('canvas');
   canvas.width = side; canvas.height = side;
