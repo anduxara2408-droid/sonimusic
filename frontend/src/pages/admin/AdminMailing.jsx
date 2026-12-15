@@ -22,6 +22,8 @@ const AdminMailing = () => {
   const [preview, setPreview] = useState(null);
   const [info, setInfo] = useState(null);
   const [logs, setLogs] = useState([]);
+  const [again, setAgain] = useState(false);
+  const [tick, setTick] = useState(0); // relance le comptage après un envoi
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [ok, setOk] = useState('');
@@ -47,7 +49,7 @@ const AdminMailing = () => {
   }, [q]);
 
   const audience = mode === 'user' ? { mode, userId: target?.id } : mode === 'roles' ? { mode, roles } : { mode };
-  const body = { template, ...f, role: mode === 'user' && target ? target.role : previewRole, audience };
+  const body = { template, ...f, role: mode === 'user' && target ? target.role : previewRole, audience, again };
 
   // Nombre de destinataires et place restante dans la limite d'envoi du jour.
   useEffect(() => {
@@ -58,7 +60,7 @@ const AdminMailing = () => {
     const t = setTimeout(() => api.post('/api/admin/mailing/count', { ...body }).then(({ data }) => setInfo(data)).catch(() => setInfo(null)), 400);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, target, roles, template, f.subject, f.message]);
+  }, [mode, target, roles, template, f.subject, f.message, again, tick]);
 
   const doPreview = async () => {
     setMsg(''); setOk('');
@@ -67,6 +69,13 @@ const AdminMailing = () => {
       setPreview(data);
     } catch (e) { setMsg(errMsg(e)); }
   };
+  // L'aperçu se met à jour tout seul quand on change de type, de destinataire ou de texte.
+  useEffect(() => {
+    if (!preview) return undefined;
+    const t = setTimeout(() => { doPreview(); }, 400);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [previewRole, target, template, f.note, f.subject, f.title, f.message, f.ctaLabel, f.ctaUrl]);
   const doTest = async () => {
     setBusy(true); setMsg(''); setOk('');
     try {
@@ -82,6 +91,7 @@ const AdminMailing = () => {
       const { data } = await api.post('/api/admin/mailing/send', body);
       setOk(`Envoi lancé pour ${data.total} personne${data.total > 1 ? 's' : ''}. Le suivi est en bas de la page.`);
       loadLogs();
+      setTick((x) => x + 1);
       const poll = setInterval(loadLogs, 5000);
       setTimeout(() => clearInterval(poll), 120000);
     } catch (e) { setMsg(errMsg(e)); } finally { setBusy(false); }
@@ -179,9 +189,12 @@ const AdminMailing = () => {
           <p className="mt-3 text-xs text-gray-500">Les envois groupés n’atteignent que les comptes actifs, avec e-mail confirmé, qui n’ont pas refusé les e-mails. Un lien de désabonnement est ajouté. Le compte officiel et les administrateurs sont exclus.{template === 'welcome' ? ' Une personne qui a déjà reçu la bienvenue depuis cette page ne la reçoit pas deux fois.' : ''}</p>
         )}
 
+        {mode !== 'user' && template === 'welcome' && (
+          <label className="mt-3 flex items-center gap-2 text-sm text-gray-300"><input type="checkbox" className="accent-amber-500" checked={again} onChange={(e) => setAgain(e.target.checked)} />Renvoyer à ceux qui ont déjà reçu la bienvenue</label>
+        )}
         {info && (
           <div className={`mt-4 rounded-xl border p-3 text-sm ${tooMany ? 'border-red-500/40 bg-red-500/10 text-red-200' : 'border-emerald-500/30 bg-emerald-500/5 text-emerald-200'}`}>
-            <b>{info.count}</b> destinataire{info.count > 1 ? 's' : ''} · aujourd’hui : {info.used}/{info.limit} e-mails déjà envoyés, {info.room} possible{info.room > 1 ? 's' : ''} pour cet envoi.
+            <b>{info.count}</b> destinataire{info.count > 1 ? 's' : ''}{info.count === 0 && info.already > 0 ? ` (${info.already} ont déjà reçu la bienvenue)` : ''} · aujourd’hui : {info.used}/{info.limit} e-mails déjà envoyés, {info.room} possible{info.room > 1 ? 's' : ''} pour cet envoi.
             {tooMany && <span className="block">C’est trop pour aujourd’hui. Choisis un seul type de compte, ou réessaie demain.</span>}
           </div>
         )}
@@ -197,7 +210,7 @@ const AdminMailing = () => {
         <div className="mt-4 flex flex-wrap gap-2">
           <button type="button" onClick={doPreview} disabled={!ready || busy} className="rounded-full border border-white/15 px-5 py-2 text-sm font-semibold text-white hover:border-amber-500 disabled:opacity-40">Voir l’aperçu</button>
           <button type="button" onClick={doTest} disabled={!ready || busy} className="rounded-full border border-white/15 px-5 py-2 text-sm font-semibold text-white hover:border-amber-500 disabled:opacity-40">M’envoyer un essai</button>
-          <button type="button" onClick={doSend} disabled={!ready || busy || !info || tooMany || info.running} className="inline-flex items-center gap-2 rounded-full bg-amber-500 px-5 py-2 text-sm font-bold text-black hover:bg-amber-400 disabled:opacity-40"><Send className="h-4 w-4" />Envoyer</button>
+          <button type="button" onClick={doSend} disabled={!ready || busy || !info || info.count === 0 || tooMany || info.running} className="inline-flex items-center gap-2 rounded-full bg-amber-500 px-5 py-2 text-sm font-bold text-black hover:bg-amber-400 disabled:opacity-40"><Send className="h-4 w-4" />Envoyer</button>
         </div>
         {msg && <p role="alert" className="mt-3 text-sm text-red-300">{msg}</p>}
         {ok && <p role="status" className="mt-3 text-sm text-emerald-300">{ok}</p>}
