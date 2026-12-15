@@ -73,7 +73,7 @@ export function registerMailingRoutes(app, { pool, authenticateToken, requireAdm
   };
 
   // Destinataires : une personne, des types de comptes, ou tout le monde.
-  const recipients = async (audience, template) => {
+  const recipients = async (audience, template, again = false) => {
     const a = audience || {};
     if (a.mode === 'user') {
       const id = Number(a.userId);
@@ -88,13 +88,17 @@ export function registerMailingRoutes(app, { pool, authenticateToken, requireAdm
       roles = (Array.isArray(a.roles) ? a.roles : []).filter((r) => ROLES.includes(r));
       if (!roles.length) return { error: 'Choisis au moins un type de compte.' };
     } else if (a.mode !== 'all') return { error: 'Choisis à qui envoyer.' };
-    const { rows } = await pool.query(
-      `SELECT u.id, u.email, u.name, u."artistName", u.role FROM "User" u
+    const { rows: all } = await pool.query(
+      `SELECT u.id, u.email, u.name, u."artistName", u.role,
+              EXISTS (SELECT 1 FROM "MailingSent" s WHERE s."userId" = u.id AND s.template = 'welcome') AS done
+         FROM "User" u
         WHERE u."accountStatus" = 'ACTIVE' AND u."emailVerified" = true AND u."emailNews" = true
           AND u.role = ANY($1::text[]) AND COALESCE(u.handle, '') <> 'sonimusic' AND u.email IS NOT NULL
-          AND ($2 <> 'welcome' OR NOT EXISTS (SELECT 1 FROM "MailingSent" s WHERE s."userId" = u.id AND s.template = 'welcome'))
-        ORDER BY u.id`, [roles, template]);
-    return { rows, group: true, label: a.mode === 'all' ? 'Tout le monde' : roles.map((r) => ROLE_FR[r]).join(', ') };
+        ORDER BY u.id`, [roles]);
+    // La bienvenue n'est envoyée qu'une fois par personne, sauf si on demande de la renvoyer.
+    const skip = template === 'welcome' && !again;
+    const rows = skip ? all.filter((u) => !u.done) : all;
+    return { rows, already: skip ? all.length - rows.length : 0, group: true, label: a.mode === 'all' ? 'Tout le monde' : roles.map((r) => ROLE_FR[r]).join(', ') };
   };
 
   app.get('/api/admin/mailing/find', ...guard, wrap(async (req, res) => {
@@ -131,14 +135,14 @@ export function registerMailingRoutes(app, { pool, authenticateToken, requireAdm
   app.post('/api/admin/mailing/count', ...guard, wrap(async (req, res) => {
     const { m, error } = readMessage(req.body || {});
     if (error) return res.status(400).json({ error });
-    const r = await recipients(req.body?.audience, m.template);
+    const r = await recipients(req.body?.audience, m.template, req.body?.again === true);
     if (r.error) return res.status(400).json({ error: r.error });
     const L = limits().emailDay;
     const used = await sentToday();
     const room = Math.max(0, L - used - (r.group ? RESERVE : 0));
     const byRole = {};
     for (const u of r.rows) byRole[u.role] = (byRole[u.role] || 0) + 1;
-    res.json({ count: r.rows.length, label: r.label, group: r.group, room, used, limit: L, byRole, running });
+    res.json({ count: r.rows.length, already: r.already || 0, label: r.label, group: r.group, room, used, limit: L, byRole, running });
   }));
 
   app.post('/api/admin/mailing/send', ...guard, rateLimit({ name: 'mailing-send', windowMs: 60 * 60 * 1000, max: 30 }), wrap(async (req, res) => {
@@ -156,9 +160,9 @@ export function registerMailingRoutes(app, { pool, authenticateToken, requireAdm
     }
 
     if (running) return res.status(409).json({ error: 'Un envoi est déjà en cours. Attends qu’il se termine.' });
-    const r = await recipients(req.body?.audience, m.template);
+    const r = await recipients(req.body?.audience, m.template, req.body?.again === true);
     if (r.error) return res.status(400).json({ error: r.error });
-    if (!r.rows.length) return res.status(400).json({ error: r.group ? 'Personne à qui envoyer (déjà reçu, désabonné ou compte non confirmé).' : 'Aucun destinataire.' });
+    if (!r.rows.length) return res.status(400).json({ error: r.group ? (r.already ? 'Tout le monde a déjà reçu cette bienvenue. Coche « Renvoyer à ceux qui l’ont déjà reçue » pour la renvoyer.' : 'Personne à qui envoyer (désabonné ou compte non confirmé).') : 'Aucun destinataire.' });
     const used = await sentToday();
     const room = Math.max(0, limits().emailDay - used - (r.group ? RESERVE : 0));
     let list = r.rows;
