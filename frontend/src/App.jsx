@@ -35,6 +35,7 @@ const AdminAudit = lazy(() => import('./pages/admin/AdminAudit'));
 const AdminLyrics = lazy(() => import('./pages/admin/AdminLyrics'));
 const AdminPosts = lazy(() => import('./pages/admin/AdminPosts'));
 const AdminMailing = lazy(() => import('./pages/admin/AdminMailing'));
+const AdminOfficial = lazy(() => import('./pages/admin/AdminOfficial'));
 const Discover = lazy(() => import('./pages/Discover'));
 const ArtistProfile = lazy(() => import('./pages/ArtistProfile'));
 const About = lazy(() => import('./pages/About'));
@@ -245,6 +246,7 @@ function App() {
             <Route path="/admin/assistant" element={<AdminRoute><AdminLayout><AdminAssistant /></AdminLayout></AdminRoute>} />
             <Route path="/admin/publications" element={<AdminRoute><AdminLayout><AdminPosts /></AdminLayout></AdminRoute>} />
             <Route path="/admin/mailing" element={<AdminRoute><AdminLayout><AdminMailing /></AdminLayout></AdminRoute>} />
+            <Route path="/admin/vitrine" element={<AdminRoute><AdminLayout><AdminOfficial /></AdminLayout></AdminRoute>} />
             <Route path="/admin/paroles" element={<AdminRoute><AdminLayout><AdminLyrics /></AdminLayout></AdminRoute>} />
             <Route path="/admin/audit" element={<AdminRoute><AdminLayout><AdminAudit /></AdminLayout></AdminRoute>} />
             {/* Anciennes adresses de l'administration : redirigées vers les nouvelles pages */}
