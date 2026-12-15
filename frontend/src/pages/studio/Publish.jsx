@@ -128,6 +128,7 @@ const Publish = () => {
   saveStateRef.current = saveState;
   const [drafts, setDrafts] = useState(null);
   const [resumed, setResumed] = useState(null);
+  const [ownNames, setOwnNames] = useState([]); // noms que le label peut publier sans justificatif
   const [rejection, setRejection] = useState(null); // demande de correction après un refus
   const loadedRef = useRef(false);
 
@@ -151,6 +152,11 @@ const Publish = () => {
   }, [tracks.length, done, uploading, unsaved]);
 
   useEffect(() => { topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [step]);
+  useEffect(() => {
+    if (user?.role !== 'LABEL') return;
+    const norm = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    api.get('/api/label/own-names').then(({ data }) => setOwnNames((data.names || []).map(norm).filter(Boolean))).catch(() => {});
+  }, [user?.role]);
 
   // ---------- BROUILLONS ----------
   const serialize = useCallback(() => ({
@@ -425,7 +431,10 @@ const Publish = () => {
       ['terms', 'J’accepte les conditions d’utilisation et la charte artistes.'],
     ];
   const allDeclared = declarations.every(([k]) => decl[k]);
-  const proofsNeeded = mode === 'SALE' && info.beatSource && info.beatSource !== 'own';
+  const isLabelUser = user?.role === 'LABEL';
+  const normName = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const labelOwnsArtist = !isLabelUser || !normName(info.primaryArtist) || ownNames.includes(normName(info.primaryArtist));
+  const proofsNeeded = (mode === 'SALE' && info.beatSource && info.beatSource !== 'own') || (isLabelUser && !labelOwnsArtist);
   const proofsOk = proofs.every((p) => p.state !== 'uploading') && (!proofsNeeded || proofs.some((p) => p.state === 'ok'));
   const canPublish = audioReady && coverReady && infoErrors.length === 0 && allDeclared && proofsOk && !busy;
 
@@ -734,9 +743,13 @@ const Publish = () => {
             <section>
               <h2 className="flex flex-wrap items-center gap-2 text-xl font-bold text-white">Informations de la sortie {rejection && fixParts.info && <FixTag />}</h2>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                <div className="sm:col-span-2"><label className={label} htmlFor="r-title">Titre de la sortie</label><input id="r-title" className={input} maxLength={120} value={info.title} onChange={setI('title')} placeholder={kind === 'SINGLE' ? 'Souvent le nom du titre principal' : 'Nom du projet'} /></div>
-                <div><label className={label} htmlFor="r-artist">Artiste principal</label><input id="r-artist" className={input} maxLength={100} value={info.primaryArtist} onChange={setI('primaryArtist')} /></div>
-                <div className="sm:col-span-2"><label className={label} htmlFor="r-feat">Featuring (facultatif, jusqu’à 10 artistes)</label><FeaturingPicker id="r-feat" value={info.featuring} selfId={user?.id} onChange={(v) => setInfo((s) => ({ ...s, featuring: v }))} /></div>
+                <div className="sm:col-span-2"><label className={label} htmlFor="r-title">Titre de la sortie</label><input id="r-title" className={input} maxLength={120} value={info.title} onChange={setI('title')} placeholder={kind === 'SINGLE' ? 'Souvent le nom du titre principal' : 'Nom du projet'} />
+                  <p className="mt-1 text-xs text-gray-500">{kind === 'SINGLE' ? 'Pour un single, c’est le nom du titre.' : 'C’est le nom du projet entier (de l’EP, de l’album ou de la mixtape), pas le nom d’un titre. Les noms des titres se remplissent plus bas.'}</p></div>
+                <div><label className={label} htmlFor="r-artist">Artiste principal</label><input id="r-artist" className={input} maxLength={100} value={info.primaryArtist} onChange={setI('primaryArtist')} />
+                  <p className="mt-1 text-xs text-gray-500">L’artiste à qui appartient le projet.</p>
+                  {isLabelUser && !labelOwnsArtist && <p className="mt-1 text-xs text-amber-300">Cet artiste n’est pas dans ton label : un justificatif sera demandé à la fin.</p>}</div>
+                <div className="sm:col-span-2"><label className={label} htmlFor="r-feat">Featuring (facultatif, jusqu’à 10 artistes)</label><FeaturingPicker id="r-feat" value={info.featuring} selfId={user?.id} onChange={(v) => setInfo((s) => ({ ...s, featuring: v }))} />
+                  <p className="mt-1 text-xs text-gray-500">{tracks.length > 1 ? 'Ici, mets seulement les artistes invités sur le projet en général (par exemple ceux qu’on veut afficher sur la pochette). Le featuring de chaque titre se met plus bas, titre par titre : ne répète pas tout ici.' : 'Les artistes invités sur ce titre. Tu peux aussi les indiquer plus bas, dans les crédits du titre.'}</p></div>
                 <div><label className={label} htmlFor="r-genre">Genre <span className="text-amber-400">*</span></label>
                   <select id="r-genre" className={input} value={info.genre} onChange={setI('genre')}><option value="">Choisir…</option>{GENRES.map((g) => <option key={g}>{g}</option>)}</select></div>
                 <div><label className={label} htmlFor="r-lang">Langue principale</label>
@@ -813,7 +826,7 @@ const Publish = () => {
               <h3 className="text-lg font-bold text-white">{tracks.length > 1 ? 'Informations de chaque titre' : 'Titres et crédits'}</h3>
               {tracks.length > 1 && (
                 <p className="mt-1 text-sm text-gray-400">
-                  Remplis les informations du titre 1, puis du titre 2, et ainsi de suite. Le nom, le compositeur et le producteur sont obligatoires pour chaque titre. La pochette est commune à tout le projet.
+                  Remplis les informations du titre 1, puis du titre 2, et ainsi de suite. Le nom, le compositeur et le producteur sont obligatoires pour chaque titre. La pochette est commune à tout le projet. Le featuring se met ici, sur le titre où l’artiste invité chante.
                 </p>
               )}
               {tracks.length > 1 && (
@@ -896,7 +909,12 @@ const Publish = () => {
               <h3 className="text-lg font-bold text-white">Message à l’équipe {mode === 'SALE' ? '' : '(facultatif)'}</h3>
               <p className="mt-1 text-sm text-gray-400">Explique ce qui peut aider à vérifier tes droits : contexte, contrats, liens vers tes autres plateformes…</p>
               <textarea rows={4} className={`${input} mt-3 resize-y`} maxLength={3000} value={note} onChange={(e) => setNote(e.target.value)} />
-              <h4 className="mt-5 text-sm font-semibold text-gray-300">Justificatifs {rejection && fixParts.proofs && <FixTag />} {proofsNeeded ? <span className="text-amber-400">(preuve de licence obligatoire)</span> : '(facultatif)'}</h4>
+              <h4 className="mt-5 text-sm font-semibold text-gray-300">Justificatifs {rejection && fixParts.proofs && <FixTag />} {proofsNeeded ? <span className="text-amber-400">({isLabelUser && !labelOwnsArtist ? 'obligatoires' : 'preuve de licence obligatoire'})</span> : '(facultatif)'}</h4>
+              {isLabelUser && !labelOwnsArtist && (
+                <p className="mt-1 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-amber-200">
+                  L’artiste « {info.primaryArtist} » n’est pas rattaché à ton label. Ajoute un justificatif de ton droit de distribuer ses titres : contrat signé, accord écrit ou message de l’artiste. Le plus simple est de l’inviter depuis ton <Link to="/label-dashboard" className="underline">espace label</Link>.
+                </p>
+              )}
               <p className="mt-1 text-xs text-gray-500">Captures d’écran, contrats ou reçus : JPG, PNG, WEBP ou PDF, 10 Mo maximum, 6 fichiers. Visibles uniquement par l’équipe.</p>
               <div className="mt-3">
                 <Dropzone accept="image/jpeg,image/png,image/webp,application/pdf" multiple onFiles={addProofs} disabled={proofs.length >= 6}>
