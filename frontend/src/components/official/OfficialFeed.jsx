@@ -5,6 +5,7 @@ import api, { mediaUrl } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import Avatar from '../Avatar';
 import { ReactionBar } from '../Comments';
+import { shareCard } from '../../lib/shareCard';
 
 export const KINDS = {
   news: { label: 'Nouveauté', icon: Sparkles, tone: 'bg-sky-500/15 text-sky-300', ring: 'border-white/10' },
@@ -85,6 +86,7 @@ const Post = ({ post: initial, officialId, profilePic, name, focus }) => {
   const [post, setPost] = useState(initial);
   const [open, setOpen] = useState(Boolean(focus));
   const [copied, setCopied] = useState(false);
+  const [imgMsg, setImgMsg] = useState('');
   const ref = useRef(null);
   const kind = KINDS[post.kind] || KINDS.news;
   const KindIcon = kind.icon;
@@ -101,6 +103,18 @@ const Post = ({ post: initial, officialId, profilePic, name, focus }) => {
     const url = `${window.location.origin}/label/${officialId}#post-${post.id}`;
     if (navigator.share) { try { await navigator.share({ title: post.title, text: `${post.title} — SONIMUSIC`, url }); } catch { /* annulé */ } return; }
     try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch { /* ignoré */ }
+  };
+  // Carte image prête pour un statut WhatsApp ou un réseau social.
+  const shareImage = async () => {
+    setImgMsg('Préparation…');
+    try {
+      const r = await shareCard(
+        { badge: kind.label, title: post.title, text: post.body, imageUrl: post.imageUrl ? mediaUrl(post.imageUrl) : '' },
+        { fileName: 'sonimusic.png', shareText: `${post.title} — SONIMUSIC`, shareUrl: `${window.location.origin}/label/${officialId}#post-${post.id}` },
+      );
+      setImgMsg(r === 'downloaded' ? 'Image enregistrée' : '');
+    } catch { setImgMsg('Image impossible'); }
+    setTimeout(() => setImgMsg(''), 3000);
   };
   const onCount = useCallback((n) => setPost((p) => ({ ...p, commentCount: n })), []);
   const link = post.linkUrl && (post.linkUrl.startsWith('/')
@@ -129,6 +143,7 @@ const Post = ({ post: initial, officialId, profilePic, name, focus }) => {
             <button type="button" onClick={() => setOpen((o) => !o)} className="flex items-center gap-1.5 text-xs font-semibold text-gray-400 hover:text-amber-400" aria-expanded={open}>
               <MessageCircle className="h-4 w-4" /> {post.commentCount > 0 ? post.commentCount : ''} {post.commentCount === 1 ? 'commentaire' : 'commentaires'}
             </button>
+            <button type="button" onClick={shareImage} className="flex items-center gap-1.5 text-xs font-semibold text-gray-400 hover:text-amber-400"><ImageIcon className="h-4 w-4" /> {imgMsg || 'Image'}</button>
             <button type="button" onClick={share} className="flex items-center gap-1.5 text-xs font-semibold text-gray-400 hover:text-amber-400"><Share2 className="h-4 w-4" /> {copied ? 'Lien copié' : 'Partager'}</button>
           </div>
         </div>
@@ -139,7 +154,7 @@ const Post = ({ post: initial, officialId, profilePic, name, focus }) => {
 };
 
 // Fil des publications du compte officiel.
-const OfficialFeed = ({ officialId, profilePic, name }) => {
+const OfficialFeed = ({ officialId, profilePic, name, kind = '' }) => {
   const [posts, setPosts] = useState(null);
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -148,20 +163,20 @@ const OfficialFeed = ({ officialId, profilePic, name }) => {
   const load = useCallback(async (offset) => {
     setBusy(true);
     try {
-      const { data } = await api.get('/api/official/posts', { params: { offset, limit: 10 } });
+      const { data } = await api.get('/api/official/posts', { params: { offset, limit: 10, ...(kind ? { kind } : {}) } });
       setPosts((cur) => (offset ? [...(cur || []), ...data.posts] : data.posts));
       setMore(Boolean(data.hasMore));
     } catch { setPosts((cur) => cur || []); }
     setBusy(false);
-  }, []);
-  useEffect(() => { load(0); }, [load]);
+  }, [kind]);
+  useEffect(() => { setPosts(null); load(0); }, [load]);
 
   if (posts === null) return <div className="space-y-4">{[0, 1].map((i) => <div key={i} className="h-56 animate-pulse rounded-3xl bg-white/5" />)}</div>;
   if (!posts.length) {
     return (
       <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-8 text-center">
         <Megaphone className="mx-auto h-8 w-8 text-amber-400" />
-        <p className="mt-3 font-semibold text-white">Les annonces de SONIMUSIC arriveront ici.</p>
+        <p className="mt-3 font-semibold text-white">{kind === 'update' ? 'Les nouveautés du site arriveront ici.' : 'Les annonces de SONIMUSIC arriveront ici.'}</p>
         <p className="mt-1 text-sm text-gray-400">Nouveautés, affiches, événements et informations importantes.</p>
       </div>
     );

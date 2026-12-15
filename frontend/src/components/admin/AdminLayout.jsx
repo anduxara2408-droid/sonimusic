@@ -1,7 +1,7 @@
 import React, { Suspense } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
-  LayoutDashboard, ShieldCheck, Users, Music, Headset, Building2, List, LogOut, CreditCard, Settings, TrendingUp, Share2, MessageCircle, Mic2, Bell, Mail
+  LayoutDashboard, ShieldCheck, Users, Music, Headset, Building2, List, LogOut, CreditCard, Settings, TrendingUp, Share2, MessageCircle, Mic2, Bell, Mail, Store
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import Avatar from '../Avatar';
@@ -14,6 +14,7 @@ export const ADMIN_NAV = [
   { to: '/admin/users', icon: Users, label: 'Comptes' },
   { to: '/admin/songs', icon: Music, label: 'Titres' },
   { to: '/admin/publications', icon: Bell, label: 'Publications officielles' },
+  { to: '/admin/vitrine', icon: Store, label: 'Vitrine officielle' },
   { to: '/admin/mailing', icon: Mail, label: 'E-mails' },
   { to: '/admin/paroles', icon: Mic2, label: 'Paroles' },
   { to: '/admin/tickets', icon: Headset, label: 'Service client' },

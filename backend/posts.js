@@ -71,13 +71,14 @@ export function registerPostRoutes(app, { pool, authenticateToken, optionalAuth,
     if (!id) return res.json({ officialId: null, posts: [], hasMore: false });
     const limit = Math.min(30, Math.max(1, parseInt(req.query.limit, 10) || 10));
     const offset = Math.max(0, parseInt(req.query.offset, 10) || 0);
+    const onlyKind = POST_KINDS.includes(req.query.kind) ? req.query.kind : null;
     const { rows } = await pool.query(
       `SELECT p.id, p.title, p.body, p."linkUrl", p."linkLabel", p."createdAt", p.kind, p."imageUrl", p.pinned, p."commentsOn",
               COALESCE((SELECT jsonb_object_agg(r.type, r.n) FROM (SELECT type, COUNT(*)::int AS n FROM "OfficialPostReaction" WHERE "postId" = p.id GROUP BY type) r), '{}'::jsonb) AS reactions,
               (SELECT type FROM "OfficialPostReaction" WHERE "postId" = p.id AND "userId" = $1) AS "myReaction",
               (SELECT COUNT(*)::int FROM "OfficialPostComment" WHERE "postId" = p.id) AS "commentCount"
-         FROM "OfficialPost" p ORDER BY p.pinned DESC, p."createdAt" DESC, p.id DESC LIMIT $2 OFFSET $3`,
-      [req.user?.id || 0, limit + 1, offset],
+         FROM "OfficialPost" p WHERE ($4::text IS NULL OR p.kind = $4) ORDER BY p.pinned DESC, p."createdAt" DESC, p.id DESC LIMIT $2 OFFSET $3`,
+      [req.user?.id || 0, limit + 1, offset, onlyKind],
     );
     res.set('Cache-Control', 'no-store');
     res.json({ officialId: id, posts: rows.slice(0, limit), hasMore: rows.length > limit });
