@@ -291,6 +291,73 @@ export const newsTpl = ({ name, to, items, unsubscribeUrl }) => ({
 });
 
 // Gabarit générique (support, sorties, labels…).
+// ---------------- Messages envoyés depuis l'administration ----------------
+
+const linkP = (url, label) => `<a href="${url}" style="color:#fbbf24;font-weight:bold">${esc(label)}</a>`;
+const noteBox = (note) => (note ? box(esc(note).replace(/\n/g, '<br>'), 'gold') : '');
+
+// Bienvenue soignée, adaptée au type de compte. `note` : mot personnel de l'équipe (facultatif).
+export const welcomeAdminTpl = ({ name, role, to = '', note = '', unsubscribeUrl = '' }) => {
+  const kind = ['ARTIST', 'LABEL', 'BEATMAKER'].includes(role) ? role : 'LISTENER';
+  const cfg = {
+    ARTIST: {
+      subject: 'Bienvenue sur SONIMUSIC, ton espace artiste est prêt', badge: 'Bienvenue artiste', accent: 'gold', title: 'Bienvenue parmi les artistes',
+      intro: 'SONIMUSIC est la plateforme de la musique soninké et mauritanienne. Ici, tu gardes tes droits, tu fixes tes prix, et 60 % du montant net de chaque vente est pour toi.',
+      steps: ['Complète ton profil : photo, biographie, pays, réseaux sociaux et WhatsApp', 'Publie ton premier titre : single, EP, album ou mixtape, gratuit ou à vendre', 'Épingle tes meilleurs titres en haut de ta page', 'Suis tes écoutes, tes abonnés et tes revenus', 'Relève tes missions et propose des collaborations à d’autres artistes'],
+      cta: ['Ouvrir mon espace artiste', '/artist-dashboard'],
+    },
+    BEATMAKER: {
+      subject: 'Bienvenue sur SONIMUSIC, ton espace beatmaker est prêt', badge: 'Bienvenue beatmaker', accent: 'gold', title: 'Bienvenue parmi les beatmakers',
+      intro: 'Sur SONIMUSIC, tes instrumentaux sont vendus avec une licence claire, et les artistes peuvent te contacter directement.',
+      steps: ['Complète ton profil et ajoute tes réseaux', 'Mets en ligne tes beats avec un extrait d’écoute et une licence', 'Indique si le beat est exclusif ou non exclusif', 'Suis tes ventes dans ton espace'],
+      cta: ['Ouvrir mon espace beatmaker', '/beatmaker'],
+    },
+    LISTENER: {
+      subject: 'Bienvenue sur SONIMUSIC', badge: 'Bienvenue', accent: 'green', title: 'Bienvenue sur SONIMUSIC',
+      intro: 'La musique soninké et mauritanienne est réunie ici : des artistes à découvrir, des nouveautés chaque semaine et la radio SONIMUSIC 24 h/24.',
+      steps: ['Abonne-toi à tes artistes préférés pour ne rien manquer', 'Crée tes playlists et ta bibliothèque', 'Écoute la radio SONIMUSIC à tout moment', 'Soutiens un artiste en achetant son projet'],
+      cta: ['Découvrir la musique', '/'],
+    },
+    LABEL: {
+      subject: 'Bienvenue sur SONIMUSIC, ton espace label est prêt', badge: 'Bienvenue label', accent: 'blue', title: 'Bienvenue parmi les labels',
+      intro: 'Merci d’avoir créé ton espace label sur SONIMUSIC. Voici l’essentiel pour bien démarrer et pour que tes artistes soient publiés sans attente.',
+      steps: [],
+      cta: ['Ouvrir mon espace label', '/label-dashboard'],
+    },
+  }[kind];
+
+  let body = hello(name) + noteBox(note) + p(cfg.intro);
+  if (kind !== 'LABEL') {
+    body += p('<b style="color:#ffffff">Pour bien commencer :</b>') + list(cfg.steps);
+  } else {
+    body += p('<b style="color:#ffffff">1. Fais vérifier ton label et obtiens ton badge</b>')
+      + p(`Depuis ton espace label, envoie une pièce d’identité du responsable et une photo de son visage. Les documents restent dans un espace privé, vu seulement par l’administrateur. Le badge « label vérifié » rassure les artistes et leur public. Tout se passe sur la page ${linkP(`${SITE}/label-dashboard`, 'Mon espace label')}. Tu peux aussi demander la certification de ton compte : ${linkP(`${SITE}/certification`, 'voir la certification')}.`)
+      + p('<b style="color:#ffffff">2. Invite tes artistes</b>')
+      + p(`Dans ton espace label, cherche un artiste inscrit et envoie-lui une invitation. Il l’accepte depuis son compte et rejoint ton label ; il peut le quitter à tout moment. Un artiste n’appartient qu’à un seul label à la fois. Tu y suis aussi leurs écoutes et leurs ventes. Un artiste qui n’est pas encore inscrit peut créer son compte, puis tu l’invites.`)
+      + p('<b style="color:#ffffff">3. Lis la charte des labels</b>')
+      + p(`Elle dit ce que tu dois à tes artistes (contrat écrit, partage des revenus transparent, paiement à temps, publication avec leur accord) et ce qui est interdit. Un label qui ne la respecte pas perd son badge. Charte complète : ${linkP(`${SITE}/artistes-labels`, 'Artistes et labels')}.`)
+      + box('<b>Publier au nom d’un artiste</b><br>Quand tu publies un titre dont l’artiste principal n’est pas rattaché à ton label sur SONIMUSIC, nous avons besoin d’un justificatif qui montre que tu as le droit de le distribuer : contrat signé, accord écrit de l’artiste ou message de l’artiste. Tu le joins à l’étape « Justificatifs » de la publication. Le plus simple est d’inviter l’artiste dans ton label : son lien avec toi est alors confirmé automatiquement. Cette règle protège les artistes et ton label.', 'blue');
+  }
+  body += p(kind === 'LABEL' ? 'Si tu as une question, réponds simplement à cet e-mail : nous sommes là pour t’accompagner.' : 'Une question ? Réponds simplement à cet e-mail.');
+  return {
+    subject: cfg.subject,
+    html: layout({
+      preheader: 'Voici comment bien démarrer.', badge: cfg.badge, accent: cfg.accent, title: cfg.title, to, unsubscribeUrl,
+      bodyHtml: body, cta: { label: cfg.cta[0], url: `${SITE}${cfg.cta[1]}` },
+    }),
+  };
+};
+
+// Message libre écrit par l'équipe (annonce, information, réponse).
+export const customAdminTpl = ({ name, subject, title, message, ctaLabel = '', ctaUrl = '', to = '', unsubscribeUrl = '' }) => ({
+  subject,
+  html: layout({
+    preheader: String(message).slice(0, 90), badge: 'SONIMUSIC', accent: 'gold', title, to, unsubscribeUrl,
+    bodyHtml: hello(name) + String(message).split(/\n{2,}/).map((para) => p(esc(para).replace(/\n/g, '<br>'))).join(''),
+    ...(ctaLabel && /^https:\/\//.test(ctaUrl) ? { cta: { label: ctaLabel, url: ctaUrl } } : {}),
+  }),
+});
+
 export const simpleTpl = ({ subject, title, badge, accent, bodyHtml, cta, to, preheader }) => ({
   subject,
   html: layout({ preheader: preheader || title, badge, accent, title, bodyHtml, cta, to }),

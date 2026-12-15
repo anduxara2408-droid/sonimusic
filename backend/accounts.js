@@ -507,5 +507,5 @@ export function registerAccountRoutes(app, deps) {
     everyAligned(() => { if (new Date().getUTCDay() === 5 && new Date().getUTCHours() % 6 === 0) run(newsTick, 'nouveautés'); });
   }
 
-  return { lifecycleTick, newsTick, newsStats, newsTest, purge, publicUser };
+  return { lifecycleTick, newsTick, newsStats, newsTest, purge, publicUser, unsubUrl, publicApi };
 }

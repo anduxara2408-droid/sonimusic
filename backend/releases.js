@@ -691,6 +691,21 @@ export function registerReleaseRoutes(app, deps) {
       if (mode === 'SALE' && beatSource !== 'own' && proofs.length === 0) {
         return res.status(400).json({ error: 'Ajoute une preuve de licence du beat (contrat, reçu ou capture).' });
       }
+      // Un label qui publie au nom d'un artiste non rattaché à lui doit prouver son droit de distribuer.
+      if (req.creator.role === 'LABEL') {
+        const norm = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+        const target = norm(primaryArtist);
+        const known = (await pool.query(
+          `SELECT COALESCE(u."artistName", u.name) AS n, u.name AS n2 FROM "LabelArtist" la JOIN "User" u ON u.id = la."artistId"
+            WHERE la."labelId" = $1 AND la.status = 'ACCEPTED'`, [req.creator.id])).rows;
+        const own = [req.creator.artistName, req.creator.name, ...known.flatMap((k) => [k.n, k.n2])].map(norm).filter(Boolean);
+        if (target && !own.includes(target)) {
+          if (proofs.length === 0) {
+            return res.status(400).json({ error: `L’artiste « ${primaryArtist} » n’est pas rattaché à ton label. Ajoute un justificatif de ton droit de le distribuer (contrat signé, accord écrit ou message de l’artiste), ou invite-le depuis ton espace label.` });
+          }
+          reviewReasons.push(`Label : l’artiste « ${primaryArtist} » n’est pas rattaché au label sur SONIMUSIC : justificatif à vérifier.`);
+        }
+      }
       const noteToTeam = str(b.noteToTeam, 3000);
 
       // Publication directe réservée aux comptes de confiance : au moins 3 sorties validées,

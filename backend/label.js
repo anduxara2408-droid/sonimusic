@@ -72,6 +72,15 @@ export function registerLabelRoutes(app, deps) {
   const notify = (userId, title, message, link = '/label-dashboard', actorId = null) => pushNotify(pool, userId, { type: 'label', title, message, link, actorId });
 
   // Tableau de bord du label.
+  // Noms que le label peut publier sans justificatif : le sien et ceux de ses artistes acceptés.
+  app.get('/api/label/own-names', authenticateToken, requireLabel, async (req, res) => {
+    try {
+      const rows = (await pool.query(
+        `SELECT COALESCE(u."artistName", u.name) AS n, u.name AS n2 FROM "LabelArtist" la JOIN "User" u ON u.id = la."artistId"
+          WHERE la."labelId" = $1 AND la.status = 'ACCEPTED'`, [req.label.id])).rows;
+      res.json({ names: [req.user?.artistName, req.label.artistName, req.label.name, ...rows.flatMap((r) => [r.n, r.n2])].filter(Boolean) });
+    } catch (e) { console.error('Noms label:', e.message); res.status(500).json({ error: 'Erreur serveur' }); }
+  });
   app.get('/api/label/overview', authenticateToken, requireLabel, async (req, res) => {
     try {
       const labelId = req.label.id;
