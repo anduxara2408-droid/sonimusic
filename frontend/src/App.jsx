@@ -25,6 +25,7 @@ const VerifyEmail = lazy(() => import('./pages/VerifyEmail'));
 const ConfirmEmailChange = lazy(() => import('./pages/ConfirmEmailChange'));
 const Publish = lazy(() => import('./pages/studio/Publish'));
 const MySongs = lazy(() => import('./pages/MySongs'));
+const Collabs = lazy(() => import('./pages/studio/Collabs'));
 const ArtistDashboard = lazy(() => import('./pages/ArtistDashboard'));
 const AdminSongs = lazy(() => import('./pages/admin/AdminSongs'));
 const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'));
@@ -224,6 +225,7 @@ function App() {
             <Route path="/playlist/:id" element={<Layout><PlaylistDetail /></Layout>} />
             <Route path="/playlists" element={<PrivateRoute><Layout><Playlists /></Layout></PrivateRoute>} />
             <Route path="/library" element={<PrivateRoute><Layout><Library /></Layout></PrivateRoute>} />
+            <Route path="/collaborations" element={<RoleRoute roles={['ARTIST', 'BEATMAKER']}><Layout><Collabs /></Layout></RoleRoute>} />
             <Route path="/artist-dashboard" element={<RoleRoute roles={['ARTIST']}><Layout><ArtistDashboard /></Layout></RoleRoute>} />
             
             <Route path="/admin" element={<AdminRoute><AdminLayout><AdminOverview /></AdminLayout></AdminRoute>} />

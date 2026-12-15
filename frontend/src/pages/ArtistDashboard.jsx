@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  BarChart3, Clock, Headphones, Heart, MessageCircle, Music2, Plus, RefreshCw, Share2, Users, CheckCircle2, XCircle,
+  BarChart3, ChevronRight, Clock, Headphones, Heart, MessageCircle, Music2, Plus, RefreshCw, Share2, Users, CheckCircle2, XCircle,
 } from 'lucide-react';
 import api, { formatCount } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { Cover } from '../components/SongItems';
 import { Audience, MyReleases, ProfileCompleteness, QuickActions, RevenueCard } from '../components/studio/StudioWidgets';
+import Missions from '../components/studio/Missions';
 
 const statusLabel = {
   ACCEPTED: { text: 'En ligne', cls: 'bg-emerald-500/15 text-emerald-400', icon: CheckCircle2 },
@@ -142,6 +143,14 @@ const ArtistDashboard = () => {
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <ProfileCompleteness user={user} kind="artist" />
         <RevenueCard />
+      </div>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <Missions />
+        <Link to="/collaborations" className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-5 hover:bg-white/[0.06]">
+          <span><b className="block text-white">Collaborations</b><span className="text-sm text-gray-400">Demandes de feat, de beat ou de mixage reçues et envoyées.</span></span>
+          <ChevronRight className="h-5 w-5 flex-shrink-0 text-gray-500" />
+        </Link>
       </div>
 
       <div className="mt-8"><Audience /></div>
