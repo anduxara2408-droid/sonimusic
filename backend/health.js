@@ -4,6 +4,7 @@ import { everyAligned } from './jobs.js';
 import { notifyAdmins } from './notify.js';
 import { listAll } from './backup.js';
 import { buckets, storageConfigured } from './s3.js';
+import { simpleTpl, para, box } from './emails.js';
 
 export const HEALTH_SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS "DailyCounter" (
@@ -93,7 +94,7 @@ export async function computeHealth(pool) {
 
 const TOOL_EVENTS = ['tools_page', 'wa_channel', 'cal_google', 'cal_ics'];
 
-export function registerHealthRoutes(app, { pool, authenticateToken, requireAdmin, disableJobs, rateLimit }) {
+export function registerHealthRoutes(app, { pool, authenticateToken, requireAdmin, disableJobs, rateLimit, sendEmail, frontendUrl = 'https://sonimusic.online' }) {
   // Mesure d'usage des outils (sans donnée personnelle) : combien de personnes les utilisent vraiment.
   if (rateLimit) {
     app.post('/api/track/tool', rateLimit({ name: 'track-tool', windowMs: 15 * 60 * 1000, max: 30 }), async (req, res) => {
@@ -144,5 +145,38 @@ export function registerHealthRoutes(app, { pool, authenticateToken, requireAdmi
         }
       } catch (e) { console.error('Alertes santé:', e.message); }
     });
+    // E-mail d'avance : une seule fois quand le stockage ou la base franchit 70, 85 puis 95 % (relancé si ça redescend sous 60 %).
+    if (sendEmail) {
+      everyAligned(async () => {
+        try {
+          const h = await computeHealth(pool);
+          for (const label of ['Stockage fichiers', 'Base de données']) {
+            const m = h.meters.find((x) => x.label === label);
+            if (!m) continue;
+            const key = `spaceAlert:${label}`;
+            const last = Number((await pool.query(`SELECT value FROM "Setting" WHERE key = $1`, [key])).rows[0]?.value) || 0;
+            const step = m.pct >= 95 ? 95 : m.pct >= 85 ? 85 : m.pct >= 70 ? 70 : 0;
+            const save = (v) => pool.query(`INSERT INTO "Setting" (key, value, "updatedAt") VALUES ($1, $2, NOW()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, "updatedAt" = NOW()`, [key, JSON.stringify(v)]);
+            if (m.pct < 60 && last) { await save(0); continue; }
+            if (step <= last) continue;
+            const admins = (await pool.query(`SELECT email FROM "User" WHERE role = 'ADMIN' AND "accountStatus" = 'ACTIVE' AND "emailVerified" = true`)).rows;
+            const what = label === 'Stockage fichiers' ? 'Le stockage des fichiers (musiques, pochettes, photos)' : 'La base de données';
+            const tpl = (to) => simpleTpl({
+              subject: `SONIMUSIC : ${label.toLowerCase()} à ${m.pct} %`,
+              title: `${label} : ${m.pct} % utilisé`,
+              badge: 'Alerte site', accent: step >= 95 ? 'red' : 'gold', to,
+              bodyHtml: para(`${what} utilise <b>${m.used} ${m.unit}</b> sur <b>${m.limit} ${m.unit}</b> de la limite gratuite.`)
+                + (label === 'Stockage fichiers'
+                  ? box('Quand c’est plein, les musiques déjà en ligne continuent de jouer, mais les nouveaux envois échouent. Solutions gratuites : passer à un stockage plus grand (Cloudflare R2 ou Backblaze B2), ou limiter le poids des envois (convertir les WAV en MP3).', 'blue')
+                  : box('Quand c’est plein, le site ne peut plus enregistrer de nouvelles données. Pense à supprimer les données inutiles ou à passer à une offre plus grande.', 'blue')),
+              cta: { label: 'Ouvrir la santé du site', url: `${String(frontendUrl).replace(/\/+$/, '')}/admin` },
+            });
+            let sent = 0;
+            for (const a of admins) { if (await sendEmail({ to: a.email, ...tpl(a.email) }).catch(() => false)) sent += 1; }
+            if (sent) await save(step);
+          }
+        } catch (e) { console.error('Alerte espace:', e.message); }
+      });
+    }
   }
 }
