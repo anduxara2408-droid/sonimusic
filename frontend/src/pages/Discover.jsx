@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { LayoutGrid, List, Play } from 'lucide-react';
 import api from '../lib/api';
+import { GuestTeaser, useGuestCap } from '../components/GuestWall';
 import { usePlayer } from '../context/PlayerContext';
 import { SongCard, SongRow } from '../components/SongItems';
 
@@ -22,6 +23,7 @@ const Discover = () => {
     if (sort === 'title') list.sort((a, b) => a.title.localeCompare(b.title, 'fr'));
     return list;
   }, [songs, sort]);
+  const { shown, hidden } = useGuestCap(sorted, 8);
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
@@ -51,10 +53,11 @@ const Discover = () => {
         ) : sorted.length === 0 ? (
           <p className="text-gray-500">Aucun titre publié pour l'instant.</p>
         ) : view === 'grid' ? (
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">{sorted.map((s) => <SongCard key={s.id} song={s} list={sorted} />)}</div>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">{shown.map((s) => <SongCard key={s.id} song={s} list={shown} />)}</div>
         ) : (
-          <div>{sorted.map((s) => <SongRow key={s.id} song={s} list={sorted} />)}</div>
+          <div>{shown.map((s) => <SongRow key={s.id} song={s} list={shown} />)}</div>
         )}
+        <GuestTeaser hidden={hidden} what="titres" />
       </div>
     </div>
   );

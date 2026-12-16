@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search as SearchIcon, X } from 'lucide-react';
 import api from '../lib/api';
+import { GuestTeaser, useGuestCap } from '../components/GuestWall';
 import { SectionTitle, SongCard, SongRow } from '../components/SongItems';
 import AccountRow from '../components/social/AccountRow';
 import AdSlot from '../components/ads/AdSlot';
@@ -90,6 +91,7 @@ const Search = () => {
   );
   const nothing = songs !== null && !loading && !songs.length && (accounts === null || !accounts.length);
 
+  const { shown: songShown, hidden: songHidden } = useGuestCap(songs, 6);
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
       <h1 className="text-3xl font-black text-white">Rechercher</h1>
@@ -158,7 +160,8 @@ const Search = () => {
           {songs?.length > 0 && (
             <section className="mt-8">
               <SectionTitle title="Titres" />
-              {songs.map((s) => <SongRow key={s.id} song={s} list={songs} />)}
+              {songShown.map((s) => <SongRow key={s.id} song={s} list={songShown} />)}
+              <GuestTeaser hidden={songHidden} what="titres" />
             </section>
           )}
         </>

@@ -5,6 +5,7 @@ import api from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import BeatTile from '../../components/beats/BeatTile';
 import AdSlot from '../../components/ads/AdSlot';
+import { GuestTeaser, useGuestCap } from '../../components/GuestWall';
 
 // Catalogue de beats : recherche, genre, BPM, tri.
 const SORTS = [['new', 'Récents'], ['popular', 'Populaires'], ['price', 'Prix croissant']];
@@ -45,6 +46,7 @@ export default function Beats() {
     if (d) { setData((x) => [...x, ...d.beats]); setMore(d.more); }
   };
 
+  const { shown: beatShown, hidden: beatHidden } = useGuestCap(data, 8);
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -88,9 +90,10 @@ export default function Beats() {
             : data.length === 0 ? <p className="py-10 text-center text-gray-400">Aucun beat ne correspond.</p>
               : (
                 <>
-                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">{data.map((b) => <BeatTile key={b.id} b={b} />)}</div>
+                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">{(beatShown || data).map((b) => <BeatTile key={b.id} b={b} />)}</div>
+                  <GuestTeaser hidden={beatHidden} what="beats" />
                   <AdSlot placement="BEATS" className="mt-6" />
-                  {more && <button type="button" onClick={loadMore} className="mt-4 w-full rounded-xl bg-white/5 py-2.5 text-sm font-semibold text-white hover:bg-white/10">Voir plus</button>}
+                  {more && !beatHidden && <button type="button" onClick={loadMore} className="mt-4 w-full rounded-xl bg-white/5 py-2.5 text-sm font-semibold text-white hover:bg-white/10">Voir plus</button>}
                 </>
               )}
       </div>
