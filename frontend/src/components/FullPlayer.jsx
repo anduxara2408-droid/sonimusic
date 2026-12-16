@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { Play, Pause, SkipBack, SkipForward } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
 import { artistNameOf, formatDuration, mediaUrl } from '../lib/api';
-import { Cover } from './Cover';
+import AnimatedCover from './AnimatedCover';
 import { LikeButton, ShareButton } from './SongActions';
 import { SleepButton } from './PlayerBar';
 import LyricsPanel from './lyrics/LyricsPanel';
@@ -49,7 +49,7 @@ const FullPlayer = ({ onClose }) => {
 
       <div className="relative mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col md:flex-row md:items-center md:gap-10 md:px-8">
         <div className={`${tab === 'play' ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col justify-center px-6 md:flex md:max-w-md md:flex-none md:basis-[420px]`}>
-          <Cover src={cover} alt={current.title} className="mx-auto aspect-square w-full max-w-[340px] rounded-3xl shadow-2xl shadow-black/60 ring-1 ring-white/10 md:max-w-none" />
+          <AnimatedCover src={cover} alt={current.title} playing={isPlaying} className="mx-auto max-w-[360px] md:max-w-none" />
           <div className="mt-6">
             <Link to={`/song/${current.id}`} onClick={onClose} className="block truncate text-2xl font-extrabold hover:underline">{current.title}</Link>
             <p className="truncate text-base text-gray-300">{artistNameOf(current)}</p>

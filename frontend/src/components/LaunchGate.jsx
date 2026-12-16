@@ -30,7 +30,7 @@ const Soon = ({ listener, logout }) => (
   </Layout>
 );
 
-// Barrière avant le lancement (réglée dans l'administration). Passent toujours : les comptes artiste, beatmaker, label et admin.
+// Barrière avant le lancement (réglée dans l'administration). Passent : l'admin, et les comptes artiste, beatmaker et label sauf si l'admin le refuse.
 // Les visiteurs et les auditeurs voient l'accueil, peuvent créer un compte, et le reste affiche « ouvre bientôt ».
 // Un compte Google / Facebook tout neuf doit d'abord créer son mot de passe.
 export const NeedPassword = ({ children }) => {
@@ -45,14 +45,15 @@ const LaunchGate = ({ children }) => {
   const { pathname } = useLocation();
   const { isAuthenticated, loading, user, logout } = useAuth();
   const [gate, setGate] = useState(null);
+  const [creators, setCreators] = useState(true);
 
   useEffect(() => {
     let alive = true;
-    api.get('/api/site/gate').then(({ data }) => { if (alive) setGate(data.enabled === true); }).catch(() => { if (alive) setGate(false); });
+    api.get('/api/site/gate').then(({ data }) => { if (alive) { setGate(data.enabled === true); setCreators(data.creators !== false); } }).catch(() => { if (alive) setGate(false); });
     return () => { alive = false; };
   }, []);
 
-  const view = gateView({ gate, loading, isAuthenticated, role: user?.role, pathname });
+  const view = gateView({ gate, loading, isAuthenticated, role: user?.role, pathname, creators });
   if (view === 'wait') return <div className="min-h-screen bg-[#0d0d0e]" />;
   if (view === 'open') return children;
   return <Soon listener={isAuthenticated} logout={logout} />;
