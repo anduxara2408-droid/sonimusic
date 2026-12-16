@@ -19,7 +19,7 @@ export default function LicensePage() {
         <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-full bg-amber-500 px-4 py-2 text-sm font-bold text-black hover:bg-amber-400"><Save className="h-4 w-4" /> Imprimer / PDF</button>
       </div>
       <article className="rounded-2xl bg-white p-6 text-gray-900 sm:p-10 print:rounded-none print:p-0">
-        <p className="text-xs font-bold uppercase tracking-widest text-gray-500">SONIMUSIC · Contrat de licence de beat</p>
+        <p className="text-xs font-bold uppercase tracking-widest text-gray-500">DANBE MUSIC · Contrat de licence de beat</p>
         <h1 className="mt-1 text-2xl font-black">Licence {l.tierName}</h1>
         <p className="text-sm text-gray-600">N° {l.number} · {new Date(l.createdAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
         <dl className="mt-6 grid gap-3 text-sm sm:grid-cols-2">
@@ -34,7 +34,7 @@ export default function LicensePage() {
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{l.terms.map((x) => <li key={x}>{x}</li>)}</ul>
         <h2 className="mt-6 font-bold">Conditions générales</h2>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{l.common.map((x) => <li key={x}>{x}</li>)}</ul>
-        <p className="mt-8 border-t border-gray-200 pt-4 text-xs text-gray-500">Ce contrat est généré par SONIMUSIC à la validation du paiement. Il lie le beatmaker et l’acheteur ; SONIMUSIC fournit la plateforme et conserve la preuve de l’achat.</p>
+        <p className="mt-8 border-t border-gray-200 pt-4 text-xs text-gray-500">Ce contrat est généré par DANBE MUSIC à la validation du paiement. Il lie le beatmaker et l’acheteur ; DANBE MUSIC fournit la plateforme et conserve la preuve de l’achat.</p>
       </article>
     </div>
   );

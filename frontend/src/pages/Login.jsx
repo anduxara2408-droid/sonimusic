@@ -75,7 +75,7 @@ const Login = () => {
             <ShieldCheck className="mt-0.5 h-5 w-5 flex-shrink-0 text-emerald-400" />
             <p>{challenge.method === 'email'
               ? <>Nous avons envoyé un code à 6 chiffres à <b>{challenge.email}</b>. Il est valable 10 minutes.</>
-              : <>Ouvre ton appli d’authentification (Google Authenticator, Microsoft Authenticator…) et saisis le code à 6 chiffres SONIMUSIC.</>}</p>
+              : <>Ouvre ton appli d’authentification (Google Authenticator, Microsoft Authenticator…) et saisis le code à 6 chiffres DANBE MUSIC.</>}</p>
           </div>
           {error && <Alert>{error}</Alert>}
           {info && <Alert type="info">{info}</Alert>}
@@ -100,7 +100,7 @@ const Login = () => {
   return (
     <AuthShell
       title="Connexion"
-      subtitle="Content de te revoir sur SONIMUSIC."
+      subtitle="Content de te revoir sur DANBE MUSIC."
       footer={<>Pas encore de compte ? <Link to="/register" className="font-semibold text-amber-400 hover:underline">Créer un compte</Link></>}
     >
       <form onSubmit={handleSubmit} className="space-y-4">

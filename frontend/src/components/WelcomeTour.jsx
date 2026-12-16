@@ -15,7 +15,7 @@ const Btn = ({ children, tap, className = '' }) => <div className={`relative rou
 const Songs = () => ['Tiré du terroir', 'Nuit à Nouakchott', 'Soninké Flow', 'Dunes'].map((t, i) => (
   <div key={t} className="flex items-center gap-2"><Cover c={['from-amber-400 to-orange-700', 'from-sky-400 to-indigo-700', 'from-emerald-400 to-teal-700', 'from-rose-400 to-red-700'][i]} /><div className="flex-1"><p className="text-[9px] font-bold text-white">{t}</p><Line w="w-1/2" /></div><span className="text-[8px] text-gray-500">{(i + 2) * 312}</span></div>
 ));
-const Top = ({ title }) => <div className="flex items-center gap-1.5 pb-2"><img src="/images/logo-mark-96.png" alt="" className="h-4 w-auto" /><span className="text-[10px] font-black text-white">SONI<span className="text-amber-400">MUSIC</span></span>{title && <span className="ml-auto text-[8px] text-gray-400">{title}</span>}</div>;
+const Top = ({ title }) => <div className="flex items-center gap-1.5 pb-2"><img src="/images/logo-mark-96.png" alt="" className="h-4 w-auto" /><span className="text-[10px] font-black text-white">DANBE <span className="text-amber-400">MUSIC</span></span>{title && <span className="ml-auto text-[8px] text-gray-400">{title}</span>}</div>;
 
 const SCENES = {
   home: () => (<><Top /><div className="mb-2 flex gap-1">{['Tout', 'Rap', 'Soninké', 'Nouveau'].map((x, i) => <span key={x} className={`rounded-full px-2 py-0.5 text-[8px] font-bold ${i === 0 ? 'bg-amber-500 text-black' : 'bg-white/10 text-gray-300'}`}>{x}</span>)}</div><div className="space-y-2.5"><Songs /></div></>),
@@ -40,7 +40,7 @@ const PATHS = {
       ['home', 'Découvre', 'Les nouveautés, les classements et la radio sont sur l’accueil. Choisis un genre ou une langue pour trouver ton style.'],
       ['player', 'Écoute et garde', 'Touche un titre pour l’écouter. Le cœur l’ajoute à tes favoris, tu peux aussi créer tes playlists.'],
       ['buy', 'Achète ou précommande', 'Sur les projets en vente, tu écoutes un extrait, puis tu paies avec Bankily, Masrvi ou Wave. Tu retrouves tout dans « Mes achats ».'],
-      ['install', 'Installe l’application', 'Depuis le menu, « Installer l’application » met SONIMUSIC sur ton écran d’accueil, comme une vraie application.'],
+      ['install', 'Installe l’application', 'Depuis le menu, « Installer l’application » met DANBE MUSIC sur ton écran d’accueil, comme une vraie application.'],
     ],
   },
   ARTIST: {
@@ -108,10 +108,10 @@ const WelcomeTour = () => {
 
   return (
     <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/80 p-3 sm:items-center" onClick={close}>
-      <div role="dialog" aria-modal="true" aria-label="Guide SONIMUSIC" onClick={(e) => e.stopPropagation()}
+      <div role="dialog" aria-modal="true" aria-label="Guide DANBE MUSIC" onClick={(e) => e.stopPropagation()}
         className="max-h-[94vh] w-full max-w-md overflow-y-auto rounded-3xl border border-white/10 bg-[#141210] p-5 text-white">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2"><img src="/images/logo-mark-96.png" alt="" className="h-7 w-auto" /><span className="font-black">SONI<span className="text-amber-400">MUSIC</span></span></div>
+          <div className="flex items-center gap-2"><img src="/images/logo-mark-96.png" alt="" className="h-7 w-auto" /><span className="font-black">DANBE <span className="text-amber-400">MUSIC</span></span></div>
           <button onClick={close} aria-label="Fermer" className="rounded-full p-1 text-gray-400 hover:bg-white/10"><X className="h-5 w-5" /></button>
         </div>
 

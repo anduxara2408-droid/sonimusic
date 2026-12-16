@@ -83,7 +83,7 @@ const ReleasePage = () => {
           </p>
           <h1 className="mt-2 break-words text-3xl font-black text-white sm:text-5xl">{r.title}</h1>
           <div className="mt-3"><ShareLink kind="release" id={r.id} title={r.title} /></div>
-          {pre && r.releaseDate && <div className="mt-3"><AddToCalendar title={`Sortie : ${r.title} — ${r.primaryArtist || r.artistName}`} date={r.releaseDate} url={`https://sonimusic.online/release/${r.id}`} details="Sortie sur SONIMUSIC" /></div>}
+          {pre && r.releaseDate && <div className="mt-3"><AddToCalendar title={`Sortie : ${r.title} — ${r.primaryArtist || r.artistName}`} date={r.releaseDate} url={`https://sonimusic.online/release/${r.id}`} details="Sortie sur DANBE MUSIC" /></div>}
           <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-gray-200">
             <Link to={`/artist/${r.artistId}`} className="inline-flex items-center gap-2 hover:text-white">
               <Avatar src={r.artistPic} name={r.artistName} size={28} />
@@ -183,7 +183,7 @@ const ReleasePage = () => {
           })}
         </div>
         {r.mode === 'SALE' && r.downloadAt && new Date(r.downloadAt) > new Date() && (
-          <p className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-gray-400">Après l’achat, écoute immédiate sur SONIMUSIC. Téléchargement disponible à partir du {new Date(r.downloadAt).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}.</p>
+          <p className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-gray-400">Après l’achat, écoute immédiate sur DANBE MUSIC. Téléchargement disponible à partir du {new Date(r.downloadAt).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}.</p>
         )}
       </section>
     </div>

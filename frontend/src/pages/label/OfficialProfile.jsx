@@ -21,7 +21,7 @@ const tabFromHash = () => {
   return TABS.some(([id]) => id === t) ? t : 'home';
 };
 
-// Profil du compte officiel SONIMUSIC : en-tête réduit, bandeau d'état, puis onglets
+// Profil du compte officiel DANBE MUSIC : en-tête réduit, bandeau d'état, puis onglets
 // (accueil avec vitrine, publications, nouveautés du site, boîte à idées, histoire).
 const OfficialProfile = ({ label, social, setSocial, isMe }) => {
   const [tab, setTab] = useState(tabFromHash);

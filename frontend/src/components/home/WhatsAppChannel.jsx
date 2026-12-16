@@ -65,7 +65,7 @@ const WhatsAppChannel = ({ space = '', cycle = true }) => {
         >
           <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-[#25d366] text-white"><SocialIcon name="whatsapp" className="h-[18px] w-[18px]" /></span>
           <span className="min-w-0 flex-1 leading-tight">
-            <b className="block truncate text-[13px] text-white">Chaîne WhatsApp SONIMUSIC</b>
+            <b className="block truncate text-[13px] text-white">Chaîne WhatsApp DANBE MUSIC</b>
             <span className="block truncate text-[11px] text-gray-300">Nouveautés et annonces</span>
           </span>
           <a href={WHATSAPP_CHANNEL} target="_blank" rel="noopener noreferrer" onClick={() => trackTool('wa_channel')} tabIndex={st.gone ? -1 : 0}

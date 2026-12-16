@@ -121,7 +121,7 @@ const SyncEditor = ({ song, initial, onClose, onSaved }) => {
               {busy ? 'Envoi…' : 'Envoyer le texte seul'}
             </button>
           </div>
-          <p className="mt-3 text-xs text-gray-500">Après l’envoi, l’équipe SONIMUSIC vérifie les paroles avant de les afficher dans le lecteur.</p>
+          <p className="mt-3 text-xs text-gray-500">Après l’envoi, l’équipe DANBE MUSIC vérifie les paroles avant de les afficher dans le lecteur.</p>
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col">

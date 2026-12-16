@@ -13,10 +13,10 @@ import { CoverRail } from '../components/CoverTile';
 import { PARTNERS } from '../components/home/Partners';
 
 const slides = [
-  { title: 'Les prochaines tendances sont d\'abord sur SONIMUSIC', text: 'Découvre les nouveaux sons d\'Afrique de l\'Ouest avant tout le monde.', cta: { to: '/discover', label: 'Voir tous les titres' } },
+  { title: 'Les prochaines tendances sont d\'abord sur DANBE MUSIC', text: 'Découvre les nouveaux sons d\'Afrique de l\'Ouest avant tout le monde.', cta: { to: '/discover', label: 'Voir tous les titres' } },
   { title: 'Artistes, faites-vous entendre', text: 'Publiez vos titres, suivez vos statistiques et vendez vos albums, EP et mixtapes.', cta: { to: '/artistes-labels', label: 'Espace artistes & labels' } },
-  { title: 'Financez et accompagnez SONIMUSIC', text: 'Investisseurs, mécènes, marques, opérateurs, médias : construisons ensemble la maison de la musique soninké.', cta: { to: '/soutenir', label: 'Soutenir / devenir partenaire' } },
-  { title: 'La radio SONIMUSIC, 24h/24', text: 'Une radio gratuite en continu, sans inscription.', cta: { to: '/radio', label: 'Écouter la radio' } },
+  { title: 'Financez et accompagnez DANBE MUSIC', text: 'Investisseurs, mécènes, marques, opérateurs, médias : construisons ensemble la maison de la musique soninké.', cta: { to: '/soutenir', label: 'Soutenir / devenir partenaire' } },
+  { title: 'La radio DANBE MUSIC, 24h/24', text: 'Une radio gratuite en continu, sans inscription.', cta: { to: '/radio', label: 'Écouter la radio' } },
 ];
 
 const Skeleton = ({ className }) => <div className={`animate-pulse rounded-xl bg-white/5 ${className}`} />;
@@ -70,7 +70,7 @@ const Home = () => {
       <WhatsAppChannel space="pb-3" />
       <FollowOfficial />
 
-      {/* Bannière : messages SONIMUSIC + affiches des partenaires */}
+      {/* Bannière : messages DANBE MUSIC + affiches des partenaires */}
       <Hero slides={slides} heroImages={heroImages} />
 
       {/* Défilé d'artistes */}
@@ -121,7 +121,7 @@ const Home = () => {
       {/* Artistes fondateurs */}
       {founders.length > 0 && (
         <section className="mt-10">
-          <SectionTitle title="Artistes fondateurs" subtitle="Les premiers artistes qui ont cru à SONIMUSIC avant son lancement" />
+          <SectionTitle title="Artistes fondateurs" subtitle="Les premiers artistes qui ont cru à DANBE MUSIC avant son lancement" />
           <div className="grid grid-cols-3 gap-4 sm:grid-cols-4 lg:grid-cols-6">
             {founders.map((a) => <ArtistCard key={a.id} artist={a} badge="Fondateur" />)}
           </div>
@@ -132,7 +132,7 @@ const Home = () => {
       <section className="mt-10">
         <SectionTitle
           title="Les plus écoutés"
-          subtitle="Cette semaine sur SONIMUSIC"
+          subtitle="Cette semaine sur DANBE MUSIC"
           action={<Link to="/top" className="flex-shrink-0 text-sm font-semibold text-gray-400 hover:text-white">Classements</Link>}
         />
         {top === null ? (
@@ -172,15 +172,15 @@ const Home = () => {
       <section className="mt-12 grid gap-4 md:grid-cols-3">
         <Link to="/radio" className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.04] p-6 hover:border-amber-500/50">
           <RadioIcon className="h-10 w-10 flex-shrink-0 text-amber-400" />
-          <div><p className="font-bold text-white">Radio SONIMUSIC 24h/24</p><p className="text-sm text-gray-400">Gratuite, en continu, sans inscription.</p></div>
+          <div><p className="font-bold text-white">Radio DANBE MUSIC 24h/24</p><p className="text-sm text-gray-400">Gratuite, en continu, sans inscription.</p></div>
         </Link>
         <Link to={isAuthenticated ? (user?.role === 'ARTIST' ? '/studio/publish' : '/artistes-labels') : '/register'} className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.04] p-6 hover:border-amber-500/50">
           <Upload className="h-10 w-10 flex-shrink-0 text-amber-400" />
-          <div><p className="font-bold text-white">Tu es artiste ou label ?</p><p className="text-sm text-gray-400">Publie ta musique et vends tes projets sur SONIMUSIC.</p></div>
+          <div><p className="font-bold text-white">Tu es artiste ou label ?</p><p className="text-sm text-gray-400">Publie ta musique et vends tes projets sur DANBE MUSIC.</p></div>
         </Link>
         <Link to="/soutenir" className="flex items-center gap-4 rounded-2xl border border-sky-500/30 bg-sky-500/[0.06] p-6 hover:border-sky-400/60">
           <Building2 className="h-10 w-10 flex-shrink-0 text-sky-400" />
-          <div><p className="font-bold text-white">Financer ou devenir partenaire</p><p className="text-sm text-gray-400">Investisseurs, marques, médias : aidez SONIMUSIC à grandir.</p></div>
+          <div><p className="font-bold text-white">Financer ou devenir partenaire</p><p className="text-sm text-gray-400">Investisseurs, marques, médias : aidez DANBE MUSIC à grandir.</p></div>
         </Link>
       </section>
     </div>

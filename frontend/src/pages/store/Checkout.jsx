@@ -92,7 +92,7 @@ const Checkout = () => {
           {o.kind === 'TIP' ? (
             <>
               <p className="text-sm text-gray-300">Merci pour ton soutien ! Ton reçu a été envoyé par e-mail et l’artiste a été prévenu.</p>
-              <Link to="/" className="mt-4 inline-block rounded-full bg-emerald-500 px-6 py-3 text-sm font-bold text-black">Retour à SONIMUSIC</Link>
+              <Link to="/" className="mt-4 inline-block rounded-full bg-emerald-500 px-6 py-3 text-sm font-bold text-black">Retour à DANBE MUSIC</Link>
             </>
           ) : o.kind === 'BADGE' ? (
             <>
@@ -159,7 +159,7 @@ const Checkout = () => {
                 </div>
                 <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/10 pt-4">
                   <div>
-                    <p className="text-xs text-gray-400">Numéro {m.name} de SONIMUSIC</p>
+                    <p className="text-xs text-gray-400">Numéro {m.name} de DANBE MUSIC</p>
                     <p className="text-xl font-bold tracking-wide text-white">{m.number}</p>
                     {m.holder && <p className="text-xs text-gray-400">Titulaire : {m.holder}</p>}
                   </div>
@@ -189,7 +189,7 @@ const Checkout = () => {
             </>
           )}
           <ul className="mt-6 space-y-2 text-xs text-gray-400">
-            <li className="flex gap-2"><ShieldCheck className="h-4 w-4 flex-shrink-0 text-emerald-400" /> Ne paie qu’aux numéros affichés sur cette page. SONIMUSIC ne te demandera jamais ton code secret.</li>
+            <li className="flex gap-2"><ShieldCheck className="h-4 w-4 flex-shrink-0 text-emerald-400" /> Ne paie qu’aux numéros affichés sur cette page. DANBE MUSIC ne te demandera jamais ton code secret.</li>
             <li className="flex gap-2"><ShieldCheck className="h-4 w-4 flex-shrink-0 text-emerald-400" /> L’accès est ouvert dès que la réception de l’argent est confirmée. Un identifiant de transaction ne peut servir qu’une fois.</li>
           </ul>
           <button onClick={cancel} className="mt-6 text-xs text-gray-500 hover:text-gray-300">Annuler la commande</button>

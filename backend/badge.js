@@ -1,4 +1,4 @@
-// Certification SONIMUSIC (badge bleu) : essai gratuit de 7 jours, puis abonnement mensuel.
+// Certification DANBE MUSIC (badge bleu) : essai gratuit de 7 jours, puis abonnement mensuel.
 // Prix : 250 MRU le premier mois, 500 MRU chaque mois suivant. Paiement Bankily / Masrvi (même circuit que les achats).
 // Tout s'active 30 minutes après l'essai ou le paiement confirmé. Le calcul est « paresseux » : le badge est actif
 // si activateAt <= maintenant < endsAt, sans tâche de fond à la minute (la base de données gratuite doit pouvoir dormir).
@@ -137,7 +137,7 @@ export function registerBadgeRoutes(app, deps) {
     if (!u || u.accountStatus !== 'ACTIVE') return res.status(403).json({ error: 'Compte indisponible' });
     if (!ELIGIBLE_ROLES.includes(u.role)) return res.status(403).json({ error: 'La certification est réservée aux artistes, labels et beatmakers.' });
     if (!u.emailVerified) return res.status(403).json({ error: 'Confirme d’abord ton adresse e-mail.' });
-    if (u.verified) return res.status(400).json({ error: 'Ton compte est déjà certifié par l’équipe SONIMUSIC.' });
+    if (u.verified) return res.status(400).json({ error: 'Ton compte est déjà certifié par l’équipe DANBE MUSIC.' });
     const activateAt = new Date(Date.now() + ACTIVATION_DELAY_MIN * 60000);
     const endsAt = new Date(activateAt.getTime() + TRIAL_DAYS * DAY_MS);
     const ins = await pool.query(
@@ -147,7 +147,7 @@ export function registerBadgeRoutes(app, deps) {
     if (!ins.rows.length) return res.status(409).json({ error: 'Tu as déjà utilisé ton essai gratuit. Tu peux t’abonner pour garder la certification.' });
     mail(u.email, `Ton essai gratuit de ${TRIAL_DAYS} jours est activé`, {
       badge: 'Certification', title: 'Ton essai gratuit est lancé', accent: 'blue',
-      bodyHtml: hello(nameOf(u)) + para(`Ton essai gratuit de <b>${TRIAL_DAYS} jours</b> de la certification SONIMUSIC est bien enregistré.`)
+      bodyHtml: hello(nameOf(u)) + para(`Ton essai gratuit de <b>${TRIAL_DAYS} jours</b> de la certification DANBE MUSIC est bien enregistré.`)
         + box(`Ton badge et toutes les fonctions s’activent dans <b>${ACTIVATION_DELAY_MIN} minutes</b> (vers ${fmtDate(activateAt)}).<br>L’essai se termine le <b>${fmtDate(endsAt)}</b>.`, 'blue')
         + identityBlock(u) + para('Pendant l’essai, tu as accès à :') + list(FEATURES)
         + para(`Nous t’enverrons un rappel 2 jours avant la fin. Pour garder ta certification ensuite : <b>${BADGE_PRICE_FIRST} MRU</b> le premier mois, puis <b>${BADGE_PRICE_NEXT} MRU</b> par mois. Tu peux arrêter quand tu veux, sans frais.`),
@@ -178,7 +178,7 @@ export function registerBadgeRoutes(app, deps) {
       o = (await pool.query(
         `INSERT INTO "Order" (ref, "buyerId", title, amount, "expiresAt", kind, "badgeMonths")
          VALUES ($1,$2,$3,$4, NOW() + INTERVAL '30 minutes', 'BADGE', 1) ON CONFLICT (ref) DO NOTHING RETURNING ref`,
-        [ref, u.id, 'Certification SONIMUSIC · 1 mois', price],
+        [ref, u.id, 'Certification DANBE MUSIC · 1 mois', price],
       )).rows[0];
     }
     res.status(201).json({ ref: o.ref });

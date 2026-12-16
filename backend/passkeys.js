@@ -128,7 +128,7 @@ export function registerPasskeyRoutes(app, deps) {
     const challenge = newChallenge({ kind: 'reg', userId: u.id });
     res.json({
       challenge,
-      rp: { name: 'SONIMUSIC', id: rpId },
+      rp: { name: 'DANBE MUSIC', id: rpId },
       user: { id: b64u(Buffer.from(`u${u.id}`)), name: u.email, displayName: u.artistName || u.name || u.email },
       pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
       timeout: 120000,

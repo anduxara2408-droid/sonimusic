@@ -149,5 +149,5 @@ export function drawPoster(canvas, o, images = {}) {
   if (images.logo) { ctx.drawImage(images.logo, x, fy - lh / 2, lw, lh); x += lw + 18; }
   ctx.textAlign = 'left'; ctx.fillStyle = t.text; ctx.fillText(url, x, fy + 2);
   ctx.textAlign = 'center';
-  ctx.fillStyle = t.sub; font(28, 600); ctx.fillText('Écoute sur SONIMUSIC', W / 2, fy + 52);
+  ctx.fillStyle = t.sub; font(28, 600); ctx.fillText('Écoute sur DANBE MUSIC', W / 2, fy + 52);
 }

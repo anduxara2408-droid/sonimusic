@@ -37,7 +37,7 @@ const ArtistProfile = () => {
     api.get(`/api/artists/${id}/label`).then(({ data }) => setLabel(data || null)).catch(() => setLabel(null));
   }, [id]);
 
-  useSeo(artist ? artist.artistName || artist.name : '', artist ? (artist.bio || `Écoute ${artist.artistName || artist.name} sur SONIMUSIC : titres, sorties et profil.`) : '');
+  useSeo(artist ? artist.artistName || artist.name : '', artist ? (artist.bio || `Écoute ${artist.artistName || artist.name} sur DANBE MUSIC : titres, sorties et profil.`) : '');
   if (error) return <div className="px-4 py-20 text-center text-gray-400">{error} <Link to="/artists" className="text-amber-400">Voir les artistes</Link></div>;
   if (!artist) return <div className="mx-auto max-w-5xl px-4 py-10"><div className="h-56 animate-pulse rounded-3xl bg-white/5" /></div>;
 
@@ -62,8 +62,8 @@ const ArtistProfile = () => {
             <h1 className="mt-1 flex items-center justify-center gap-2 break-words text-3xl font-black text-white sm:justify-start sm:text-5xl">
               <span className="min-w-0 break-words">{name}</span>{artist.verified && <CertifiedInfo name={name} teamVerified={artist.teamVerified} className="h-6 w-6 sm:h-9 sm:w-9" />}
             </h1>
-            <div className="mt-2 flex justify-center sm:justify-start"><ShareLink kind="account" id={id} title={name} /> <ShareImageButton title={name} subtitle="Artiste sur SONIMUSIC" cover={artist.profilePic} link={`https://sonimusic.online/artist/${id}`} className="ml-2" /></div>
-            <div className="mt-2 flex justify-center sm:justify-start"><AskButton question={`Présente-moi ${name} sur SONIMUSIC : son style, ses titres et par où commencer.`} /></div>
+            <div className="mt-2 flex justify-center sm:justify-start"><ShareLink kind="account" id={id} title={name} /> <ShareImageButton title={name} subtitle="Artiste sur DANBE MUSIC" cover={artist.profilePic} link={`https://sonimusic.online/artist/${id}`} className="ml-2" /></div>
+            <div className="mt-2 flex justify-center sm:justify-start"><AskButton question={`Présente-moi ${name} sur DANBE MUSIC : son style, ses titres et par où commencer.`} /></div>
             {artist.handle && <p className="mt-1 text-sm font-medium text-gray-400">@{artist.handle}</p>}
             {artist.country && <p className="mt-2 flex items-center justify-center gap-1 text-sm text-gray-300 sm:justify-start"><MapPin className="h-4 w-4" /> {artist.country}</p>}
             <p className="mt-1 text-sm text-gray-400">{formatCount(artist.stats?.monthlyListeners)} auditeurs ce mois-ci</p>

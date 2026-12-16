@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { PARTNERS, poster, XML_CONTACT } from '../components/home/Partners';
 
-// Espace de Xara-Motion-Label sur SONIMUSIC (le label n'a pas encore son propre site) :
+// Espace de Xara-Motion-Label sur DANBE MUSIC (le label n'a pas encore son propre site) :
 // services, monétisation, conditions, adhésion et contact.
 const P = PARTNERS.find((x) => x.id === 'xara-motion-label');
 const wa = (text) => `https://wa.me/${XML_CONTACT.whatsapp}?text=${encodeURIComponent(text)}`;
@@ -39,7 +39,7 @@ const CONDITIONS = [
 
 const FAQ = [
   ['Faut-il payer pour rejoindre le label ?', 'Demande directement au label : les conditions sont expliquées avant toute signature et figurent dans le contrat.'],
-  ['Je suis déjà sur SONIMUSIC, ça change quelque chose ?', 'Non. Ton compte SONIMUSIC reste à toi. Tu peux aussi créditer Xara-Motion-Label sur tes sorties si le label a un compte sur SONIMUSIC et confirme.'],
+  ['Je suis déjà sur DANBE MUSIC, ça change quelque chose ?', 'Non. Ton compte DANBE MUSIC reste à toi. Tu peux aussi créditer Xara-Motion-Label sur tes sorties si le label a un compte sur DANBE MUSIC et confirme.'],
   ['Quels styles sont acceptés ?', 'Le label accompagne surtout des artistes soninkés, pular et wolof, mais tu peux présenter ton projet quel que soit ton style.'],
   ['Comment suis-je payé ?', 'Selon le moyen de paiement choisi au contrat (mobile money ou autre). Les versements se font après réception des revenus des plateformes.'],
 ];
@@ -48,7 +48,7 @@ const ApplyForm = () => {
   const [f, setF] = useState({ name: '', artist: '', phone: '', city: '', service: 'Distribution et monétisation', links: '', message: '' });
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
   const text = [
-    'Bonjour Xara-Motion-Label, je souhaite rejoindre le label (demande envoyée depuis SONIMUSIC).',
+    'Bonjour Xara-Motion-Label, je souhaite rejoindre le label (demande envoyée depuis DANBE MUSIC).',
     '',
     `Nom : ${f.name}`,
     `Nom d’artiste : ${f.artist}`,
@@ -69,7 +69,7 @@ const ApplyForm = () => {
       <select className={`${input} sm:col-span-2`} value={f.service} onChange={set('service')} aria-label="Service souhaité">
         {['Distribution et monétisation', 'Monétisation de ma chaîne YouTube', 'Certification YouTube', 'Accompagnement complet', 'Autre demande'].map((x) => <option key={x}>{x}</option>)}
       </select>
-      <input className={`${input} sm:col-span-2`} placeholder="Liens de ta musique (SONIMUSIC, YouTube, TikTok…)" value={f.links} onChange={set('links')} maxLength={400} aria-label="Liens" />
+      <input className={`${input} sm:col-span-2`} placeholder="Liens de ta musique (DANBE MUSIC, YouTube, TikTok…)" value={f.links} onChange={set('links')} maxLength={400} aria-label="Liens" />
       <textarea className={`${input} resize-y sm:col-span-2`} rows={3} placeholder="Parle-nous de toi et de tes projets" value={f.message} onChange={set('message')} maxLength={1000} aria-label="Message" />
       <div className="flex flex-wrap gap-2 sm:col-span-2">
         <button type="submit" disabled={!ready} className="inline-flex items-center gap-2 rounded-full bg-[#25d366] px-5 py-3 text-sm font-bold text-black hover:brightness-110 disabled:opacity-40">
@@ -80,7 +80,7 @@ const ApplyForm = () => {
           <Mail className="h-4 w-4" /> Envoyer par e-mail
         </a>
       </div>
-      <p className="text-xs text-gray-500 sm:col-span-2">Ta demande s’ouvre dans WhatsApp ou ta messagerie : rien n’est envoyé tant que tu ne valides pas. SONIMUSIC ne conserve pas ces informations.</p>
+      <p className="text-xs text-gray-500 sm:col-span-2">Ta demande s’ouvre dans WhatsApp ou ta messagerie : rien n’est envoyé tant que tu ne valides pas. DANBE MUSIC ne conserve pas ces informations.</p>
     </form>
   );
 };
@@ -88,9 +88,9 @@ const ApplyForm = () => {
 export default function XaraMotionLabel() {
   const { hash } = useLocation();
   useEffect(() => {
-    document.title = 'Xara-Motion-Label · SONIMUSIC';
+    document.title = 'Xara-Motion-Label · DANBE MUSIC';
     if (hash) setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' }), 100);
-    return () => { document.title = 'SONIMUSIC'; };
+    return () => { document.title = 'DANBE MUSIC'; };
   }, [hash]);
   const img = poster(P.id);
   return (
@@ -125,7 +125,7 @@ export default function XaraMotionLabel() {
             </div>
             <div className="flex flex-wrap gap-2">
               <a href="#adherer" className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-bold text-black hover:bg-amber-300">Adhérer au label <ChevronRight className="h-4 w-4" /></a>
-              <a href={wa('Bonjour Xara-Motion-Label, je vous contacte depuis SONIMUSIC.')} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full bg-[#25d366] px-5 py-3 text-sm font-bold text-black hover:brightness-110"><MessageCircle className="h-4 w-4" /> WhatsApp</a>
+              <a href={wa('Bonjour Xara-Motion-Label, je vous contacte depuis DANBE MUSIC.')} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full bg-[#25d366] px-5 py-3 text-sm font-bold text-black hover:brightness-110"><MessageCircle className="h-4 w-4" /> WhatsApp</a>
             </div>
           </div>
         </div>
@@ -152,7 +152,7 @@ export default function XaraMotionLabel() {
           <p><b className="text-white">Plus tu es écouté, plus tu gagnes.</b> Sorties régulières, clips et partages sur les réseaux font grandir tes revenus dans le temps.</p>
         </div>
         <div className="mt-6 flex flex-wrap gap-2 text-xs">
-          {['Spotify', 'Apple Music', 'YouTube Music', 'Deezer', 'Boomplay', 'Audiomack', 'TikTok', 'Instagram', 'SONIMUSIC'].map((x) => (
+          {['Spotify', 'Apple Music', 'YouTube Music', 'Deezer', 'Boomplay', 'Audiomack', 'TikTok', 'Instagram', 'DANBE MUSIC'].map((x) => (
             <span key={x} className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 font-semibold text-gray-200"><Music className="h-3 w-3" /> {x}</span>
           ))}
         </div>
@@ -176,7 +176,7 @@ export default function XaraMotionLabel() {
         <ul className="mt-4 space-y-2.5">
           {CONDITIONS.map((c) => <li key={c} className="flex gap-2.5 text-sm text-gray-300"><CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-emerald-400" /> {c}</li>)}
         </ul>
-        <p className="mt-4 text-xs text-gray-500">Xara-Motion-Label est un partenaire indépendant de SONIMUSIC. Le contrat est conclu directement entre l’artiste et le label ; SONIMUSIC n’intervient pas dans les versements du label.</p>
+        <p className="mt-4 text-xs text-gray-500">Xara-Motion-Label est un partenaire indépendant de DANBE MUSIC. Le contrat est conclu directement entre l’artiste et le label ; DANBE MUSIC n’intervient pas dans les versements du label.</p>
       </section>
 
       <section className="mt-12">
@@ -199,17 +199,17 @@ export default function XaraMotionLabel() {
         </div>
         <aside className="space-y-3 rounded-2xl bg-white/[0.03] p-5">
           <h3 className="font-bold text-white">Contacter le label</h3>
-          <a href={wa('Bonjour Xara-Motion-Label, je vous contacte depuis SONIMUSIC.')} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-xl bg-[#25d366]/10 p-3 hover:bg-[#25d366]/20">
+          <a href={wa('Bonjour Xara-Motion-Label, je vous contacte depuis DANBE MUSIC.')} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-xl bg-[#25d366]/10 p-3 hover:bg-[#25d366]/20">
             <MessageCircle className="h-5 w-5 text-[#25d366]" />
             <span><span className="block text-xs text-gray-400">WhatsApp</span><span className="font-semibold text-white">{XML_CONTACT.whatsappDisplay}</span></span>
           </a>
-          <a href={mail('Contact Xara-Motion-Label depuis SONIMUSIC')} className="flex items-center gap-3 rounded-xl bg-white/5 p-3 hover:bg-white/10">
+          <a href={mail('Contact Xara-Motion-Label depuis DANBE MUSIC')} className="flex items-center gap-3 rounded-xl bg-white/5 p-3 hover:bg-white/10">
             <Mail className="h-5 w-5 text-amber-300" />
             <span className="min-w-0"><span className="block text-xs text-gray-400">E-mail</span><span className="block break-all font-semibold text-white">{XML_CONTACT.email}</span></span>
           </a>
           <Link to="/contact?type=question&sujet=Xara-Motion-Label" className="flex items-center gap-3 rounded-xl bg-white/5 p-3 hover:bg-white/10">
             <Headphones className="h-5 w-5 text-sky-300" />
-            <span><span className="block text-xs text-gray-400">Par SONIMUSIC</span><span className="font-semibold text-white">Formulaire de contact</span></span>
+            <span><span className="block text-xs text-gray-400">Par DANBE MUSIC</span><span className="font-semibold text-white">Formulaire de contact</span></span>
           </Link>
         </aside>
       </section>

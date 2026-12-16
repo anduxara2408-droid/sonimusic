@@ -23,7 +23,7 @@ const FileSlot = ({ label, hint, kind, accept, value, onChange, optional }) => {
     setState({ busy: true, pct: 0, err: '', name: f.name, note: '' });
     try {
       const r = await uploadFile(f, kind, {
-        onNotice: () => setState((s) => ({ ...s, note: 'Conversion en cours : ce fichier n’est pas conforme, SONIMUSIC le convertit automatiquement.' })),
+        onNotice: () => setState((s) => ({ ...s, note: 'Conversion en cours : ce fichier n’est pas conforme, DANBE MUSIC le convertit automatiquement.' })),
         onProgress: (p) => setState((s) => ({ ...s, pct: p })),
       });
       if (!r.ok) setState({ busy: false, pct: 0, err: r.errors?.[0] || 'Fichier refusé.', name: '' });

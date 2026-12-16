@@ -1,4 +1,4 @@
-// Comptes officiels de SONIMUSIC sur les réseaux sociaux : modifiables depuis l'administration,
+// Comptes officiels de DANBE MUSIC sur les réseaux sociaux : modifiables depuis l'administration,
 // sans toucher au code. Un réseau sans lien n'est pas affiché sur le site.
 export const BRAND_NETWORKS = {
   facebook: { label: 'Facebook', hosts: ['facebook.com', 'fb.com', 'fb.me'], build: (h) => `https://www.facebook.com/${h}` },
@@ -8,7 +8,7 @@ export const BRAND_NETWORKS = {
   x: { label: 'X (Twitter)', hosts: ['x.com', 'twitter.com'], build: (h) => `https://x.com/${h}` },
 };
 
-// Accepte un lien complet (https, du bon site) ou un simple identifiant (@SoniMusic). Renvoie '' si vide, null si invalide.
+// Accepte un lien complet (https, du bon site) ou un simple identifiant (@DanbeMusic). Renvoie '' si vide, null si invalide.
 export function cleanSocial(key, raw) {
   const net = BRAND_NETWORKS[key];
   const s = String(raw ?? '').trim().slice(0, 200);
@@ -74,7 +74,7 @@ export function registerBrandRoutes(app, { pool, authenticateToken, requireAdmin
     const out = {};
     for (const key of Object.keys(BRAND_NETWORKS)) {
       const v = cleanSocial(key, b[key]);
-      if (v === null) return res.status(400).json({ error: `Lien ${BRAND_NETWORKS[key].label} invalide : colle l’adresse de la page (https) ou l’identifiant, par exemple @SoniMusic.` });
+      if (v === null) return res.status(400).json({ error: `Lien ${BRAND_NETWORKS[key].label} invalide : colle l’adresse de la page (https) ou l’identifiant, par exemple @DanbeMusic.` });
       out[key] = v;
     }
     await pool.query(`INSERT INTO "Setting" (key, value, "updatedAt") VALUES ('brandSocials', $1, NOW()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, "updatedAt" = NOW()`, [JSON.stringify(out)]);

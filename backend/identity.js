@@ -108,7 +108,7 @@ const reverseGeocode = async (lat, lon) => {
   const t = setTimeout(() => ctrl.abort(), 4000);
   try {
     const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=fr&lat=${lat}&lon=${lon}`, {
-      signal: ctrl.signal, headers: { 'User-Agent': 'SONIMUSIC/1.0 (contact@sonimusic.online)' },
+      signal: ctrl.signal, headers: { 'User-Agent': 'DanbeMusic/1.0 (contact@sonimusic.online)' },
     });
     const d = await r.json();
     const a = d?.address || {};

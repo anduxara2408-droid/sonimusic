@@ -151,7 +151,7 @@ export function registerLabelRoutes(app, deps) {
   app.post('/api/label/invite', authenticateToken, inviteLimiter, requireLabel, async (req, res) => {
     try {
       if (req.label.role === 'LABEL' && !req.label.emailVerified) return res.status(403).json({ error: 'Confirme ton adresse e-mail avant d’inviter des artistes.' });
-      if (req.label.role === 'LABEL' && !req.label.labelVerified) return res.status(403).json({ error: 'Ton label doit d’abord être vérifié par l’équipe SONIMUSIC. Envoie ta demande de vérification depuis ton espace label (pièce d’identité et photo de ton visage).' });
+      if (req.label.role === 'LABEL' && !req.label.labelVerified) return res.status(403).json({ error: 'Ton label doit d’abord être vérifié par l’équipe DANBE MUSIC. Envoie ta demande de vérification depuis ton espace label (pièce d’identité et photo de ton visage).' });
       const artistId = toInt(req.body?.artistId);
       const message = typeof req.body?.message === 'string' ? req.body.message.trim().slice(0, 500) : '';
       const artist = artistId ? await getUser(artistId) : null;
@@ -168,10 +168,10 @@ export function registerLabelRoutes(app, deps) {
       const labelName = req.label.artistName || req.label.name;
       notify(artistId, 'Invitation d’un label', `${labelName} t’invite à rejoindre son label. Réponds depuis ton Espace artiste.`, '/artist-dashboard', req.label?.id);
       sendEmail({
-        to: artist.email, subject: `${labelName} t'invite sur SONIMUSIC`,
+        to: artist.email, subject: `${labelName} t'invite sur DANBE MUSIC`,
         html: layout({
           badge: 'Invitation', accent: 'blue', title: `${labelName} t'invite à rejoindre son label`, to: artist.email,
-          bodyHtml: `<p style="margin:0 0 14px">Bonjour <b style="color:#fff">${escapeHtml(artist.artistName || artist.name)}</b>,</p><p style="margin:0 0 14px"><b style="color:#fff">${escapeHtml(labelName)}</b> t'invite à rejoindre son label sur SONIMUSIC.</p>${message ? `<p style="margin:0 0 14px;padding:12px 16px;border-left:4px solid #38bdf8;background:#0c2a3a;border-radius:10px">${escapeHtml(message)}</p>` : ''}<p style="margin:0 0 14px">Si tu acceptes, le label pourra voir tes statistiques et tes ventes. Il ne pourra pas modifier ton compte ni tes titres, et tu pourras quitter le label quand tu veux.</p>`,
+          bodyHtml: `<p style="margin:0 0 14px">Bonjour <b style="color:#fff">${escapeHtml(artist.artistName || artist.name)}</b>,</p><p style="margin:0 0 14px"><b style="color:#fff">${escapeHtml(labelName)}</b> t'invite à rejoindre son label sur DANBE MUSIC.</p>${message ? `<p style="margin:0 0 14px;padding:12px 16px;border-left:4px solid #38bdf8;background:#0c2a3a;border-radius:10px">${escapeHtml(message)}</p>` : ''}<p style="margin:0 0 14px">Si tu acceptes, le label pourra voir tes statistiques et tes ventes. Il ne pourra pas modifier ton compte ni tes titres, et tu pourras quitter le label quand tu veux.</p>`,
           cta: { label: 'Répondre à l\'invitation', url: `${frontendUrl}/artist-dashboard` },
         }),
       }).catch(() => {});
@@ -309,7 +309,7 @@ export function registerLabelRoutes(app, deps) {
     const verified = req.body?.verified !== false;
     const { rowCount } = await pool.query(`UPDATE "User" SET "labelVerified" = $1 WHERE id = $2 AND role = 'LABEL'`, [verified, id]);
     if (!rowCount) return res.status(404).json({ error: 'Label introuvable' });
-    notify(id, verified ? 'Label vérifié' : 'Vérification retirée', verified ? 'Ton label est maintenant vérifié sur SONIMUSIC.' : 'Le badge vérifié de ton label a été retiré.');
+    notify(id, verified ? 'Label vérifié' : 'Vérification retirée', verified ? 'Ton label est maintenant vérifié sur DANBE MUSIC.' : 'Le badge vérifié de ton label a été retiré.');
     res.json({ success: true });
   });
 

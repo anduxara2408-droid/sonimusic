@@ -37,9 +37,9 @@ export default function InstallApp({ className = '', variant = 'button', onOpen 
       </button>
       {help && (
         <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/70 p-4 sm:items-center" onClick={() => setHelp(false)}>
-          <div className="w-full max-w-sm rounded-3xl border border-white/10 bg-[#141414] p-6 text-white" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Installer SONIMUSIC">
+          <div className="w-full max-w-sm rounded-3xl border border-white/10 bg-[#141414] p-6 text-white" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Installer DANBE MUSIC">
             <div className="flex items-start justify-between gap-3">
-              <h2 className="text-lg font-black">Installer SONIMUSIC</h2>
+              <h2 className="text-lg font-black">Installer DANBE MUSIC</h2>
               <button type="button" onClick={() => setHelp(false)} aria-label="Fermer"><X className="h-5 w-5 text-gray-400" /></button>
             </div>
             <p className="mt-1 text-sm text-gray-400">L’application s’ouvre comme les autres, sans barre de navigateur.</p>

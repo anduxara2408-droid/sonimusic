@@ -132,7 +132,7 @@ const AssistantWidget = () => {
             <Avatar size={40} />
             <div className="min-w-0 flex-1">
               <p className="truncate font-bold text-white">{ASSISTANT_NAME}</p>
-              <p className="text-xs text-gray-400">{st ? `${st.left ?? '…'} question${st.left > 1 ? 's' : ''} restante${st.left > 1 ? 's' : ''} aujourd’hui` : 'Rap, musique et SONIMUSIC'}</p>
+              <p className="text-xs text-gray-400">{st ? `${st.left ?? '…'} question${st.left > 1 ? 's' : ''} restante${st.left > 1 ? 's' : ''} aujourd’hui` : 'Rap, musique et DANBE MUSIC'}</p>
             </div>
             {msgs.length > 0 && <button onClick={() => { if (window.confirm('Effacer la conversation ?')) setMsgs([]); }} aria-label="Effacer la conversation" className="rounded-full p-2 text-gray-400 hover:bg-white/10"><Trash2 className="h-4 w-4" /></button>}
             <button onClick={() => setOpen(false)} aria-label="Fermer" className="rounded-full p-2 text-gray-400 hover:bg-white/10"><X className="h-5 w-5" /></button>
@@ -142,7 +142,7 @@ const AssistantWidget = () => {
               <div className="pt-2 text-center">
                 <Avatar size={72} className="mx-auto" />
                 <p className="mt-3 font-semibold text-white">Salut {user?.name?.split(' ')[0] || ''} !</p>
-                <p className="mt-1 text-sm text-gray-400">Pose-moi une question sur SONIMUSIC, le rap ou la musique.</p>
+                <p className="mt-1 text-sm text-gray-400">Pose-moi une question sur DANBE MUSIC, le rap ou la musique.</p>
                 <div className="mt-4 flex flex-col gap-2">
                   {SUGGESTIONS.map((s) => <button key={s} onClick={() => send(s)} className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-left text-sm text-gray-200 hover:bg-white/10">{s}</button>)}
                 </div>

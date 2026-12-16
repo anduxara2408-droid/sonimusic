@@ -152,7 +152,7 @@ export const Contacts = ({ contacts, name }) => {
   if (!contacts) return null;
   const socials = SOCIAL_NETWORKS.filter((n) => contacts.socials?.[n.key]);
   const streams = STREAMING_PLATFORMS.filter((n) => contacts.socials?.[n.key]);
-  const wa = whatsappLink(contacts.whatsapp, `Bonjour ${name || ''}, je vous contacte depuis SONIMUSIC.`);
+  const wa = whatsappLink(contacts.whatsapp, `Bonjour ${name || ''}, je vous contacte depuis DANBE MUSIC.`);
   if (!socials.length && !streams.length && !wa && !contacts.website && !contacts.contactEmail) return null;
   const pill = 'inline-flex h-8 items-center gap-1.5 rounded-full bg-white/10 px-3 text-xs font-semibold text-white hover:bg-white/15';
   return (

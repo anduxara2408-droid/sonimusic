@@ -1,4 +1,4 @@
-// Profil officiel SONIMUSIC : vitrine (coup de coeur, pépite), calendrier des sorties avec rappel, chiffres,
+// Profil officiel DANBE MUSIC : vitrine (coup de coeur, pépite), calendrier des sorties avec rappel, chiffres,
 // nouveaux membres, boîte à idées, état du site et rendez-vous réguliers (publications automatiques).
 import { notify, notifyFollowers } from './notify.js';
 import { everyAligned } from './jobs.js';
@@ -137,7 +137,7 @@ export function registerOfficialRoutes(app, { pool, authenticateToken, optionalA
     const del = await pool.query('DELETE FROM "WelcomeCheer" WHERE "fromId" = $1 AND "toId" = $2', [req.user.id, to]);
     if (!del.rowCount) {
       await pool.query('INSERT INTO "WelcomeCheer" ("fromId", "toId") VALUES ($1, $2) ON CONFLICT DO NOTHING', [req.user.id, to]);
-      await notify(pool, to, { type: 'info', title: 'Bienvenue sur SONIMUSIC', message: `${me.n} te souhaite la bienvenue.`, link: `/artist/${req.user.id}`, actorId: req.user.id, dedupeKey: `cheer:${req.user.id}:${to}` });
+      await notify(pool, to, { type: 'info', title: 'Bienvenue sur DANBE MUSIC', message: `${me.n} te souhaite la bienvenue.`, link: `/artist/${req.user.id}`, actorId: req.user.id, dedupeKey: `cheer:${req.user.id}:${to}` });
     }
     const n = (await pool.query('SELECT COUNT(*)::int AS n FROM "WelcomeCheer" WHERE "toId" = $1', [to])).rows[0].n;
     res.json({ cheered: !del.rowCount, cheers: n });
@@ -278,7 +278,7 @@ export function registerOfficialRoutes(app, { pool, authenticateToken, optionalA
     const last = (await pool.query(`SELECT value FROM "Setting" WHERE key = 'officialRhythmLast'`)).rows[0]?.value || {};
     const publish = async (kind, title, body, link, linkLabel) => {
       const r = await pool.query(`INSERT INTO "OfficialPost" (title, body, "linkUrl", "linkLabel", kind) VALUES ($1,$2,$3,$4,'news') RETURNING id`, [title, body, link, linkLabel]);
-      await notifyFollowers(pool, oid, { type: 'info', title: `SONIMUSIC : ${title}`.slice(0, 140), message: body, link: `/label/${oid}#post-${r.rows[0].id}`, dedupeKey: `official-post:${r.rows[0].id}` });
+      await notifyFollowers(pool, oid, { type: 'info', title: `DANBE MUSIC : ${title}`.slice(0, 140), message: body, link: `/label/${oid}#post-${r.rows[0].id}`, dedupeKey: `official-post:${r.rows[0].id}` });
       await saveSetting('officialRhythmLast', { ...last, [kind]: wk });
     };
     if (sc.rhythm.monday && now.getUTCDay() === 1 && now.getUTCHours() >= 9 && last.monday !== wk) {
@@ -287,12 +287,12 @@ export function registerOfficialRoutes(app, { pool, authenticateToken, optionalA
           WHERE s.status = 'ACCEPTED' AND s."createdAt" > NOW() - INTERVAL '7 days' AND COALESCE(u.handle,'') <> 'sonimusic' ORDER BY s."createdAt" DESC LIMIT 40`)).rows;
       if (songs.length) {
         const lines = songs.slice(0, 6).map((s) => `• ${s.title} — ${s.artist}`).join('\n');
-        await publish('monday', 'Les nouveautés de la semaine', `${songs.length} nouveau${songs.length > 1 ? 'x' : ''} titre${songs.length > 1 ? 's' : ''} cette semaine sur SONIMUSIC :\n${lines}${songs.length > 6 ? `\net ${songs.length - 6} autre${songs.length - 6 > 1 ? 's' : ''}…` : ''}`, '/', 'Écouter');
+        await publish('monday', 'Les nouveautés de la semaine', `${songs.length} nouveau${songs.length > 1 ? 'x' : ''} titre${songs.length > 1 ? 's' : ''} cette semaine sur DANBE MUSIC :\n${lines}${songs.length > 6 ? `\net ${songs.length - 6} autre${songs.length - 6 > 1 ? 's' : ''}…` : ''}`, '/', 'Écouter');
       } else await saveSetting('officialRhythmLast', { ...last, monday: wk });
     }
     if (sc.rhythm.friday && now.getUTCDay() === 5 && now.getUTCHours() >= 12 && last.friday !== wk && sc.pepite?.artistId) {
       const a = (await pool.query(`SELECT id, COALESCE("artistName", name) AS name FROM "User" WHERE id = $1 AND "accountStatus" = 'ACTIVE'`, [Number(sc.pepite.artistId)])).rows[0];
-      if (a) await publish('friday', `Découverte de la semaine : ${a.name}`, sc.pepite.note || `Prenez le temps d’écouter ${a.name}, un artiste à découvrir sur SONIMUSIC.`, `/artist/${a.id}`, 'Voir le profil');
+      if (a) await publish('friday', `Découverte de la semaine : ${a.name}`, sc.pepite.note || `Prenez le temps d’écouter ${a.name}, un artiste à découvrir sur DANBE MUSIC.`, `/artist/${a.id}`, 'Voir le profil');
       else await saveSetting('officialRhythmLast', { ...last, friday: wk });
     }
   };

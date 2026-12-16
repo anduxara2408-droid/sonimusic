@@ -382,7 +382,7 @@ export function registerFeatureRoutes(app, deps) {
   });
 
   // Meilleures ventes : projets les plus achetés (commandes payées) sur la période. Aucun montant n'est exposé.
-  // Compte officiel SONIMUSIC (identifiant @sonimusic) : sert au bouton « Suivre SONIMUSIC ».
+  // Compte officiel DANBE MUSIC (identifiant @sonimusic) : sert au bouton « Suivre DANBE MUSIC ».
   app.get('/api/official', authenticateToken, async (req, res) => {
     try {
       const o = (await pool.query(
@@ -417,7 +417,7 @@ export function registerFeatureRoutes(app, deps) {
     }
   });
 
-  // Le compte officiel SONIMUSIC ne distribue aucun son : il n'entre jamais dans les classements d'artistes.
+  // Le compte officiel DANBE MUSIC ne distribue aucun son : il n'entre jamais dans les classements d'artistes.
   // Score d'un artiste sur la période : écoutes + 3 x j'aime + 5 x nouveaux abonnés + 2 x partages.
   const artistScores = async (period, limit) => {
     const interval = PERIOD_INTERVALS[period] || null; // null = depuis toujours

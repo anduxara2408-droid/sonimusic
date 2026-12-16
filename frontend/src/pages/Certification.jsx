@@ -39,7 +39,7 @@ const Certification = () => {
     <div className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6">
       <div className="text-center">
         <VerifiedBadge className="mx-auto h-16 w-16" />
-        <h1 className="mt-3 text-3xl font-black text-white">Certification SONIMUSIC</h1>
+        <h1 className="mt-3 text-3xl font-black text-white">Certification DANBE MUSIC</h1>
         <p className="mt-2 text-sm text-gray-400">Le badge bleu et des outils de sécurité et de communication pour les artistes, labels et beatmakers.</p>
       </div>
 
@@ -50,7 +50,7 @@ const Certification = () => {
       {s.eligible && s.teamBadge && (
         <div className="mt-8 rounded-2xl border border-sky-500/30 bg-sky-500/10 p-5 text-center">
           <CheckCircle2 className="mx-auto h-8 w-8 text-sky-400" />
-          <p className="mt-2 font-bold text-white">Ton compte est certifié par l’équipe SONIMUSIC</p>
+          <p className="mt-2 font-bold text-white">Ton compte est certifié par l’équipe DANBE MUSIC</p>
           <p className="text-sm text-gray-300">Tu n’as rien à payer. Toutes les fonctions certifiées sont ouvertes.</p>
         </div>
       )}

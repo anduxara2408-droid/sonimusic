@@ -30,7 +30,7 @@ const UserProfile = () => {
     api.get(`/api/users/${id}/playlists`).then(({ data }) => setPlaylists(data || [])).catch(() => setPlaylists([]));
   }, [id]);
 
-  useSeo(p ? p.artistName || p.name : '', p ? (p.bio || `Profil de ${p.artistName || p.name} sur SONIMUSIC.`) : '');
+  useSeo(p ? p.artistName || p.name : '', p ? (p.bio || `Profil de ${p.artistName || p.name} sur DANBE MUSIC.`) : '');
 
   if (error) return <div className="mx-auto max-w-xl px-4 py-16 text-center text-gray-300">{error} <Link to="/search?tab=comptes" className="text-amber-400 hover:underline">Rechercher un compte</Link></div>;
   if (!p) return <div className="mx-auto max-w-4xl px-4 py-10"><div className="h-48 animate-pulse rounded-3xl bg-white/5" /></div>;
@@ -53,7 +53,7 @@ const UserProfile = () => {
               {name}{p.verified && <CertifiedInfo name={name} teamVerified={p.teamVerified} className="h-7 w-7" />}
             </h1>
             <div className="mt-2 flex justify-center sm:justify-start"><ShareLink kind="account" id={id} title={name} /></div>
-            <div className="mt-2 flex justify-center sm:justify-start"><AskButton question={`Présente-moi ${name} sur SONIMUSIC : son style, ses titres et par où commencer.`} /></div>
+            <div className="mt-2 flex justify-center sm:justify-start"><AskButton question={`Présente-moi ${name} sur DANBE MUSIC : son style, ses titres et par où commencer.`} /></div>
             {p.handle && <p className="text-sm text-gray-400">@{p.handle}</p>}
             <p className="mt-1 flex flex-wrap items-center justify-center gap-x-3 text-sm text-gray-400 sm:justify-start">
               {place && <span className="flex items-center gap-1"><MapPin className="h-4 w-4" /> {place}</span>}

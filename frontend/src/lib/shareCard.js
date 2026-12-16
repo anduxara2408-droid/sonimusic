@@ -1,4 +1,4 @@
-// Carte à partager (statut WhatsApp, réseaux) : image 1080 x 1350 faite dans le navigateur, aux couleurs de SONIMUSIC.
+// Carte à partager (statut WhatsApp, réseaux) : image 1080 x 1350 faite dans le navigateur, aux couleurs de DANBE MUSIC.
 const W = 1080;
 const H = 1350;
 
@@ -31,7 +31,7 @@ const wrap = (ctx, text, maxWidth, maxLines) => {
 };
 
 // Dessine la carte et renvoie un Blob PNG.
-export async function buildShareCard({ badge = 'SONIMUSIC', title, text = '', imageUrl = '', footer = 'sonimusic.online' }) {
+export async function buildShareCard({ badge = 'DANBE MUSIC', title, text = '', imageUrl = '', footer = 'sonimusic.online' }) {
   const canvas = document.createElement('canvas');
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d');
@@ -42,8 +42,8 @@ export async function buildShareCard({ badge = 'SONIMUSIC', title, text = '', im
 
   ctx.textBaseline = 'alphabetic';
   ctx.font = '900 54px Arial, Helvetica, sans-serif';
-  ctx.fillStyle = '#ffffff'; ctx.fillText('SONI', 70, 130);
-  const soniW = ctx.measureText('SONI').width;
+  ctx.fillStyle = '#ffffff'; ctx.fillText('DANBE ', 70, 130);
+  const soniW = ctx.measureText('DANBE ').width;
   ctx.fillStyle = '#f59e0b'; ctx.fillText('MUSIC', 70 + soniW, 130);
 
   ctx.font = 'bold 28px Arial, Helvetica, sans-serif';

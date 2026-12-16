@@ -157,8 +157,8 @@ export function registerAdminRoutes(app, deps) {
         const when = until
           ? para(`Durée de la suspension : <b>jusqu’au ${fmtDate(until)}</b> (heure de Nouakchott). Ton compte sera <b>réactivé automatiquement</b> à cette date, sans aucune démarche de ta part.`)
           : para('Durée : jusqu’à nouvel examen de ton dossier par l’équipe. Tu peux nous écrire pour demander une révision.');
-        sendEmail({ to: target.email, ...simpleTpl({ subject: 'Ton compte SONIMUSIC est suspendu', title: 'Compte suspendu', badge: 'Compte', accent: 'red', to: target.email,
-          bodyHtml: para(`Bonjour ${escapeHtmlEmail(target.name || '')},`) + para('Ton compte a été suspendu par l’équipe SONIMUSIC pour la raison suivante :') + box(escapeHtmlEmail(reason), 'red') + when
+        sendEmail({ to: target.email, ...simpleTpl({ subject: 'Ton compte DANBE MUSIC est suspendu', title: 'Compte suspendu', badge: 'Compte', accent: 'red', to: target.email,
+          bodyHtml: para(`Bonjour ${escapeHtmlEmail(target.name || '')},`) + para('Ton compte a été suspendu par l’équipe DANBE MUSIC pour la raison suivante :') + box(escapeHtmlEmail(reason), 'red') + when
             + para('Pendant la suspension, tu ne peux pas te connecter et ta musique n’est plus visible. Si tu penses qu’il s’agit d’une erreur, contacte le service client.'),
           cta: { label: 'Contacter le service client', url: `${frontendUrl}/contact?type=compte` } }) }).catch(() => {});
       } else if (liftSuspension) {
@@ -189,7 +189,7 @@ export function registerAdminRoutes(app, deps) {
     res.json({ success: true });
   }));
 
-  // Compte officiel (SONIMUSIC) : jamais supprimable depuis l'administration.
+  // Compte officiel (DANBE MUSIC) : jamais supprimable depuis l'administration.
   const isOfficial = (t) => t.role === 'LABEL' && t.handle === 'sonimusic';
 
   // Suppression avec compte à rebours : le compte est suspendu, puis supprimé à l'échéance, sauf si tu annules avant.
@@ -198,7 +198,7 @@ export function registerAdminRoutes(app, deps) {
     const target = id && (await pool.query('SELECT * FROM "User" WHERE id = $1', [id])).rows[0];
     if (!target) return res.status(404).json({ error: 'Compte introuvable' });
     if (target.id === req.user.id || target.role === 'ADMIN') return res.status(403).json({ error: 'Impossible de supprimer un administrateur' });
-    if (isOfficial(target)) return res.status(403).json({ error: 'Le compte officiel SONIMUSIC ne peut pas être supprimé.' });
+    if (isOfficial(target)) return res.status(403).json({ error: 'Le compte officiel DANBE MUSIC ne peut pas être supprimé.' });
     if (String(req.body?.confirm || '').trim().toLowerCase() !== String(target.email).trim().toLowerCase()) return res.status(400).json({ error: 'Recopie l’adresse e-mail du compte pour confirmer' });
     const days = Number(req.body?.days);
     if (![1, 3, 7, 14, 30].includes(days)) return res.status(400).json({ error: 'Choisis le délai avant la suppression' });
@@ -207,8 +207,8 @@ export function registerAdminRoutes(app, deps) {
     await pool.query(`UPDATE "Song" SET status = 'ACCOUNT_HIDDEN' WHERE "artistId" = $1 AND status = 'ACCEPTED'`, [id]);
     invalidateUserCache(id);
     audit(req, 'user.schedule-delete', 'User', id, { email: target.email, days });
-    sendEmail({ to: target.email, ...simpleTpl({ subject: 'Ton compte SONIMUSIC sera supprimé', title: 'Suppression de ton compte programmée', badge: 'Compte', accent: 'red', to: target.email,
-      bodyHtml: para(`Bonjour ${escapeHtmlEmail(target.name || '')},`) + para(`L’équipe SONIMUSIC a programmé la suppression définitive de ton compte le <b>${fmtDate(at)}</b>. D’ici là, ton compte est suspendu.`)
+    sendEmail({ to: target.email, ...simpleTpl({ subject: 'Ton compte DANBE MUSIC sera supprimé', title: 'Suppression de ton compte programmée', badge: 'Compte', accent: 'red', to: target.email,
+      bodyHtml: para(`Bonjour ${escapeHtmlEmail(target.name || '')},`) + para(`L’équipe DANBE MUSIC a programmé la suppression définitive de ton compte le <b>${fmtDate(at)}</b>. D’ici là, ton compte est suspendu.`)
         + para('Si tu penses qu’il s’agit d’une erreur, contacte-nous avant cette date.'),
       cta: { label: 'Contacter le service client', url: `${frontendUrl}/contact?type=compte` } }) }).catch(() => {});
     res.json({ success: true, adminDeleteAt: at });
@@ -234,7 +234,7 @@ export function registerAdminRoutes(app, deps) {
     const target = id && (await pool.query('SELECT * FROM "User" WHERE id = $1', [id])).rows[0];
     if (!target) return res.status(404).json({ error: 'Compte introuvable' });
     if (target.role === 'ADMIN') return res.status(403).json({ error: 'Impossible de supprimer un administrateur' });
-    if (isOfficial(target)) return res.status(403).json({ error: 'Le compte officiel SONIMUSIC ne peut pas être supprimé.' });
+    if (isOfficial(target)) return res.status(403).json({ error: 'Le compte officiel DANBE MUSIC ne peut pas être supprimé.' });
     if (String(req.body?.confirm || '').trim().toLowerCase() !== String(target.email).trim().toLowerCase()) return res.status(400).json({ error: 'Recopie l’adresse e-mail du compte pour confirmer' });
     await purgeUser(target);
     invalidateUserCache(id);
@@ -312,7 +312,7 @@ export function registerAdminRoutes(app, deps) {
       await pool.query('INSERT INTO "TicketReply" ("ticketId", "adminId", message) VALUES ($1,$2,$3)', [id, req.user.id, message]);
       const safe = message.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).replace(/\n/g, '<br>');
       sendEmail({ to: t.email, ...simpleTpl({
-        subject: `[${t.ref}] Réponse du service client SONIMUSIC`, title: 'Réponse à ta demande', badge: `Demande ${t.ref}`, accent: 'blue', to: t.email,
+        subject: `[${t.ref}] Réponse du service client DANBE MUSIC`, title: 'Réponse à ta demande', badge: `Demande ${t.ref}`, accent: 'blue', to: t.email,
         bodyHtml: para(`Bonjour ${t.name.replace(/[<>&]/g, '')},`) + para(`Voici notre réponse à ta demande « ${t.subject.replace(/[<>&]/g, '')} » :`) + box(safe, 'blue') + para('Tu peux répondre en ouvrant une nouvelle demande en rappelant ce numéro.'),
         cta: { label: 'Contacter le service client', url: `${frontendUrl}/contact` },
       }) }).catch(() => {});

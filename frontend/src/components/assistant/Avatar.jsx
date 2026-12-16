@@ -2,7 +2,7 @@ import React from 'react';
 
 // Avatar original de l'assistant : un robot MC avec casquette, casque audio et chaîne en or.
 const Avatar = ({ size = 40, className = '' }) => (
-  <svg width={size} height={size} viewBox="0 0 120 120" className={className} role="img" aria-label="Assistant SONIMUSIC">
+  <svg width={size} height={size} viewBox="0 0 120 120" className={className} role="img" aria-label="Assistant DANBE MUSIC">
     <defs>
       <linearGradient id="av-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f59e0b" /><stop offset="1" stopColor="#b45309" /></linearGradient>
       <linearGradient id="av-face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#e5e7eb" /><stop offset="1" stopColor="#9ca3af" /></linearGradient>

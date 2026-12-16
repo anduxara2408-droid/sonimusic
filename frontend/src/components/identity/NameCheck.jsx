@@ -23,7 +23,7 @@ const NameCheck = ({ name, country, onPick }) => {
   }
   return (
     <div className="mt-2 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-gray-200">
-      <p className="flex items-center gap-1.5 font-semibold text-amber-300"><AlertCircle className="h-4 w-4" /> Ce nom est déjà utilisé sur SONIMUSIC</p>
+      <p className="flex items-center gap-1.5 font-semibold text-amber-300"><AlertCircle className="h-4 w-4" /> Ce nom est déjà utilisé sur DANBE MUSIC</p>
       <ul className="mt-2 space-y-1.5">
         {d.matches.map((m) => (
           <li key={m.id}>

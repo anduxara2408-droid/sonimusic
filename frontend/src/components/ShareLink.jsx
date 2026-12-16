@@ -8,7 +8,7 @@ export default function ShareLink({ kind, id, title }) {
   const url = shareUrl(kind, id);
   const click = async () => {
     if (navigator.share) {
-      try { await navigator.share({ title, text: `${title} sur SONIMUSIC`, url }); } catch { /* annulé */ }
+      try { await navigator.share({ title, text: `${title} sur DANBE MUSIC`, url }); } catch { /* annulé */ }
       return;
     }
     try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* ignoré */ }

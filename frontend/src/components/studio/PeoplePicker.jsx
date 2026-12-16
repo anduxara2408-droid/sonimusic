@@ -3,7 +3,7 @@ import { Plus, Search, X } from 'lucide-react';
 import api from '../../lib/api';
 import Avatar from '../Avatar';
 
-// Recherche d'artistes ou de labels inscrits. Si la personne n'est pas sur SONIMUSIC,
+// Recherche d'artistes ou de labels inscrits. Si la personne n'est pas sur DANBE MUSIC,
 // on peut quand même ajouter son nom (sans lien vers un profil).
 const useSearch = (q, role) => {
   const [res, setRes] = useState([]);
@@ -32,7 +32,7 @@ const Suggestions = ({ results, onPick, freeText, onFree, exclude = [] }) => (
     ))}
     {freeText && (
       <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={onFree} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm text-gray-300 hover:bg-white/5">
-        <Plus className="h-4 w-4 text-amber-400" /> Ajouter « {freeText} » (pas encore sur SONIMUSIC)
+        <Plus className="h-4 w-4 text-amber-400" /> Ajouter « {freeText} » (pas encore sur DANBE MUSIC)
       </button>
     )}
   </div>

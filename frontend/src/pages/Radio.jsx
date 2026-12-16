@@ -7,7 +7,7 @@ import { Cover } from '../components/SongItems';
 import AnimatedCover, { Wave } from '../components/AnimatedCover';
 import { LikeButton } from '../components/SongActions';
 
-// Radio SONIMUSIC : le serveur indique le titre en cours et la seconde exacte,
+// Radio DANBE MUSIC : le serveur indique le titre en cours et la seconde exacte,
 // tout le monde entend donc la même chose au même moment.
 const Radio = () => {
   const audioRef = useRef(null);
@@ -108,7 +108,7 @@ const Radio = () => {
           <div className="flex items-center gap-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-rose-500 text-black shadow-lg sm:h-12 sm:w-12 sm:rounded-2xl"><RadioIcon className="h-5 w-5 sm:h-6 sm:w-6" /></span>
             <div>
-              <h1 className="text-lg font-black leading-tight text-white sm:text-3xl">Radio SONIMUSIC</h1>
+              <h1 className="text-lg font-black leading-tight text-white sm:text-3xl">Radio DANBE MUSIC</h1>
               <p className="hidden text-sm text-gray-400 sm:block">Gratuite, en continu, sans inscription.</p>
             </div>
           </div>

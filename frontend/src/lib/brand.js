@@ -1,4 +1,4 @@
-// Informations publiques de SONIMUSIC (pied de page, contact, mentions légales).
+// Informations publiques de DANBE MUSIC (pied de page, contact, mentions légales).
 export const CONTACT_EMAIL = 'contact@sonimusic.online';
 export const ADDRESS = { line1: 'Basra, BP 5118', line2: 'Nouakchott, Mauritanie' };
 export const ADDRESS_ONE_LINE = `${ADDRESS.line1}, ${ADDRESS.line2}`;

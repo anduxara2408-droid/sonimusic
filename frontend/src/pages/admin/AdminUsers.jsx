@@ -145,7 +145,7 @@ const UserPanel = ({ u, onClose, onDone }) => {
               <button disabled={busy} onClick={() => {
                   let note = '';
                   if (!u.founder) {
-                    note = window.prompt('Pourquoi ce badge ? Cette phrase sera lue par tout le monde (facultatif).', 'A rejoint SONIMUSIC dès le début et a cru au projet.');
+                    note = window.prompt('Pourquoi ce badge ? Cette phrase sera lue par tout le monde (facultatif).', 'A rejoint DANBE MUSIC dès le début et a cru au projet.');
                     if (note === null) return;
                   }
                   run(() => api.patch(`/api/admin/users/${u.id}`, { action: u.founder ? 'unfounder' : 'founder', note }), u.founder ? 'Badge fondateur retiré.' : 'Badge fondateur attribué.');

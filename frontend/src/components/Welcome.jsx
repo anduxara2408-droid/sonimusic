@@ -44,7 +44,7 @@ export function WelcomeScreen({ onStart }) {
   return (
     <div
       role="dialog"
-      aria-label="Bienvenue sur SONIMUSIC"
+      aria-label="Bienvenue sur DANBE MUSIC"
       className={`wl-root fixed inset-0 z-[100] flex flex-col items-center overflow-hidden bg-[#0d0d0e] ${leaving ? 'wl-leaving' : ''}`}
       style={{ height: '100dvh' }}
     >
@@ -58,7 +58,7 @@ export function WelcomeScreen({ onStart }) {
           <source srcSet="/images/bienvenue-480.webp 480w, /images/bienvenue-720.webp 720w, /images/bienvenue.webp 941w" sizes="(max-width: 640px) 100vw, 40vw" type="image/webp" />
           <img
             src="/images/bienvenue.jpg"
-            alt="LASS KO, artiste de SONIMUSIC, assis avec sa guitare. La musique africaine mérite sa scène."
+            alt="LASS KO, artiste de DANBE MUSIC, assis avec sa guitare. La musique africaine mérite sa scène."
             width="941"
             height="1672"
             decoding="async"

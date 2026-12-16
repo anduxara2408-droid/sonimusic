@@ -12,13 +12,13 @@ const CREATORS = ['ARTIST', 'LABEL', 'BEATMAKER'];
 const READY = [
   { t: 'Rédacteur pour artistes (IA)', d: 'Discute pour écrire ta biographie, tes textes de promotion, et trouver des idées de titres.', to: '/outils/redacteur', label: 'Ouvrir', creators: true },
   { t: 'Créateur d’affiches', d: 'Compose l’affiche de ta sortie avec ta pochette, puis partage-la sur WhatsApp, Facebook ou TikTok.', to: '/outils/affiche', label: 'Ouvrir', creators: true },
-  { t: 'Assistant SONIMUSIC (IA)', d: 'Pose tes questions sur la publication, les paiements ou le fonctionnement du site.', ask: true, label: 'Poser une question' },
-  { t: 'Chaîne WhatsApp SONIMUSIC', d: 'Reçois les nouveautés et les annonces directement sur WhatsApp.', href: WHATSAPP_CHANNEL, label: 'S’abonner', track: 'wa_channel' },
+  { t: 'Assistant DANBE MUSIC (IA)', d: 'Pose tes questions sur la publication, les paiements ou le fonctionnement du site.', ask: true, label: 'Poser une question' },
+  { t: 'Chaîne WhatsApp DANBE MUSIC', d: 'Reçois les nouveautés et les annonces directement sur WhatsApp.', href: WHATSAPP_CHANNEL, label: 'S’abonner', track: 'wa_channel' },
 ];
 
 const SOON = [
   { t: 'Billetterie de concerts', d: 'Vendre des billets payables avec Bankily, Masrvi ou Wave.' },
-  { t: 'Application Android et iOS', d: 'SONIMUSIC sur le Play Store et l’App Store.' },
+  { t: 'Application Android et iOS', d: 'DANBE MUSIC sur le Play Store et l’App Store.' },
 ];
 
 const Row = ({ n, item, soon, role }) => {
@@ -35,7 +35,7 @@ const Row = ({ n, item, soon, role }) => {
       {!soon && !locked && item.to && <Link to={item.to} className={btn}>{item.label}</Link>}
       {!soon && item.href && <a href={item.href} target="_blank" rel="noopener noreferrer" onClick={() => item.track && trackTool(item.track)} className={btn}>{item.label}</a>}
       {!soon && item.ask && (
-        <button type="button" className={btn} onClick={() => window.dispatchEvent(new CustomEvent('assistant:ask', { detail: { text: 'Que peux-tu faire pour moi sur SONIMUSIC ?' } }))}>{item.label}</button>
+        <button type="button" className={btn} onClick={() => window.dispatchEvent(new CustomEvent('assistant:ask', { detail: { text: 'Que peux-tu faire pour moi sur DANBE MUSIC ?' } }))}>{item.label}</button>
       )}
     </li>
   );

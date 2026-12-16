@@ -162,7 +162,7 @@ export function registerHealthRoutes(app, { pool, authenticateToken, requireAdmi
             const admins = (await pool.query(`SELECT email FROM "User" WHERE role = 'ADMIN' AND "accountStatus" = 'ACTIVE' AND "emailVerified" = true`)).rows;
             const what = label === 'Stockage fichiers' ? 'Le stockage des fichiers (musiques, pochettes, photos)' : 'La base de données';
             const tpl = (to) => simpleTpl({
-              subject: `SONIMUSIC : ${label.toLowerCase()} à ${m.pct} %`,
+              subject: `DANBE MUSIC : ${label.toLowerCase()} à ${m.pct} %`,
               title: `${label} : ${m.pct} % utilisé`,
               badge: 'Alerte site', accent: step >= 95 ? 'red' : 'gold', to,
               bodyHtml: para(`${what} utilise <b>${m.used} ${m.unit}</b> sur <b>${m.limit} ${m.unit}</b> de la limite gratuite.`)

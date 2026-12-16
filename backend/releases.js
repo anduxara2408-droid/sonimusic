@@ -310,7 +310,7 @@ export function registerReleaseRoutes(app, deps) {
 
   // ------------------------------------------------------------
   // Empreintes fines des titres (voir fingerprint.js) : chargées en mémoire au premier besoin.
-  // Elles ne servent qu'à repérer un passage déjà présent sur SONIMUSIC ; aucun refus automatique.
+  // Elles ne servent qu'à repérer un passage déjà présent sur DANBE MUSIC ; aucun refus automatique.
   // ------------------------------------------------------------
   const printIndex = new PrintIndex();
   let printsLoading = null;
@@ -452,7 +452,7 @@ export function registerReleaseRoutes(app, deps) {
             if (d.sameOwner) return; // titre du même compte : l'équipe le voit, l'artiste n'a rien à faire
             const where = `à ${clock(d.atNew)} dans ton son`;
             warnings.push(d.published && d.title
-              ? `Un passage de ${Math.max(1, Math.round(d.span))} s (${where}) est identique à « ${d.title} », déjà publié sur SONIMUSIC. Tu peux continuer : l’équipe vérifiera.`
+              ? `Un passage de ${Math.max(1, Math.round(d.span))} s (${where}) est identique à « ${d.title} », déjà publié sur DANBE MUSIC. Tu peux continuer : l’équipe vérifiera.`
               : `Un passage (${where}) est identique à un autre titre du site. Tu peux continuer : l’équipe vérifiera.`);
             return;
           }
@@ -505,7 +505,7 @@ export function registerReleaseRoutes(app, deps) {
     return res.end(buf);
   };
 
-  // Photo ou pochette du stockage public SONIMUSIC, relayée avec les droits CORS pour dessiner l'image de partage.
+  // Photo ou pochette du stockage public DANBE MUSIC, relayée avec les droits CORS pour dessiner l'image de partage.
   // Seules les adresses de notre propre stockage sont acceptées (aucun autre site).
   const imgProxyLimiter = rateLimit({ name: 'img-proxy', windowMs: 60 * 60 * 1000, max: 120 });
   app.get('/api/img-proxy', imgProxyLimiter, async (req, res) => {
@@ -703,7 +703,7 @@ export function registerReleaseRoutes(app, deps) {
           if (proofs.length === 0) {
             return res.status(400).json({ error: `L’artiste « ${primaryArtist} » n’est pas rattaché à ton label. Ajoute un justificatif de ton droit de le distribuer (contrat signé, accord écrit ou message de l’artiste), ou invite-le depuis ton espace label.` });
           }
-          reviewReasons.push(`Label : l’artiste « ${primaryArtist} » n’est pas rattaché au label sur SONIMUSIC : justificatif à vérifier.`);
+          reviewReasons.push(`Label : l’artiste « ${primaryArtist} » n’est pas rattaché au label sur DANBE MUSIC : justificatif à vérifier.`);
         }
       }
       const noteToTeam = str(b.noteToTeam, 3000);
@@ -796,7 +796,7 @@ export function registerReleaseRoutes(app, deps) {
         notify(userId, 'Ta sortie est en ligne', `« ${title} » a passé les contrôles automatiques et est maintenant disponible.`);
         notifyFollowers(pool, userId, { title: 'Nouvelle sortie', message: `${req.creator.artistName || req.creator.name} a publié « ${title} ».`, link: `/release/${release.id}`, dedupeKey: `release:${release.id}` });
         sendEmail({
-          to: req.creator.email, subject: `« ${title} » est en ligne sur SONIMUSIC`,
+          to: req.creator.email, subject: `« ${title} » est en ligne sur DANBE MUSIC`,
           html: emailLayout('Ta musique est en ligne', `<p>Bonjour ${who},</p><p>« <b>${escapeHtml(title)}</b> » (réf. ${release.ref}) a passé les contrôles automatiques et est maintenant disponible.</p><p>L'équipe peut encore la retirer si un problème de droits est signalé.</p><p><a href="${frontendUrl}/artist-dashboard">Voir mes statistiques</a></p>`),
         }).catch(() => {});
       } else {
@@ -1247,7 +1247,7 @@ export function registerReleaseRoutes(app, deps) {
       const mail = {
         approve: { subject: `« ${r.title} » est validée et en ligne`, title: 'Sortie validée', body: `<p>Bonjour ${escapeHtml(r.who)},</p><p>Bonne nouvelle : « <b>${t}</b> » (réf. ${r.ref}) a été validée par l'équipe et est maintenant en ligne.</p>` },
         reject: { subject: `« ${r.title} » n'a pas été validée`, title: 'Sortie non validée', body: `<p>Bonjour ${escapeHtml(r.who)},</p><p>« <b>${t}</b> » (réf. ${r.ref}) n'a pas pu être validée pour la raison suivante :</p><blockquote style="border-left:3px solid #b45309;padding-left:12px;color:#333">${escapeHtml(reason).replace(/\n/g, '<br>')}</blockquote>${strikeHtml}${fixDraftId ? `${partsText(parts) ? `<p><b>À corriger :</b> ${escapeHtml(partsText(parts))}.</p>` : ''}<p>Tout ce que tu avais envoyé est conservé : tu ne recommences pas à zéro. <a href="${frontendUrl}/studio/publish?draft=${fixDraftId}"><b>Corriger et renvoyer</b></a>.</p>` : '<p>Tu peux corriger et soumettre à nouveau.</p>'}<p>Une question ? <a href="${frontendUrl}/contact">Service client</a>.</p>` },
-        takedown: { subject: `« ${r.title} » a été retirée`, title: 'Sortie retirée', body: `<p>Bonjour ${escapeHtml(r.who)},</p><p>« <b>${t}</b> » (réf. ${r.ref}) a été retirée de SONIMUSIC pour la raison suivante :</p><blockquote style="border-left:3px solid #b45309;padding-left:12px;color:#333">${escapeHtml(reason).replace(/\n/g, '<br>')}</blockquote>${strikeHtml}<p>Si tu penses qu'il s'agit d'une erreur, réponds via le <a href="${frontendUrl}/contact?type=droits">service client</a> avec tes preuves.</p>` },
+        takedown: { subject: `« ${r.title} » a été retirée`, title: 'Sortie retirée', body: `<p>Bonjour ${escapeHtml(r.who)},</p><p>« <b>${t}</b> » (réf. ${r.ref}) a été retirée de DANBE MUSIC pour la raison suivante :</p><blockquote style="border-left:3px solid #b45309;padding-left:12px;color:#333">${escapeHtml(reason).replace(/\n/g, '<br>')}</blockquote>${strikeHtml}<p>Si tu penses qu'il s'agit d'une erreur, réponds via le <a href="${frontendUrl}/contact?type=droits">service client</a> avec tes preuves.</p>` },
       }[action];
       if (toPreorder) {
         const when = frenchDate(r.releaseDate);

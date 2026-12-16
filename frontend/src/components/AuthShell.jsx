@@ -10,7 +10,7 @@ export const AuthShell = ({ title, subtitle, children, footer }) => (
         <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_0%_0%,rgba(63,169,178,0.28),transparent_60%),radial-gradient(90%_70%_at_100%_100%,rgba(212,175,99,0.20),transparent_60%)]" />
         <span />
         <div className="relative">
-          <img src="/images/logo-mark-192.png" alt="" width="96" height="120" className="mb-6 h-28 w-auto opacity-95" />
+          <img src="/images/logo-mark-192.png" alt="" width="144" height="112" className="mb-6 h-28 w-auto opacity-95" />
           <h2 className="text-3xl font-black leading-tight text-white">La musique d'Afrique de l'Ouest, d'abord ici.</h2>
           <p className="mt-3 max-w-sm text-sm text-gray-300">Écoute, découvre et soutiens les artistes soninké, mauritaniens et africains.</p>
         </div>

@@ -16,7 +16,7 @@ const H = ({ children }) => <h2 className="pt-2 text-lg font-bold text-white">{c
 
 export const Confidentialite = () => (
   <Page title="Politique de confidentialité" updated="12 décembre 2026">
-    <p>SONIMUSIC respecte ta vie privée. Cette page explique quelles données nous collectons, pourquoi, et comment tu peux les contrôler.</p>
+    <p>DANBE MUSIC respecte ta vie privée. Cette page explique quelles données nous collectons, pourquoi, et comment tu peux les contrôler.</p>
     <H>1. Données collectées</H>
     <ul className="list-disc space-y-1 pl-5">
       <li><b>Compte :</b> nom, adresse e-mail, mot de passe (stocké chiffré, jamais lisible), rôle (auditeur, artiste, label), photo de profil si tu en ajoutes une.</li>
@@ -44,7 +44,7 @@ export const Confidentialite = () => (
 
 export const Cookies = () => (
   <Page title="Politique cookies" updated="2 décembre 2026">
-    <p>Un cookie est un petit fichier enregistré par ton navigateur. SONIMUSIC en utilise très peu.</p>
+    <p>Un cookie est un petit fichier enregistré par ton navigateur. DANBE MUSIC en utilise très peu.</p>
     <H>Cookies indispensables (toujours actifs)</H>
     <ul className="list-disc space-y-1 pl-5">
       <li><b>Connexion :</b> garde ta session ouverte.</li>
@@ -63,15 +63,15 @@ export const Cookies = () => (
 
 export const Cgv = () => (
   <Page title="Conditions de vente et remboursement" updated="12 décembre 2026">
-    <p>Cette page explique, simplement, comment fonctionnent les achats sur SONIMUSIC : titres, albums et beats. En payant, tu acceptes ces conditions.</p>
+    <p>Cette page explique, simplement, comment fonctionnent les achats sur DANBE MUSIC : titres, albums et beats. En payant, tu acceptes ces conditions.</p>
     <H>1. Qui vend quoi</H>
-    <p>SONIMUSIC est une plateforme qui met en relation des artistes, labels et beatmakers avec leurs fans. Les contenus sont créés et mis en vente par leurs auteurs. SONIMUSIC encaisse le paiement, te donne accès à ton achat, puis reverse leur part aux auteurs.</p>
+    <p>DANBE MUSIC est une plateforme qui met en relation des artistes, labels et beatmakers avec leurs fans. Les contenus sont créés et mis en vente par leurs auteurs. DANBE MUSIC encaisse le paiement, te donne accès à ton achat, puis reverse leur part aux auteurs.</p>
     <H>2. Prix</H>
     <p>Les prix sont affichés en ouguiya (MRU). Avant de payer, la page de paiement te montre le montant exact à envoyer selon le moyen choisi. Si ce moyen utilise une autre monnaie (par exemple Wave en F CFA), le montant converti est affiché avant que tu paies.</p>
     <H>3. Commander et payer</H>
     <ul className="list-disc space-y-1 pl-5">
       <li>Tu choisis ton achat, puis un moyen de paiement mobile : Bankily, Masrvi ou Wave.</li>
-      <li>Tu envoies le montant <b>depuis ton application</b> au numéro indiqué sur la page de paiement. SONIMUSIC ne touche jamais à ton portefeuille et ne te demande jamais ton code secret.</li>
+      <li>Tu envoies le montant <b>depuis ton application</b> au numéro indiqué sur la page de paiement. DANBE MUSIC ne touche jamais à ton portefeuille et ne te demande jamais ton code secret.</li>
       <li>Tu saisis ensuite la <b>référence de la transaction</b> reçue.</li>
       <li>Ta commande est confirmée <b>seulement quand le paiement est vérifié</b> (automatiquement ou par l’équipe). Revenir sur le site après avoir payé ne suffit pas.</li>
       <li>Une commande non payée expire toute seule.</li>
@@ -94,7 +94,7 @@ export const Cgv = () => (
     <p>Pour cela, écris-nous depuis le <Link to="/contact?type=paiement" className="text-amber-400">Service client</Link> dans les <b>14 jours</b> après l’achat, avec ton numéro de commande et la référence de transaction. Nous examinons la demande et te répondons par e-mail. Un remboursement est fait par le même moyen de paiement.</p>
     <p>Ces règles s’ajoutent aux droits que la loi t’accorde, qu’elles ne remplacent pas.</p>
     <H>7. Part des artistes</H>
-    <p>Sur chaque vente, <b>60 %</b> du prix revient à l’artiste, au label ou au beatmaker, et <b>40 %</b> à SONIMUSIC. Les versements aux créateurs ne sont <b>pas automatiques</b> : le créateur en fait la demande depuis son espace quand son solde atteint le minimum affiché, et l’équipe les envoie manuellement.</p>
+    <p>Sur chaque vente, <b>60 %</b> du prix revient à l’artiste, au label ou au beatmaker, et <b>40 %</b> à DANBE MUSIC. Les versements aux créateurs ne sont <b>pas automatiques</b> : le créateur en fait la demande depuis son espace quand son solde atteint le minimum affiché, et l’équipe les envoie manuellement.</p>
     <H>8. Signaler un problème ou un contenu</H>
     <p>Un titre ou un beat publié sans l’accord de son auteur, ou qui ne respecte pas les règles, peut être signalé avec le lien « Signaler » présent sur sa page. Nous le retirons si le signalement est justifié.</p>
     <H>9. Nous contacter</H>
@@ -103,18 +103,18 @@ export const Cgv = () => (
 );
 
 export const ArtistesLabels = () => (
-  <Page title="Artistes & labels : publier et vendre sur SONIMUSIC">
-    <p>SONIMUSIC aide les artistes et labels à se faire entendre et à vivre de leur musique. Voici comment ça marche, en toute transparence.</p>
+  <Page title="Artistes & labels : publier et vendre sur DANBE MUSIC">
+    <p>DANBE MUSIC aide les artistes et labels à se faire entendre et à vivre de leur musique. Voici comment ça marche, en toute transparence.</p>
     <H>Publier gratuitement</H>
     <p>Crée un compte <b>Artiste</b> ou <b>Label</b>, puis publie tes titres depuis « Publier ». Chaque fichier est contrôlé automatiquement (format, qualité, durée, pochette, doublons). Les sorties des comptes récents, et toutes les sorties à vendre, sont ensuite vérifiées par l'équipe avant la mise en ligne.</p>
     <H>Vendre des singles, EP et albums</H>
     <ul className="list-disc space-y-1 pl-5">
       <li>Tu fixes le prix en ouguiyas (MRU), entre 10 et 100 000 MRU. Un équivalent indicatif en euros, dollars et francs CFA est affiché aux fans.</li>
-      <li>Les fans écoutent un extrait gratuit, puis paient directement sur les numéros officiels de SONIMUSIC par Bankily ou Masrvi (Mauritanie) ou Wave (Sénégal, en francs CFA).</li>
+      <li>Les fans écoutent un extrait gratuit, puis paient directement sur les numéros officiels de DANBE MUSIC par Bankily ou Masrvi (Mauritanie) ou Wave (Sénégal, en francs CFA).</li>
       <li>Une vente n'est comptée qu'après confirmation de la réception de l'argent par l'équipe (ou par le SMS de l'opérateur). Un même identifiant de transaction ne peut servir qu'une fois.</li>
-      <li>Aucun frais d'intermédiaire : le prix est partagé ainsi, <b>60 % pour toi</b>, 40 % pour SONIMUSIC (hébergement, promotion, service client).</li>
+      <li>Aucun frais d'intermédiaire : le prix est partagé ainsi, <b>60 % pour toi</b>, 40 % pour DANBE MUSIC (hébergement, promotion, service client).</li>
       <li>Exemple : vente à 500 MRU, tu reçois 300 MRU.</li>
-      <li>Tes gains sont enregistrés à chaque vente et visibles dans ton espace. Les versements sont faits <b>manuellement</b> par SONIMUSIC (virement ou portefeuille mobile) dès 500 MRU de solde, avec un relevé détaillé.</li>
+      <li>Tes gains sont enregistrés à chaque vente et visibles dans ton espace. Les versements sont faits <b>manuellement</b> par DANBE MUSIC (virement ou portefeuille mobile) dès 500 MRU de solde, avec un relevé détaillé.</li>
     </ul>
     <H>Labels</H>
     <ul className="list-disc space-y-1 pl-5">
@@ -124,7 +124,7 @@ export const ArtistesLabels = () => (
     </ul>
     <LabelCharter />
     <H>Tes droits</H>
-    <p>Tu restes propriétaire de ta musique. Tu donnes seulement à SONIMUSIC le droit de la diffuser et de la vendre sur la plateforme. Tu peux retirer un titre ou un projet à tout moment ; les achats déjà faits restent accessibles aux acheteurs.</p>
+    <p>Tu restes propriétaire de ta musique. Tu donnes seulement à DANBE MUSIC le droit de la diffuser et de la vendre sur la plateforme. Tu peux retirer un titre ou un projet à tout moment ; les achats déjà faits restent accessibles aux acheteurs.</p>
     <H>Tes engagements</H>
     <p>Tu garantis détenir les droits (texte, musique, samples, visuels) de ce que tu publies. Un contenu qui viole les droits d'un autre artiste est retiré et les revenus correspondants sont bloqués.</p>
     <H>Statistiques</H>
@@ -139,7 +139,7 @@ export const ArtistesLabels = () => (
 
 export const CguPage = () => (
   <Page title="Conditions d'utilisation" updated="12 décembre 2026">
-    <p>En créant un compte ou en utilisant SONIMUSIC, tu acceptes ces conditions. Elles sont écrites simplement, pour que chacun sache ce qu'il peut faire et ce que nous faisons.</p>
+    <p>En créant un compte ou en utilisant DANBE MUSIC, tu acceptes ces conditions. Elles sont écrites simplement, pour que chacun sache ce qu'il peut faire et ce que nous faisons.</p>
     <H>1. Ton compte</H>
     <ul className="list-disc space-y-1 pl-5">
       <li>Les informations que tu donnes doivent être exactes. Ton adresse e-mail doit être vérifiée.</li>
@@ -153,7 +153,7 @@ export const CguPage = () => (
       <li>Un contenu non conforme reçoit un avertissement, valable 90 jours. Un contenu qui viole les droits d'un autre est retiré et les revenus correspondants sont bloqués.</li>
     </ul>
     <H>3. Propriété et licence</H>
-    <p>Tu restes propriétaire de ta musique. Tu donnes à SONIMUSIC le droit de la diffuser et, si tu la mets en vente, de la vendre sur la plateforme. Tu peux retirer un titre à tout moment ; les achats déjà faits restent accessibles aux acheteurs.</p>
+    <p>Tu restes propriétaire de ta musique. Tu donnes à DANBE MUSIC le droit de la diffuser et, si tu la mets en vente, de la vendre sur la plateforme. Tu peux retirer un titre à tout moment ; les achats déjà faits restent accessibles aux acheteurs.</p>
     <H>4. Écoutes et statistiques</H>
     <p>Une écoute est comptée après 30 secondes. Gonfler artificiellement les écoutes, les j'aime ou les abonnés (robots, comptes multiples, échanges abusifs) est interdit. Les chiffres concernés sont retirés et le compte peut être suspendu.</p>
     <H>5. Achats et ventes</H>
@@ -165,7 +165,7 @@ export const CguPage = () => (
     <H>8. Suspension et suppression</H>
     <p>Nous pouvons limiter, suspendre ou supprimer un compte qui ne respecte pas ces conditions, après avertissement lorsque c'est possible. Tu peux supprimer ton compte quand tu veux depuis les Réglages.</p>
     <H>9. Disponibilité du service</H>
-    <p>Nous faisons de notre mieux pour que SONIMUSIC fonctionne sans interruption, mais nous ne pouvons pas le garantir. Le service peut s'arrêter un moment pour une maintenance ou en cas de panne.</p>
+    <p>Nous faisons de notre mieux pour que DANBE MUSIC fonctionne sans interruption, mais nous ne pouvons pas le garantir. Le service peut s'arrêter un moment pour une maintenance ou en cas de panne.</p>
     <H>10. Changements</H>
     <p>Nous pouvons modifier ces conditions. La date de mise à jour est indiquée en haut de la page, et nous te prévenons des changements importants.</p>
     <H>11. Droit applicable</H>
@@ -178,13 +178,13 @@ export const CguPage = () => (
 export const MentionsPage = () => (
   <Page title="Mentions légales" updated="12 décembre 2026">
     <H>Éditeur</H>
-    <p>SONIMUSIC est une plateforme de streaming et de vente de musique pour la scène hip-hop de Mauritanie et d'Afrique de l'Ouest.</p>
+    <p>DANBE MUSIC est une plateforme de streaming et de vente de musique pour la scène hip-hop de Mauritanie et d'Afrique de l'Ouest.</p>
     <p>Adresse : {ADDRESS_ONE_LINE}</p>
     <H>Contact</H>
     <p>E-mail : {CONTACT_EMAIL}</p>
     {PHONES.map((g) => <p key={g.country}>{g.country} : {g.numbers.join(' · ')}</p>)}
     <H>Propriété</H>
-    <p>Le nom, le logo et la conception de SONIMUSIC appartiennent à SONIMUSIC. Les titres, les textes et les visuels publiés par les artistes restent la propriété de leurs auteurs.</p>
+    <p>Le nom, le logo et la conception de DANBE MUSIC appartiennent à DANBE MUSIC. Les titres, les textes et les visuels publiés par les artistes restent la propriété de leurs auteurs.</p>
     <H>Données personnelles</H>
     <p>Consulte la <Link to="/confidentialite" className="text-amber-400">politique de confidentialité</Link> et la <Link to="/cookies" className="text-amber-400">politique cookies</Link>.</p>
   </Page>

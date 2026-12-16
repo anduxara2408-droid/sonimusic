@@ -5,7 +5,7 @@ import { PageTitle, inputCls } from './ui';
 import { SOCIAL_NETWORKS } from '../../lib/socials';
 
 const KEYS = ['facebook', 'instagram', 'tiktok', 'youtube', 'x'];
-const HINT = { facebook: 'https://facebook.com/… ou identifiant', instagram: '@SoniMusic', tiktok: '@SoniMusic', youtube: '@SoniMusic ou lien de la chaîne', x: '@SoniMusic' };
+const HINT = { facebook: 'https://facebook.com/… ou identifiant', instagram: '@DanbeMusic', tiktok: '@DanbeMusic', youtube: '@DanbeMusic ou lien de la chaîne', x: '@DanbeMusic' };
 
 // Les vrais liens des comptes officiels, à coller ici quand ils existent. Un champ vide = le réseau n'est pas affiché.
 export default function AdminSocial() {
@@ -25,7 +25,7 @@ export default function AdminSocial() {
 
   return (
     <div>
-      <PageTitle icon={Share2} title="Réseaux sociaux">Colle ici l’adresse de chaque compte officiel de SONIMUSIC (ou son identifiant, par exemple @SoniMusic). Les réseaux laissés vides ne sont pas affichés sur le site.</PageTitle>
+      <PageTitle icon={Share2} title="Réseaux sociaux">Colle ici l’adresse de chaque compte officiel de DANBE MUSIC (ou son identifiant, par exemple @DanbeMusic). Les réseaux laissés vides ne sont pas affichés sur le site.</PageTitle>
       {!links && !msg && <Loader className="h-6 w-6 animate-spin text-amber-400" />}
       {links && (
         <div className="max-w-xl space-y-4">

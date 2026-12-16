@@ -4,7 +4,7 @@ import api from '../../lib/api';
 
 const ago = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
 
-// Actualités du compte officiel : affichées seulement sur le profil de SONIMUSIC.
+// Actualités du compte officiel : affichées seulement sur le profil de DANBE MUSIC.
 const OfficialPosts = ({ labelId }) => {
   const [posts, setPosts] = useState([]);
   useEffect(() => {
