@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Play, Trophy } from 'lucide-react';
 import api from '../lib/api';
+import { GuestTeaser, useGuestCap } from '../components/GuestWall';
 import { usePlayer } from '../context/PlayerContext';
 import { ArtistCard, SectionTitle, SongRow } from '../components/SongItems';
 import { useAuth } from '../context/AuthContext';
@@ -41,6 +42,7 @@ const Top = () => {
     api.get('/api/charts/for-you', { params: { limit: 20 } }).then(({ data }) => setForYou(data || [])).catch(() => setForYou([]));
   }, [isAuthenticated]);
 
+  const { shown: topShown, hidden: topHidden } = useGuestCap(songs, 5);
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
       <div className="flex items-center gap-3">
@@ -123,7 +125,10 @@ const Top = () => {
         ) : songs.length === 0 ? (
           <p className="text-sm text-gray-500">Aucune écoute sur cette période pour l’instant.</p>
         ) : (
-          <div>{songs.map((s, i) => <SongRow key={s.id} song={s} list={songs} rank={i + 1} />)}</div>
+          <>
+            <div>{topShown.map((s, i) => <SongRow key={s.id} song={s} list={topShown} rank={i + 1} />)}</div>
+            <GuestTeaser hidden={topHidden} what="titres" />
+          </>
         )}
       </section>
     </div>

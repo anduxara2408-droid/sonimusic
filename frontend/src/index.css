@@ -395,6 +395,7 @@ html.desktop-mode body {
 .sm-cover.is-playing .sm-eq i:nth-child(4) { animation-duration: .8s; animation-delay: -.35s; }
 .sm-cover.is-playing .sm-eq i:nth-child(5) { animation-duration: 1s; animation-delay: -.1s; }
 .sm-wave { display: flex; align-items: center; justify-content: center; gap: 4px; height: 48px; }
+@media (max-width: 639px) { .sm-wave { height: 28px; } }
 .sm-wave i { display: block; width: 4px; height: 100%; border-radius: 3px; background: linear-gradient(to top, #f59e0b, #f472b6); transform: scaleY(.15); opacity: .5; }
 .sm-wave.is-on i { opacity: 1; animation: sm-eq 1s ease-in-out infinite; }
 .sm-float { animation: sm-float 5s ease-in-out infinite; }

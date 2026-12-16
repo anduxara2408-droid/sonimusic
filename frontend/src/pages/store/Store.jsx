@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { CreditCard, Search } from 'lucide-react';
 import api from '../../lib/api';
+import { GuestTeaser, useGuestCap } from '../../components/GuestWall';
 import CoverTile, { ageLabel } from '../../components/CoverTile';
 import { conversions, formatMRU, useRates } from '../../lib/money';
 
@@ -33,6 +34,7 @@ const Store = () => {
       .catch(() => setItems([]));
   }, [kind, sort, query]);
 
+  const { shown: capped, hidden: hiddenItems } = useGuestCap(items, 8);
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
       <div className="flex items-center gap-3">
@@ -64,7 +66,7 @@ const Store = () => {
 
       <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         {items === null && Array.from({ length: 8 }).map((_, i) => <div key={i} className="aspect-[3/4] animate-pulse rounded-2xl bg-white/5" />)}
-        {items?.map((r) => (
+        {capped?.map((r) => (
           <CoverTile key={r.id} to={`/release/${r.id}`} cover={r.coverUrl} title={r.title}
             subtitle={r.primaryArtist || r.artistName} subtitleTo={r.artistId ? `/artist/${r.artistId}` : undefined}
             age={ageLabel(r.reviewedAt || r.createdAt)} type={KIND[r.kind]}>
@@ -74,6 +76,7 @@ const Store = () => {
           </CoverTile>
         ))}
       </div>
+      <GuestTeaser hidden={hiddenItems} what="projets" />
       {items?.length === 0 && (
         <p className="py-16 text-center text-gray-500">{query || kind ? 'Aucun projet ne correspond à ta recherche.' : 'Aucun projet en vente pour le moment. Les artistes peuvent mettre leurs titres en vente depuis « Publier ».'}</p>
       )}
