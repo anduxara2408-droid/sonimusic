@@ -16,7 +16,7 @@ export default function ShareImageButton({ title, subtitle, cover, link, classNa
       const name = `${String(title).replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 40) || 'sonimusic'}.png`;
       const file = new File([blob], name, { type: 'image/png' });
       if (navigator.canShare?.({ files: [file] })) {
-        try { await navigator.share({ files: [file], text: `${title} sur SONIMUSIC ${link}` }); } catch { /* annulé */ }
+        try { await navigator.share({ files: [file], text: `${title} sur DANBE MUSIC ${link}` }); } catch { /* annulé */ }
       } else {
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();

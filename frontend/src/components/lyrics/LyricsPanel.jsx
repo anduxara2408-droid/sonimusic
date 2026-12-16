@@ -34,7 +34,7 @@ const LyricsPanel = ({ song, fill = false, big = false }) => {
 
   return (
     <div className={`flex flex-col ${fill ? 'h-full min-h-0' : ''}`}>
-      {mine && state?.status === 'PENDING' && <p className="mb-3 rounded-lg bg-amber-500/10 p-3 text-center text-sm text-amber-200">Tes paroles sont en attente de validation par l’équipe SONIMUSIC.</p>}
+      {mine && state?.status === 'PENDING' && <p className="mb-3 rounded-lg bg-amber-500/10 p-3 text-center text-sm text-amber-200">Tes paroles sont en attente de validation par l’équipe DANBE MUSIC.</p>}
       {mine && state?.status === 'REJECTED' && <p className="mb-3 rounded-lg bg-red-500/10 p-3 text-center text-sm text-red-200">Paroles refusées : {state.reason}. Corrige-les puis renvoie-les.</p>}
       {has ? (
         fill || open || live ? (

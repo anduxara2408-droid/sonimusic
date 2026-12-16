@@ -12,7 +12,7 @@ const Referral = () => {
   if (d.error || !d.eligible) {
     return <div className="mx-auto max-w-2xl px-4 py-10 text-center text-gray-300">Le parrainage est réservé aux artistes, labels et beatmakers. <Link to="/settings" className="font-semibold text-amber-400">Mon profil</Link></div>;
   }
-  const msg = `Rejoins-moi sur SONIMUSIC pour publier ta musique gratuitement : ${d.link}`;
+  const msg = `Rejoins-moi sur DANBE MUSIC pour publier ta musique gratuitement : ${d.link}`;
   const copy = async () => {
     try { await navigator.clipboard.writeText(d.link); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { window.prompt('Copie ce lien :', d.link); }
   };

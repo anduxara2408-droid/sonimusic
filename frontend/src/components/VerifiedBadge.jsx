@@ -1,7 +1,7 @@
 import React from 'react';
 
 // Badge « compte certifié » : sceau bleu avec coche blanche, comme sur Facebook et Instagram.
-export default function VerifiedBadge({ className = 'h-5 w-5', title = 'Compte certifié par SONIMUSIC' }) {
+export default function VerifiedBadge({ className = 'h-5 w-5', title = 'Compte certifié par DANBE MUSIC' }) {
   return (
     <svg viewBox="0 0 24 24" className={`inline-block flex-shrink-0 ${className}`} role="img" aria-label={title}>
       <title>{title}</title>

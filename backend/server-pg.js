@@ -77,7 +77,7 @@ pool.on('error', (e) => console.error('Erreur connexion base (inactive) :', e.me
 // Resend : client créé seulement si la clé API est définie.
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
-const EMAIL_FROM = `SONIMUSIC <noreply@${process.env.EMAIL_DOMAIN || 'sonimusic.online'}>`;
+const EMAIL_FROM = `DANBE MUSIC <noreply@${process.env.EMAIL_DOMAIN || 'sonimusic.online'}>`;
 const FRONTEND_URL = process.env.FRONTEND_URL || 'https://sonimusic.online';
 
 // Secret JWT : jamais de valeur par défaut dans le code.
@@ -346,10 +346,10 @@ app.get('/api/ping', (req, res) => { res.set('Cache-Control', 'no-store').json({
 app.get('/api/health', async (req, res) => {
   try {
     await pool.query('SELECT NOW()');
-    res.json({ status: 'OK', message: 'SONIMUSIC API is running', database: 'connected' });
+    res.json({ status: 'OK', message: 'DANBE MUSIC API is running', database: 'connected' });
   } catch (error) {
     console.error('Erreur health check DB:', error.message);
-    res.json({ status: 'OK', message: 'SONIMUSIC API is running', database: 'error' });
+    res.json({ status: 'OK', message: 'DANBE MUSIC API is running', database: 'error' });
   }
 });
 
@@ -358,7 +358,7 @@ app.get('/api/health', async (req, res) => {
 // ============================================================
 app.get('/', (req, res) => {
   res.json({
-    message: 'SONIMUSIC API',
+    message: 'DANBE MUSIC API',
     version: '2.0.0',
     endpoints: {
       health: '/api/health',
@@ -1254,7 +1254,7 @@ app.use((err, req, res, next) => {
 // ============================================================
 app.listen(PORT, () => {
   console.log('='.repeat(60));
-  console.log('🎵 SONIMUSIC API - Version 2.0 (avec Resend)');
+  console.log('🎵 DANBE MUSIC API - Version 2.0 (avec Resend)');
   console.log('='.repeat(60));
   console.log(`🚀 Server running on port ${PORT}`);
   console.log(`📡 Health check: /api/health`);

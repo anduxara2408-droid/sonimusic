@@ -45,7 +45,7 @@ function VerifyEmail() {
     <div className="min-h-screen bg-[#0c0b0a] flex items-center justify-center px-4 py-12">
       <div className="max-w-md w-full bg-gray-900/50 rounded-2xl p-8 border border-gray-800/50 text-center">
         <div className="mb-6">
-          <img src={logo} alt="SONIMUSIC" className="w-20 h-20 mx-auto object-contain" />
+          <img src={logo} alt="DANBE MUSIC" className="w-20 h-20 mx-auto object-contain" />
         </div>
 
         {status === 'verifying' && (

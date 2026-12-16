@@ -27,7 +27,7 @@ const SecurityAlert = () => {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <AuthShell title={a === 'me' ? 'Merci pour ta confirmation' : 'Sécuriser mon compte'} subtitle="Sécurité du compte SONIMUSIC">
+    <AuthShell title={a === 'me' ? 'Merci pour ta confirmation' : 'Sécuriser mon compte'} subtitle="Sécurité du compte DANBE MUSIC">
       {state === 'sending' && <Loader className="mx-auto h-8 w-8 animate-spin text-amber-400" />}
       {state === 'error' && <p className="rounded-xl bg-red-500/10 p-4 text-sm text-red-200">{error}</p>}
       {state === 'confirm' && (

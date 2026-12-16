@@ -64,7 +64,7 @@ export async function makeShareImage({ title, subtitle, cover, link }) {
   }
 
   ctx.fillStyle = '#f59e0b'; ctx.font = '800 44px system-ui, sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('SONIMUSIC', W / 2, 96);
+  ctx.fillText('DANBE MUSIC', W / 2, 96);
 
   const size = 760; const x = (W - size) / 2; const y = 150;
   ctx.save();
@@ -96,7 +96,7 @@ export async function makeShareImage({ title, subtitle, cover, link }) {
   const pillY = 1210;
   roundRect(ctx, W / 2 - 330, pillY, 660, 84, 42); ctx.fillStyle = '#f59e0b'; ctx.fill();
   ctx.fillStyle = '#111827'; ctx.font = '800 38px system-ui, sans-serif';
-  ctx.fillText('Écoute sur SONIMUSIC', W / 2, pillY + 55);
+  ctx.fillText('Écoute sur DANBE MUSIC', W / 2, pillY + 55);
   ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.font = '500 30px system-ui, sans-serif';
   ctx.fillText(String(link).replace(/^https?:\/\//, ''), W / 2, 1330);
 

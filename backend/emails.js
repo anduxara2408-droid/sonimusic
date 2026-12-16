@@ -1,10 +1,10 @@
-// Modèles d'e-mails SONIMUSIC : un gabarit commun, compatible avec les messageries
+// Modèles d'e-mails DANBE MUSIC : un gabarit commun, compatible avec les messageries
 // (tableaux et styles en ligne), puis un modèle par situation.
 // Aucun emoji : des pastilles de couleur et des libellés clairs.
 
 const SITE = (process.env.FRONTEND_URL || 'https://sonimusic.online').replace(/\/+$/, '');
 const SUPPORT = process.env.SUPPORT_EMAIL || 'contact@sonimusic.online';
-const LEGAL = process.env.COMPANY_LEGAL || 'SONIMUSIC · Mauritanie';
+const LEGAL = process.env.COMPANY_LEGAL || 'DANBE MUSIC · Mauritanie';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -54,7 +54,7 @@ export const layout = ({ preheader = '', badge = '', title, bodyHtml, cta, after
     <!-- En-tête -->
     <tr><td style="padding:0 8px 18px">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-        <td style="font-family:Arial Black,Arial,Helvetica,sans-serif;font-size:22px;font-weight:900;letter-spacing:3px;color:#ffffff">SONI<span style="color:${a.main}">MUSIC</span></td>
+        <td style="font-family:Arial Black,Arial,Helvetica,sans-serif;font-size:22px;font-weight:900;letter-spacing:3px;color:#ffffff">DANBE <span style="color:${a.main}">MUSIC</span></td>
         <td align="right" style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#8a8a8a">La musique soninké<br>à portée de clic</td>
       </tr></table>
     </td></tr>
@@ -68,7 +68,7 @@ export const layout = ({ preheader = '', badge = '', title, bodyHtml, cta, after
       ${button}
       ${afterCtaHtml}
     </td></tr>
-    <!-- Pourquoi SONIMUSIC -->
+    <!-- Pourquoi DANBE MUSIC -->
     <tr><td style="padding:26px 24px 8px;font-family:Arial,Helvetica,sans-serif">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
         <td valign="top" width="33%" style="padding:0 6px 12px;font-size:12px;line-height:18px;color:#a3a3a3"><b style="display:block;color:#ffffff;font-size:13px;margin-bottom:4px">Découvrir</b>Les artistes soninkés, de Mauritanie et d'Afrique de l'Ouest, réunis au même endroit.</td>
@@ -84,7 +84,7 @@ export const layout = ({ preheader = '', badge = '', title, bodyHtml, cta, after
       ${to ? `Cet e-mail a été envoyé à ${esc(to)}.<br>` : ''}
       Une question ? Réponds à <a href="mailto:${SUPPORT}" style="color:#9a9a9a">${SUPPORT}</a>.
       ${unsubscribeUrl ? `<br><a href="${esc(unsubscribeUrl)}" style="color:#9a9a9a">Ne plus recevoir les nouveautés</a>` : ''}
-      <br>${esc(LEGAL)} · © ${new Date().getFullYear()} SONIMUSIC. Tous droits réservés.
+      <br>${esc(LEGAL)} · © ${new Date().getFullYear()} DANBE MUSIC. Tous droits réservés.
     </td></tr>
   </table>
 </td></tr></table>
@@ -98,32 +98,32 @@ const box = (html, accent = 'gold') => {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0"><tr><td style="padding:16px 18px;border-radius:14px;background:${a.soft};border-left:4px solid ${a.main};font-size:14px;line-height:22px;color:#e5e5e5">${html}</td></tr></table>`;
 };
 const list = (items) => `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 14px">${items.map((i) => `<tr><td valign="top" style="padding:4px 10px 4px 0;color:#f59e0b;font-weight:bold">&#8226;</td><td style="padding:4px 0;font-size:14px;line-height:22px;color:#d4d4d4">${i}</td></tr>`).join('')}</table>`;
-const security = p('<span style="font-size:13px;color:#9a9a9a">Ce n’est pas toi ? Ne clique sur rien et <a href="' + SITE + '/contact?type=compte" style="color:#fbbf24">préviens-nous</a>. L’équipe SONIMUSIC ne te demandera jamais ton mot de passe.</span>');
+const security = p('<span style="font-size:13px;color:#9a9a9a">Ce n’est pas toi ? Ne clique sur rien et <a href="' + SITE + '/contact?type=compte" style="color:#fbbf24">préviens-nous</a>. L’équipe DANBE MUSIC ne te demandera jamais ton mot de passe.</span>');
 
 const roleWord = (role) => ({ ARTIST: 'artiste', LABEL: 'label', ADMIN: 'administrateur' }[role] || 'auditeur');
 
 // ---------------- Modèles ----------------
 
 export const verifyEmailTpl = ({ name, role, url }) => ({
-  subject: 'Confirme ton adresse e-mail pour activer ton compte SONIMUSIC',
+  subject: 'Confirme ton adresse e-mail pour activer ton compte DANBE MUSIC',
   html: layout({
     preheader: 'Plus qu’un clic pour activer ton compte.',
     badge: 'Bienvenue',
-    title: 'Active ton compte SONIMUSIC',
+    title: 'Active ton compte DANBE MUSIC',
     bodyHtml: hello(name)
       + p(`Merci de nous rejoindre en tant que <b style="color:#ffffff">${roleWord(role)}</b>. Confirme ton adresse e-mail pour activer ton compte.`)
       + (role === 'ARTIST'
         ? box('<b>Ensuite, en tant qu’artiste :</b><br>complète ton profil (photo, bio, réseaux), publie ton premier titre depuis « Publier » et suis tes écoutes en direct.')
         : role === 'LABEL'
           ? box('<b>Ensuite, en tant que label :</b><br>fais vérifier ton label depuis ton espace (pièce d’identité et photo de ton visage), puis invite tes artistes et suis leurs résultats.', 'blue')
-          : box('<b>Ensuite :</b><br>abonne-toi à tes artistes préférés, crée tes playlists et écoute la radio SONIMUSIC 24 h/24.')),
+          : box('<b>Ensuite :</b><br>abonne-toi à tes artistes préférés, crée tes playlists et écoute la radio DANBE MUSIC 24 h/24.')),
     cta: { label: 'Confirmer mon adresse e-mail', url },
     afterCtaHtml: p('<span style="font-size:13px;color:#9a9a9a">Ce lien est valable 48 heures. Tu n’as pas créé de compte ? Ignore simplement cet e-mail.</span>'),
   }),
 });
 
 export const welcomeTpl = ({ name, role }) => ({
-  subject: 'Ton compte SONIMUSIC est activé',
+  subject: 'Ton compte DANBE MUSIC est activé',
   html: layout({
     preheader: 'Tout est prêt. Voici comment bien commencer.',
     badge: 'Compte activé', accent: 'green',
@@ -134,13 +134,13 @@ export const welcomeTpl = ({ name, role }) => ({
         ? ['Ajouter ta photo, ta bio, ton WhatsApp et tes réseaux sociaux', 'Publier un single, un EP ou un album, gratuit ou à vendre', 'Épingler tes 3 meilleurs titres en haut de ton profil', 'Suivre tes écoutes, abonnés, ventes et revenus']
         : role === 'LABEL'
           ? ['Faire vérifier ton label (pièce d’identité et photo de ton visage)', 'Inviter tes artistes et gérer ton catalogue', 'Suivre les écoutes et les ventes de tes artistes', 'Publier des sorties au nom du label']
-          : ['T’abonner à tes artistes préférés', 'Créer tes playlists et ta bibliothèque', 'Écouter la radio SONIMUSIC 24 h/24', 'Acheter les projets de tes artistes pour les soutenir']),
+          : ['T’abonner à tes artistes préférés', 'Créer tes playlists et ta bibliothèque', 'Écouter la radio DANBE MUSIC 24 h/24', 'Acheter les projets de tes artistes pour les soutenir']),
     cta: { label: role === 'ARTIST' ? 'Ouvrir mon espace artiste' : role === 'LABEL' ? 'Ouvrir mon espace label' : 'Découvrir la musique', url: `${SITE}${role === 'ARTIST' ? '/artist-dashboard' : role === 'LABEL' ? '/label-dashboard' : '/'}` },
   }),
 });
 
 export const resetPasswordTpl = ({ name, url }) => ({
-  subject: 'Réinitialise ton mot de passe SONIMUSIC',
+  subject: 'Réinitialise ton mot de passe DANBE MUSIC',
   html: layout({
     preheader: 'Lien de réinitialisation valable 1 heure.',
     badge: 'Sécurité', accent: 'blue',
@@ -152,7 +152,7 @@ export const resetPasswordTpl = ({ name, url }) => ({
 });
 
 export const passwordChangedTpl = ({ name, to }) => ({
-  subject: 'Ton mot de passe SONIMUSIC a été modifié',
+  subject: 'Ton mot de passe DANBE MUSIC a été modifié',
   html: layout({
     preheader: 'Ton mot de passe vient d’être changé.', to,
     badge: 'Sécurité', accent: 'blue',
@@ -162,12 +162,12 @@ export const passwordChangedTpl = ({ name, to }) => ({
 });
 
 export const emailChangeConfirmTpl = ({ name, url, newEmail }) => ({
-  subject: 'Confirme ta nouvelle adresse e-mail SONIMUSIC',
+  subject: 'Confirme ta nouvelle adresse e-mail DANBE MUSIC',
   html: layout({
     preheader: 'Confirme ta nouvelle adresse pour terminer le changement.', to: newEmail,
     badge: 'Changement d’e-mail', accent: 'blue',
     title: 'Confirme ta nouvelle adresse',
-    bodyHtml: hello(name) + p(`Tu as demandé à utiliser <b style="color:#ffffff">${esc(newEmail)}</b> pour ton compte SONIMUSIC. Confirme ce changement :`),
+    bodyHtml: hello(name) + p(`Tu as demandé à utiliser <b style="color:#ffffff">${esc(newEmail)}</b> pour ton compte DANBE MUSIC. Confirme ce changement :`),
     cta: { label: 'Confirmer cette adresse', url },
     afterCtaHtml: p('<span style="font-size:13px;color:#9a9a9a">Ce lien est valable 24 heures. Tant que tu n’as pas confirmé, ton ancienne adresse reste active.</span>'),
   }),
@@ -188,7 +188,7 @@ export const emailChangeNoticeTpl = ({ name, newEmail, to, done }) => ({
 });
 
 export const deletionScheduledTpl = ({ name, to, when }) => ({
-  subject: 'Ton compte SONIMUSIC sera supprimé dans 30 jours',
+  subject: 'Ton compte DANBE MUSIC sera supprimé dans 30 jours',
   html: layout({
     preheader: `Suppression prévue le ${fmtDate(when)}. Tu peux encore changer d’avis.`, to,
     badge: 'Suppression demandée', accent: 'red',
@@ -202,7 +202,7 @@ export const deletionScheduledTpl = ({ name, to, when }) => ({
 });
 
 export const deactivatedTpl = ({ name, to, when }) => ({
-  subject: 'Ton compte SONIMUSIC est désactivé',
+  subject: 'Ton compte DANBE MUSIC est désactivé',
   html: layout({
     preheader: 'Reconnecte-toi quand tu veux pour le réactiver.', to,
     badge: 'Compte désactivé', accent: 'gold',
@@ -216,12 +216,12 @@ export const deactivatedTpl = ({ name, to, when }) => ({
 });
 
 export const reminderTpl = ({ name, to, when, mode, daysLeft, strong, news = [] }) => {
-  const newsHtml = news.length ? `<p style="margin:22px 0 8px;font-weight:bold;color:#ffffff">Pendant ton absence sur SONIMUSIC :</p>`
+  const newsHtml = news.length ? `<p style="margin:22px 0 8px;font-weight:bold;color:#ffffff">Pendant ton absence sur DANBE MUSIC :</p>`
     + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${news.map((n) => `<tr><td style="padding:8px 0;border-bottom:1px solid #2a2622"><a href="${esc(n.url)}" style="color:#ffffff;text-decoration:none;font-weight:bold">${esc(n.title)}</a><br><span style="font-size:13px;color:#9a9a9a">${esc(n.artist)}</span></td></tr>`).join('')}</table>` : '';
   return {
     subject: strong
       ? `Dernier avertissement : ton compte sera supprimé dans ${daysLeft} jours`
-      : `Encore ${daysLeft} jours pour retrouver ton compte SONIMUSIC`,
+      : `Encore ${daysLeft} jours pour retrouver ton compte DANBE MUSIC`,
     html: layout({
       preheader: `Suppression définitive le ${fmtDate(when)}.`, to,
       badge: strong ? 'Avertissement' : 'Compte à rebours', accent: strong ? 'red' : 'gold',
@@ -237,7 +237,7 @@ export const reminderTpl = ({ name, to, when, mode, daysLeft, strong, news = [] 
 };
 
 export const finalWarningTpl = ({ name, to, when }) => ({
-  subject: 'Ton compte SONIMUSIC sera supprimé dans 24 heures',
+  subject: 'Ton compte DANBE MUSIC sera supprimé dans 24 heures',
   html: layout({
     preheader: `Suppression le ${fmtDate(when)}.`, to,
     badge: 'Dernières 24 heures', accent: 'red',
@@ -249,30 +249,30 @@ export const finalWarningTpl = ({ name, to, when }) => ({
 });
 
 export const deletedTpl = ({ name, to }) => ({
-  subject: 'Ton compte SONIMUSIC a été supprimé',
+  subject: 'Ton compte DANBE MUSIC a été supprimé',
   html: layout({
     preheader: 'Tes données ont été effacées.', to,
     badge: 'Compte supprimé', accent: 'red',
     title: 'Au revoir, et merci',
-    bodyHtml: hello(name) + p('Ton compte et tes données personnelles ont été supprimés définitivement. Merci d’avoir fait partie de SONIMUSIC.')
+    bodyHtml: hello(name) + p('Ton compte et tes données personnelles ont été supprimés définitivement. Merci d’avoir fait partie de DANBE MUSIC.')
       + p('Tu seras toujours le bienvenu : tu peux créer un nouveau compte quand tu veux.'),
-    cta: { label: 'Revenir sur SONIMUSIC', url: SITE },
+    cta: { label: 'Revenir sur DANBE MUSIC', url: SITE },
   }),
 });
 
 export const restoredTpl = ({ name, to }) => ({
-  subject: 'Bon retour sur SONIMUSIC : ton compte est réactivé',
+  subject: 'Bon retour sur DANBE MUSIC : ton compte est réactivé',
   html: layout({
     preheader: 'Ton compte est de nouveau actif.', to,
     badge: 'Compte réactivé', accent: 'green',
     title: 'Content de te revoir !',
     bodyHtml: hello(name) + p('Ton compte est de nouveau actif : profil, titres, playlists et abonnés sont visibles comme avant. La suppression prévue est annulée.') + security,
-    cta: { label: 'Ouvrir SONIMUSIC', url: SITE },
+    cta: { label: 'Ouvrir DANBE MUSIC', url: SITE },
   }),
 });
 
 export const newsTpl = ({ name, to, items, unsubscribeUrl }) => ({
-  subject: items.length > 1 ? `${items.length} nouveautés cette semaine sur SONIMUSIC` : `Nouveauté : ${items[0]?.title} sur SONIMUSIC`,
+  subject: items.length > 1 ? `${items.length} nouveautés cette semaine sur DANBE MUSIC` : `Nouveauté : ${items[0]?.title} sur DANBE MUSIC`,
   html: layout({
     preheader: items.slice(0, 3).map((i) => `${i.title} · ${i.artist}`).join(' — '), to, unsubscribeUrl,
     badge: 'Nouveautés',
@@ -301,26 +301,26 @@ export const welcomeAdminTpl = ({ name, role, to = '', note = '', unsubscribeUrl
   const kind = ['ARTIST', 'LABEL', 'BEATMAKER'].includes(role) ? role : 'LISTENER';
   const cfg = {
     ARTIST: {
-      subject: 'Bienvenue sur SONIMUSIC, ton espace artiste est prêt', badge: 'Bienvenue artiste', accent: 'gold', title: 'Bienvenue parmi les artistes',
-      intro: 'SONIMUSIC est la plateforme de la musique soninké et mauritanienne. Ici, tu gardes tes droits, tu fixes tes prix, et 60 % du montant net de chaque vente est pour toi.',
+      subject: 'Bienvenue sur DANBE MUSIC, ton espace artiste est prêt', badge: 'Bienvenue artiste', accent: 'gold', title: 'Bienvenue parmi les artistes',
+      intro: 'DANBE MUSIC est la plateforme de la musique soninké et mauritanienne. Ici, tu gardes tes droits, tu fixes tes prix, et 60 % du montant net de chaque vente est pour toi.',
       steps: ['Complète ton profil : photo, biographie, pays, réseaux sociaux et WhatsApp', 'Publie ton premier titre : single, EP, album ou mixtape, gratuit ou à vendre', 'Épingle tes meilleurs titres en haut de ta page', 'Suis tes écoutes, tes abonnés et tes revenus', 'Relève tes missions et propose des collaborations à d’autres artistes'],
       cta: ['Ouvrir mon espace artiste', '/artist-dashboard'],
     },
     BEATMAKER: {
-      subject: 'Bienvenue sur SONIMUSIC, ton espace beatmaker est prêt', badge: 'Bienvenue beatmaker', accent: 'gold', title: 'Bienvenue parmi les beatmakers',
-      intro: 'Sur SONIMUSIC, tes instrumentaux sont vendus avec une licence claire, et les artistes peuvent te contacter directement.',
+      subject: 'Bienvenue sur DANBE MUSIC, ton espace beatmaker est prêt', badge: 'Bienvenue beatmaker', accent: 'gold', title: 'Bienvenue parmi les beatmakers',
+      intro: 'Sur DANBE MUSIC, tes instrumentaux sont vendus avec une licence claire, et les artistes peuvent te contacter directement.',
       steps: ['Complète ton profil et ajoute tes réseaux', 'Mets en ligne tes beats avec un extrait d’écoute et une licence', 'Indique si le beat est exclusif ou non exclusif', 'Suis tes ventes dans ton espace'],
       cta: ['Ouvrir mon espace beatmaker', '/beatmaker'],
     },
     LISTENER: {
-      subject: 'Bienvenue sur SONIMUSIC', badge: 'Bienvenue', accent: 'green', title: 'Bienvenue sur SONIMUSIC',
-      intro: 'La musique soninké et mauritanienne est réunie ici : des artistes à découvrir, des nouveautés chaque semaine et la radio SONIMUSIC 24 h/24.',
-      steps: ['Abonne-toi à tes artistes préférés pour ne rien manquer', 'Crée tes playlists et ta bibliothèque', 'Écoute la radio SONIMUSIC à tout moment', 'Soutiens un artiste en achetant son projet'],
+      subject: 'Bienvenue sur DANBE MUSIC', badge: 'Bienvenue', accent: 'green', title: 'Bienvenue sur DANBE MUSIC',
+      intro: 'La musique soninké et mauritanienne est réunie ici : des artistes à découvrir, des nouveautés chaque semaine et la radio DANBE MUSIC 24 h/24.',
+      steps: ['Abonne-toi à tes artistes préférés pour ne rien manquer', 'Crée tes playlists et ta bibliothèque', 'Écoute la radio DANBE MUSIC à tout moment', 'Soutiens un artiste en achetant son projet'],
       cta: ['Découvrir la musique', '/'],
     },
     LABEL: {
-      subject: 'Bienvenue sur SONIMUSIC, ton espace label est prêt', badge: 'Bienvenue label', accent: 'blue', title: 'Bienvenue parmi les labels',
-      intro: 'Merci d’avoir créé ton espace label sur SONIMUSIC. Voici l’essentiel pour bien démarrer et pour que tes artistes soient publiés sans attente.',
+      subject: 'Bienvenue sur DANBE MUSIC, ton espace label est prêt', badge: 'Bienvenue label', accent: 'blue', title: 'Bienvenue parmi les labels',
+      intro: 'Merci d’avoir créé ton espace label sur DANBE MUSIC. Voici l’essentiel pour bien démarrer et pour que tes artistes soient publiés sans attente.',
       steps: [],
       cta: ['Ouvrir mon espace label', '/label-dashboard'],
     },
@@ -336,7 +336,7 @@ export const welcomeAdminTpl = ({ name, role, to = '', note = '', unsubscribeUrl
       + p(`Dans ton espace label, cherche un artiste inscrit et envoie-lui une invitation. Il l’accepte depuis son compte et rejoint ton label ; il peut le quitter à tout moment. Un artiste n’appartient qu’à un seul label à la fois. Tu y suis aussi leurs écoutes et leurs ventes. Un artiste qui n’est pas encore inscrit peut créer son compte, puis tu l’invites.`)
       + p('<b style="color:#ffffff">3. Lis la charte des labels</b>')
       + p(`Elle dit ce que tu dois à tes artistes (contrat écrit, partage des revenus transparent, paiement à temps, publication avec leur accord) et ce qui est interdit. Un label qui ne la respecte pas perd son badge. Charte complète : ${linkP(`${SITE}/artistes-labels`, 'Artistes et labels')}.`)
-      + box('<b>Publier au nom d’un artiste</b><br>Quand tu publies un titre dont l’artiste principal n’est pas rattaché à ton label sur SONIMUSIC, nous avons besoin d’un justificatif qui montre que tu as le droit de le distribuer : contrat signé, accord écrit de l’artiste ou message de l’artiste. Tu le joins à l’étape « Justificatifs » de la publication. Le plus simple est d’inviter l’artiste dans ton label : son lien avec toi est alors confirmé automatiquement. Cette règle protège les artistes et ton label.', 'blue');
+      + box('<b>Publier au nom d’un artiste</b><br>Quand tu publies un titre dont l’artiste principal n’est pas rattaché à ton label sur DANBE MUSIC, nous avons besoin d’un justificatif qui montre que tu as le droit de le distribuer : contrat signé, accord écrit de l’artiste ou message de l’artiste. Tu le joins à l’étape « Justificatifs » de la publication. Le plus simple est d’inviter l’artiste dans ton label : son lien avec toi est alors confirmé automatiquement. Cette règle protège les artistes et ton label.', 'blue');
   }
   body += p(kind === 'LABEL' ? 'Si tu as une question, réponds simplement à cet e-mail : nous sommes là pour t’accompagner.' : 'Une question ? Réponds simplement à cet e-mail.');
   return {
@@ -352,7 +352,7 @@ export const welcomeAdminTpl = ({ name, role, to = '', note = '', unsubscribeUrl
 export const customAdminTpl = ({ name, subject, title, message, ctaLabel = '', ctaUrl = '', to = '', unsubscribeUrl = '' }) => ({
   subject,
   html: layout({
-    preheader: String(message).slice(0, 90), badge: 'SONIMUSIC', accent: 'gold', title, to, unsubscribeUrl,
+    preheader: String(message).slice(0, 90), badge: 'DANBE MUSIC', accent: 'gold', title, to, unsubscribeUrl,
     bodyHtml: hello(name) + String(message).split(/\n{2,}/).map((para) => p(esc(para).replace(/\n/g, '<br>'))).join(''),
     ...(ctaLabel && /^https:\/\//.test(ctaUrl) ? { cta: { label: ctaLabel, url: ctaUrl } } : {}),
   }),

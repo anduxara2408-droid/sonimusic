@@ -20,7 +20,7 @@ const columns = [
     ],
   },
   {
-    title: 'SONIMUSIC',
+    title: 'DANBE MUSIC',
     links: [
       { to: '/about', label: 'À propos' },
       { to: '/actualites', label: 'Actualités' },
@@ -54,8 +54,8 @@ const Footer = () => {
     <footer className="mt-16 border-t border-white/10 px-4 pb-8 pt-10 sm:px-6">
       <div className="mx-auto grid max-w-6xl grid-cols-2 gap-8 sm:grid-cols-4">
         <div className="col-span-2 sm:col-span-1">
-          <Link to="/" className="text-xl font-black tracking-tight text-white">SONI<span className="text-amber-400">MUSIC</span></Link>
-          <p className="mt-3 text-sm text-gray-400">Les prochaines tendances de la musique africaine sont d'abord sur SONIMUSIC.</p>
+          <Link to="/" className="text-xl font-black tracking-tight text-white">DANBE <span className="text-amber-400">MUSIC</span></Link>
+          <p className="mt-3 text-sm text-gray-400">Les prochaines tendances de la musique africaine sont d'abord sur DANBE MUSIC.</p>
           <address className="mt-4 space-y-1.5 text-sm not-italic text-gray-400">
             <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-400" /><span>{ADDRESS.line1}<br />{ADDRESS.line2}</span></p>
             <a href={`mailto:${CONTACT_EMAIL}`} className="flex items-center gap-2 hover:text-white"><Mail className="h-4 w-4 flex-shrink-0 text-amber-400" /> {CONTACT_EMAIL}</a>
@@ -94,9 +94,9 @@ const Footer = () => {
           </button>
         </div>
         <div className="mt-6 space-y-1 text-center text-xs text-gray-500">
-          <p>© {new Date().getFullYear()} SONIMUSIC. Tous droits réservés.</p>
-          <p>Création SONIMUSIC · {ADDRESS.line2} · Langue : Français</p>
-          <p>SONIMUSIC est une plateforme indépendante de musique soninké et mauritanienne. Elle n’a aucun lien avec Sony Music ni avec aucune autre maison de disques.</p>
+          <p>© {new Date().getFullYear()} DANBE MUSIC. Tous droits réservés.</p>
+          <p>Création DANBE MUSIC · {ADDRESS.line2} · Langue : Français</p>
+          <p>DANBE MUSIC est une plateforme indépendante de musique soninké et mauritanienne. Elle est indépendante et n’appartient à aucune maison de disques.</p>
         </div>
       </div>
     </footer>

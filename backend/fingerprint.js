@@ -1,6 +1,6 @@
-// Recherche de sons qui se ressemblent dans le catalogue de SONIMUSIC, à partir des empreintes à repères
+// Recherche de sons qui se ressemblent dans le catalogue de DANBE MUSIC, à partir des empreintes à repères
 // calculées dans le navigateur (voir frontend/src/lib/fingerprint.js : même format).
-// Ce module ne reconnaît QUE les sons déjà présents sur SONIMUSIC : il ne connaît pas la musique des autres plateformes.
+// Ce module ne reconnaît QUE les sons déjà présents sur DANBE MUSIC : il ne connaît pas la musique des autres plateformes.
 
 export const FRAME_SECONDS = 512 / 8000;
 const SHIFT = 536870912; // 2^29 : place du code dans la clé triée

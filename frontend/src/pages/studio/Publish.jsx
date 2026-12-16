@@ -52,8 +52,8 @@ const Issues = ({ errors = [], warnings = [] }) => (
   ) : null
 );
 
-const AUDIO_NOTICE = "Ce son n'est pas conforme aux normes du site. SONIMUSIC le convertit automatiquement, tu n'as rien à faire. Patiente quelques instants et ne quitte pas la page.";
-const COVER_NOTICE = "Cette image n'est pas conforme (format, taille ou forme). SONIMUSIC l'ajuste automatiquement, tu n'as rien à faire. Patiente quelques instants.";
+const AUDIO_NOTICE = "Ce son n'est pas conforme aux normes du site. DANBE MUSIC le convertit automatiquement, tu n'as rien à faire. Patiente quelques instants et ne quitte pas la page.";
+const COVER_NOTICE = "Cette image n'est pas conforme (format, taille ou forme). DANBE MUSIC l'ajuste automatiquement, tu n'as rien à faire. Patiente quelques instants.";
 const Notice = ({ text }) => (
   <p className="mt-3 flex gap-2 rounded-xl border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-sm text-sky-200"><Loader className="mt-0.5 h-4 w-4 flex-shrink-0 animate-spin" />{text}</p>
 );
@@ -421,13 +421,13 @@ const Publish = () => {
       ['samples', 'Ces titres ne contiennent aucun sample, extrait ou reprise non autorisé.'],
       ['beat', 'La production (beat) est à moi ou ma licence autorise explicitement la vente. Je peux le prouver à la demande.'],
       ['accuracy', 'Les crédits et informations fournis sont exacts. Une fausse déclaration entraîne le retrait et un avertissement.'],
-      ['commission', `J’accepte le partage des ventes : je reçois 60 % du prix de chaque vente confirmée, SONIMUSIC conserve 40 %. Mes gains me sont versés manuellement par SONIMUSIC à partir de ${PAYOUT_MIN} MRU.`],
+      ['commission', `J’accepte le partage des ventes : je reçois 60 % du prix de chaque vente confirmée, DANBE MUSIC conserve 40 %. Mes gains me sont versés manuellement par DANBE MUSIC à partir de ${PAYOUT_MIN} MRU.`],
       ['terms', 'J’accepte les conditions d’utilisation et la charte artistes.'],
     ]
     : [
       ['rights', 'Je certifie détenir les droits sur ces enregistrements, ou disposer des autorisations nécessaires.'],
       ['samples', 'Ces titres ne contiennent aucun sample, extrait ou reprise non autorisé.'],
-      ['accuracy', 'Les crédits et informations fournis sont exacts. SONIMUSIC peut retirer un titre signalé et donner un avertissement (3 avertissements = publication suspendue).'],
+      ['accuracy', 'Les crédits et informations fournis sont exacts. DANBE MUSIC peut retirer un titre signalé et donner un avertissement (3 avertissements = publication suspendue).'],
       ['terms', 'J’accepte les conditions d’utilisation et la charte artistes.'],
     ];
   const allDeclared = declarations.every(([k]) => decl[k]);
@@ -642,7 +642,7 @@ const Publish = () => {
         {step === 1 && (
           <div>
             <h2 className="text-xl font-bold text-white">Fichiers audio</h2>
-            <p className="mt-1 text-sm text-gray-400">Envoie ton son tel quel : MP3, WAV, FLAC, mais aussi M4A ou un son reçu sur WhatsApp. SONIMUSIC le met aux normes automatiquement.</p>
+            <p className="mt-1 text-sm text-gray-400">Envoie ton son tel quel : MP3, WAV, FLAC, mais aussi M4A ou un son reçu sur WhatsApp. DANBE MUSIC le met aux normes automatiquement.</p>
             <div className="mt-5">
               <Dropzone accept={AUDIO_ACCEPT} multiple={kind !== 'SINGLE' || tracks.length === 0} onFiles={addAudio} disabled={tracks.length >= KINDS[kind].max}>
                 <Upload className="h-8 w-8 text-amber-400" />
@@ -710,7 +710,7 @@ const Publish = () => {
         {step === 2 && (
           <div>
             <h2 className="flex flex-wrap items-center gap-2 text-xl font-bold text-white">Pochette {rejection && fixParts.cover && <FixTag />}</h2>
-            <p className="mt-1 text-sm text-gray-400">Envoie ton image comme elle est : si elle n’est pas carrée, trop petite ou dans un autre format, SONIMUSIC l’ajuste automatiquement, sans la couper. Idéal : 3000 × 3000 px. Pas de texte flou, de logo de marque, de lien web, de numéro de téléphone ni de contenu choquant.</p>
+            <p className="mt-1 text-sm text-gray-400">Envoie ton image comme elle est : si elle n’est pas carrée, trop petite ou dans un autre format, DANBE MUSIC l’ajuste automatiquement, sans la couper. Idéal : 3000 × 3000 px. Pas de texte flou, de logo de marque, de lien web, de numéro de téléphone ni de contenu choquant.</p>
             <div className="mt-5 grid gap-6 sm:grid-cols-[240px_1fr]">
               <div className="aspect-square overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]">
                 {cover?.previewUrl ? <img src={cover.previewUrl} alt="Aperçu de la pochette" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center"><Image className="h-12 w-12 text-gray-600" /></div>}
@@ -765,7 +765,7 @@ const Publish = () => {
                 <div className="sm:col-span-2"><label className={label} htmlFor="r-desc">Description (facultatif)</label><textarea id="r-desc" rows={3} className={`${input} resize-y`} maxLength={2000} value={info.description} onChange={setI('description')} placeholder="L’histoire du projet, les remerciements…" /></div>
                 <label className="flex items-center gap-3 text-sm text-gray-300 sm:col-span-2"><input type="checkbox" checked={info.explicit} onChange={setI('explicit')} className="h-4 w-4 accent-amber-500" />Contenu explicite (langage cru, violence…)</label>
               </div>
-              <p className="mt-3 text-xs text-gray-500">Pas de code UPC ? Ce n’est pas obligatoire : SONIMUSIC attribue une référence interne à chaque sortie.</p>
+              <p className="mt-3 text-xs text-gray-500">Pas de code UPC ? Ce n’est pas obligatoire : DANBE MUSIC attribue une référence interne à chaque sortie.</p>
             </section>
 
             <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
@@ -801,7 +801,7 @@ const Publish = () => {
                     )}</div>
                   <div><label className={label} htmlFor="r-dl">Téléchargement possible à partir du (facultatif)</label>
                     <input id="r-dl" type="datetime-local" className={input} value={info.downloadAt} min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)} onChange={setI('downloadAt')} />
-                    <p className="mt-1 text-xs text-gray-400">Avant cette date, les acheteurs peuvent seulement écouter sur SONIMUSIC, sans télécharger. Pratique si tu vends le projet avant sa sortie sur YouTube.</p></div>
+                    <p className="mt-1 text-xs text-gray-400">Avant cette date, les acheteurs peuvent seulement écouter sur DANBE MUSIC, sans télécharger. Pratique si tu vends le projet avant sa sortie sur YouTube.</p></div>
                 </div>
                 <p className={`${label} mt-5`}>Origine de la production (beat)</p>
                 <div className="grid gap-2 sm:grid-cols-2">

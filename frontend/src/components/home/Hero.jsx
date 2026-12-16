@@ -5,7 +5,7 @@ import { mediaUrl } from '../../lib/api';
 import { PARTNERS, poster, Action } from './Partners';
 import { useDataSaver } from '../../lib/useDataSaver';
 
-// Bannière d'accueil : les messages SONIMUSIC alternent avec les affiches des partenaires
+// Bannière d'accueil : les messages DANBE MUSIC alternent avec les affiches des partenaires
 // (Andu-Xara, Micro100filtre, Xara-Motion-Label). Fondu, zoom lent, reflet, barre de progression,
 // pause au survol, glisser au doigt.
 const DURATION = 7000;

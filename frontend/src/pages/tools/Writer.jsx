@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../../lib/api';
 import useSeo from '../../lib/useSeo';
 
-const GREETING = 'Bonjour ! Je suis le rédacteur de SONIMUSIC. Que veux-tu faire ?';
+const GREETING = 'Bonjour ! Je suis le rédacteur de DANBE MUSIC. Que veux-tu faire ?';
 const START = [
   'Écrire ma biographie',
   'Écrire un texte pour annoncer ma sortie',

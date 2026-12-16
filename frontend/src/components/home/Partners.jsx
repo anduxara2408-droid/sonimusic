@@ -56,7 +56,7 @@ export const PARTNERS = [
     ring: 'ring-rose-600/40',
     actions: [
       { label: 'Adhérer au label', to: '/xara-motion-label#adherer', primary: true },
-      { label: 'WhatsApp', href: 'https://wa.me/22249037697?text=' + encodeURIComponent('Bonjour Xara-Motion-Label, je vous contacte depuis SONIMUSIC.'), whatsapp: true },
+      { label: 'WhatsApp', href: 'https://wa.me/22249037697?text=' + encodeURIComponent('Bonjour Xara-Motion-Label, je vous contacte depuis DANBE MUSIC.'), whatsapp: true },
     ],
   },
 ];

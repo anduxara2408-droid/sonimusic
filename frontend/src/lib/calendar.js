@@ -11,7 +11,7 @@ export const googleCalendarUrl = ({ title, date, details, url }) => {
 
 export const downloadIcs = ({ title, date, details, url, id }) => {
   const lines = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SONIMUSIC//FR', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//DANBE MUSIC//FR', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
     `UID:${id || ymd(date)}-${Date.now()}@sonimusic.online`,
     `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
     `DTSTART;VALUE=DATE:${ymd(date)}`, `DTEND;VALUE=DATE:${nextDay(date)}`,

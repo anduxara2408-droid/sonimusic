@@ -34,8 +34,8 @@ export const CertifiedInfo = ({ name, teamVerified, className = 'h-6 w-6' }) => 
           <div className="flex items-center gap-3"><VerifiedBadge className="h-10 w-10" /><h2 className="text-lg font-black text-white">Compte certifié</h2></div>
           <p className="mt-4 text-sm leading-relaxed text-gray-200">
             {teamVerified
-              ? <>Le compte de <b>{name}</b> a été certifié par l’équipe SONIMUSIC.</>
-              : <><b>{name}</b> a activé la certification SONIMUSIC.</>}
+              ? <>Le compte de <b>{name}</b> a été certifié par l’équipe DANBE MUSIC.</>
+              : <><b>{name}</b> a activé la certification DANBE MUSIC.</>}
           </p>
           <p className="mt-3 text-sm font-semibold text-white">Ce que cela veut dire :</p>
           <ul className="mt-2 space-y-2 text-sm text-gray-300">
@@ -60,10 +60,10 @@ export const FounderInfo = ({ name, note, since, className = '' }) => {
         <Modal onClose={() => setOpen(false)}>
           <FounderPill />
           <h2 className="mt-3 text-lg font-black text-white">Artiste fondateur</h2>
-          <p className="mt-3 text-sm leading-relaxed text-gray-200"><b>{name}</b> fait partie des premiers artistes qui ont rejoint SONIMUSIC avant son lancement officiel et ont cru au projet dès le début.</p>
+          <p className="mt-3 text-sm leading-relaxed text-gray-200"><b>{name}</b> fait partie des premiers artistes qui ont rejoint DANBE MUSIC avant son lancement officiel et ont cru au projet dès le début.</p>
           <p className="mt-3 text-sm font-semibold text-white">Comment ce badge s’obtient :</p>
           <ul className="mt-2 space-y-2 text-sm text-gray-300">
-            <li>• Il est donné uniquement par l’équipe SONIMUSIC, à la main.</li>
+            <li>• Il est donné uniquement par l’équipe DANBE MUSIC, à la main.</li>
             <li>• Il ne s’achète pas et ne se demande pas par abonnement.</li>
             <li>• Le nombre d’artistes fondateurs est limité.</li>
           </ul>

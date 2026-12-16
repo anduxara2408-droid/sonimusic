@@ -224,7 +224,7 @@ export function registerSecurityRoutes(app, deps) {
     const links = alertLinks(id);
     pushNotify(pool, u.id, { type: 'security', title: 'Tentatives de connexion bloquées', message: `${LOCK_MINUTES} minutes de blocage après plusieurs mots de passe faux. Si ce n’était pas toi, change ton mot de passe.`, link: '/settings?tab=securite' });
     securityMail(u, {
-      subject: 'Tentatives de connexion à ton compte SONIMUSIC',
+      subject: 'Tentatives de connexion à ton compte DANBE MUSIC',
       title: 'Quelqu’un essaie de se connecter',
       accent: 'red',
       body: para(`Il y a eu ${MAX_FAILED} essais de mot de passe incorrects sur ton compte. Par sécurité, la connexion est bloquée pendant ${LOCK_MINUTES} minutes.`)
@@ -274,11 +274,11 @@ export function registerSecurityRoutes(app, deps) {
   };
 
   const sendCodeMail = (u, code) => securityMail(u, {
-    subject: `${code} est ton code de connexion SONIMUSIC`,
+    subject: `${code} est ton code de connexion DANBE MUSIC`,
     title: 'Ton code de connexion',
     body: para('Voici ton code pour terminer la connexion. Il est valable 10 minutes.')
       + `<p style="margin:18px 0;font-size:34px;font-weight:800;letter-spacing:10px;color:#ffffff;text-align:center">${code}</p>`
-      + para('Ne le donne à personne, même à quelqu’un qui dit faire partie de l’équipe SONIMUSIC. Si tu n’as pas essayé de te connecter, change ton mot de passe.'),
+      + para('Ne le donne à personne, même à quelqu’un qui dit faire partie de l’équipe DANBE MUSIC. Si tu n’as pas essayé de te connecter, change ton mot de passe.'),
   });
 
   // Enregistre l'appareil ; alerte par e-mail si c'est une première connexion depuis cet appareil.
@@ -305,7 +305,7 @@ export function registerSecurityRoutes(app, deps) {
       pushNotify(pool, u.id, { type: 'security', title: 'Nouvelle connexion', message: `Connexion depuis ${info.label}${location ? ` (${location})` : ''}. Pas toi ? Va dans Paramètres, Sécurité.`, link: '/settings?tab=securite' });
       const links = alertLinks(evId);
       securityMail(u, {
-        subject: 'Nouvelle connexion à ton compte SONIMUSIC',
+        subject: 'Nouvelle connexion à ton compte DANBE MUSIC',
         title: 'Nouvelle connexion détectée',
         body: para('Ton compte vient d’être utilisé sur un appareil où tu ne t’étais jamais connecté.')
           + detailsList({ ...info, location })
@@ -324,7 +324,7 @@ export function registerSecurityRoutes(app, deps) {
     await pool.query(`UPDATE "Song" SET status = 'ACCEPTED' WHERE "artistId" = $1 AND status = 'ACCOUNT_HIDDEN'`, [u.id]);
     invalidateUserCache(u.id);
     securityMail(u, {
-      subject: 'Ton compte SONIMUSIC est de nouveau actif',
+      subject: 'Ton compte DANBE MUSIC est de nouveau actif',
       title: 'Suspension terminée',
       accent: 'green',
       body: para('La période de suspension de ton compte est terminée. Tu peux de nouveau te connecter, et ta musique est de nouveau visible.')
@@ -499,8 +499,8 @@ export function registerSecurityRoutes(app, deps) {
     if (!(await checkPassword(u, req.body?.password))) return res.status(400).json({ error: 'Mot de passe incorrect' });
     const secret = b32encode(crypto.randomBytes(20));
     await pool.query('UPDATE "User" SET "totpPending" = $1 WHERE id = $2', [seal(secret), u.id]);
-    const label = encodeURIComponent(`SONIMUSIC:${u.email}`);
-    res.json({ secret: secret.replace(/(.{4})/g, '$1 ').trim(), otpauthUrl: `otpauth://totp/${label}?secret=${secret}&issuer=SONIMUSIC&digits=6&period=30` });
+    const label = encodeURIComponent(`DANBE MUSIC:${u.email}`);
+    res.json({ secret: secret.replace(/(.{4})/g, '$1 ').trim(), otpauthUrl: `otpauth://totp/${label}?secret=${secret}&issuer=DANBE MUSIC&digits=6&period=30` });
   });
 
   app.post('/api/security/2fa/totp/confirm', authenticateToken, codeLimiter, async (req, res) => {

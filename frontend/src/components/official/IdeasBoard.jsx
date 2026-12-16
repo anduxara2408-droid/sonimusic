@@ -29,7 +29,7 @@ const Admin = ({ idea, onDone }) => {
   );
 };
 
-// Boîte à idées : chacun propose, vote, et SONIMUSIC répond.
+// Boîte à idées : chacun propose, vote, et DANBE MUSIC répond.
 const IdeasBoard = () => {
   const { user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
@@ -104,7 +104,7 @@ const IdeasBoard = () => {
                   </div>
                   {i.body && <p className="mt-1 whitespace-pre-line break-words text-sm text-gray-300">{i.body}</p>}
                   <p className="mt-1 text-xs text-gray-500">Proposée par {i.author}</p>
-                  {i.reply && <p className="mt-2 rounded-xl bg-amber-500/10 px-3 py-2 text-sm text-amber-100"><b>Réponse de SONIMUSIC :</b> {i.reply}</p>}
+                  {i.reply && <p className="mt-2 rounded-xl bg-amber-500/10 px-3 py-2 text-sm text-amber-100"><b>Réponse de DANBE MUSIC :</b> {i.reply}</p>}
                   {isAdmin && <Admin idea={i} onDone={load} />}
                   {(isAdmin || (user?.id === i.userId && i.status === 'NEW')) && (
                     <button type="button" onClick={() => remove(i)} className="mt-2 inline-flex items-center gap-1 text-[11px] text-gray-500 hover:text-red-300"><Trash2 className="h-3 w-3" />Supprimer</button>

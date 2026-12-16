@@ -1,4 +1,4 @@
-// Espace artiste (statistiques) et radio SONIMUSIC 24h/24.
+// Espace artiste (statistiques) et radio DANBE MUSIC 24h/24.
 //
 // La radio n'a besoin d'aucun service payant : le serveur calcule, à partir de l'heure,
 // quel titre du catalogue passe en ce moment et à quelle seconde. Tous les auditeurs
@@ -106,7 +106,7 @@ export function registerStudioRoutes(app, deps) {
       if (current.artistId && current.id !== lastOnAir) {
         lastOnAir = current.id;
         notify(pool, current.artistId, {
-          type: 'radio', title: 'Ton titre passe sur la radio', message: `« ${current.title} » passe en ce moment sur la radio SONIMUSIC.`, link: '/radio',
+          type: 'radio', title: 'Ton titre passe sur la radio', message: `« ${current.title} » passe en ce moment sur la radio DANBE MUSIC.`, link: '/radio',
           dedupeKey: `radio-${current.artistId}-${new Date().toISOString().slice(0, 10)}`,
         });
       }

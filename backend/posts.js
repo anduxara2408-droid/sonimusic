@@ -1,4 +1,4 @@
-// Publications officielles : le compte SONIMUSIC (@sonimusic) partage ses nouveautés sur son profil
+// Publications officielles : le compte DANBE MUSIC (@sonimusic) partage ses nouveautés sur son profil
 // (affiches, nouveautés, maintenance…), avec réactions, commentaires et partage. Publiées depuis l'administration
 // (le compte admin reste caché du réseau social) ; chaque publication peut prévenir tout le monde.
 import crypto from 'crypto';
@@ -158,7 +158,7 @@ export function registerPostRoutes(app, { pool, authenticateToken, optionalAuth,
   const postLimiter = rateLimit({ name: 'official-post', windowMs: 60 * 60 * 1000, max: 20 });
   app.post('/api/admin/official/posts', authenticateToken, requireAdmin, postLimiter, wrap(async (req, res) => {
     const id = await officialId();
-    if (!id) return res.status(409).json({ error: 'Le compte officiel SONIMUSIC (@sonimusic) est introuvable.' });
+    if (!id) return res.status(409).json({ error: 'Le compte officiel DANBE MUSIC (@sonimusic) est introuvable.' });
     const title = clean(req.body?.title, 100);
     const body = clean(req.body?.body, 2000);
     if (title.length < 3 || body.length < 5) return res.status(400).json({ error: 'Écris un titre et un texte.' });
@@ -180,7 +180,7 @@ export function registerPostRoutes(app, { pool, authenticateToken, optionalAuth,
       [title, body, linkUrl, linkLabel, kind, imageUrl, pinned, commentsOn],
     );
     const note = {
-      type: 'info', title: `${kind === 'maintenance' ? 'Maintenance' : 'SONIMUSIC'} : ${title}`.slice(0, 140), message: body,
+      type: 'info', title: `${kind === 'maintenance' ? 'Maintenance' : 'DANBE MUSIC'} : ${title}`.slice(0, 140), message: body,
       link: `/label/${id}#post-${r.rows[0].id}`, actorId: id, dedupeKey: `official-post:${r.rows[0].id}`,
     };
     if (audience === 'all') await notifyEveryone(pool, note);

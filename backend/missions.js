@@ -21,7 +21,7 @@ export const MISSIONS = [
   { id: 'follower10', metric: 'followers', target: 10, title: '10 abonnés', hint: 'Partage ton lien dans tes statuts WhatsApp et sur tes réseaux.', link: '/settings?tab=profil' },
   { id: 'follower100', metric: 'followers', target: 100, title: '100 abonnés', hint: 'Une communauté qui grandit.', link: '/settings?tab=profil' },
   { id: 'plays100', metric: 'plays', target: 100, title: '100 écoutes', hint: 'Tes titres ont été écoutés 100 fois.', link: '/artist-dashboard' },
-  { id: 'plays1000', metric: 'plays', target: 1000, title: '1 000 écoutes', hint: 'Mille écoutes sur SONIMUSIC.', link: '/artist-dashboard' },
+  { id: 'plays1000', metric: 'plays', target: 1000, title: '1 000 écoutes', hint: 'Mille écoutes sur DANBE MUSIC.', link: '/artist-dashboard' },
 ];
 
 // Mesures de tous les artistes demandés (ou de tous les artistes actifs si ids est vide).

@@ -299,7 +299,7 @@ const Chat = ({ id, onChanged }) => {
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4" onClick={() => setMenu(false)}>
         <div className="mx-auto mb-4 max-w-sm rounded-xl bg-emerald-500/[0.07] p-3 text-center text-[11px] text-emerald-200/80">
           <ShieldCheck className="mx-auto mb-1 h-4 w-4" />
-          Les messages sont chiffrés de bout en bout. Personne en dehors de cette conversation, pas même SONIMUSIC, ne peut les lire.
+          Les messages sont chiffrés de bout en bout. Personne en dehors de cette conversation, pas même DANBE MUSIC, ne peut les lire.
         </div>
         {msgs.map((m) => {
           const mine = m.senderId === user.id;

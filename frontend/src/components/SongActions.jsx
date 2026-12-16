@@ -45,7 +45,7 @@ export const ShareButton = ({ song, size = 'md' }) => {
   const [copied, setCopied] = useState(false);
   const icon = size === 'sm' ? 'w-4 h-4' : 'w-5 h-5';
   const url = shareUrl('song', song.id);
-  const text = `Écoute « ${song.title} » sur SONIMUSIC`;
+  const text = `Écoute « ${song.title} » sur DANBE MUSIC`;
   const record = (channel) => api.post(`/api/songs/${song.id}/share`, { channel }).catch(() => {});
 
   const click = async (e) => {

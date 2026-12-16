@@ -16,7 +16,7 @@ const Prompt = ({ onClose, what }) => (
     <div className="relative w-full max-w-sm rounded-3xl border border-white/10 bg-[#141416] p-6 text-center shadow-2xl" onClick={(e) => e.stopPropagation()}>
       <button type="button" onClick={onClose} className="absolute right-3 top-3 rounded-full p-1.5 text-gray-400 hover:bg-white/10 hover:text-white" aria-label="Fermer"><X className="h-5 w-5" /></button>
       <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-500/15 text-amber-400"><Lock className="h-6 w-6" /></span>
-      <h2 className="mt-4 text-xl font-black text-white">Rejoins SONIMUSIC</h2>
+      <h2 className="mt-4 text-xl font-black text-white">Rejoins DANBE MUSIC</h2>
       <p className="mt-2 text-sm text-gray-300">Pour voir {what}, crée ton compte gratuit. C’est rapide et sans carte bancaire.</p>
       <div className="mt-5 flex flex-col gap-2">
         <Link to="/register" className="rounded-full bg-amber-500 py-3 text-sm font-extrabold text-black hover:bg-amber-400">Créer mon compte</Link>

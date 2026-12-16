@@ -58,7 +58,7 @@ export const QuickActions = ({ publicUrl, official = false }) => {
   const share = async () => {
     const url = `${window.location.origin}${publicUrl}`;
     try {
-      if (navigator.share) await navigator.share({ url, title: 'SONIMUSIC' });
+      if (navigator.share) await navigator.share({ url, title: 'DANBE MUSIC' });
       else { await navigator.clipboard.writeText(url); window.alert('Lien copié.'); }
     } catch { /* partage annulé */ }
   };
@@ -99,7 +99,7 @@ export const RevenueCard = () => {
           <div><p className="text-xs text-gray-400">30 jours</p><p className="text-lg font-black text-white">{mru(d.earned30)}</p></div>
         </div>
       ) : <p className="mt-2 text-sm text-gray-300">Sur chaque vente confirmée, tu reçois <b className="text-white">60 %</b> du prix.</p>}
-      <p className="mt-3 text-xs text-gray-500">Versements faits par l’équipe SONIMUSIC dès 500 MRU de solde, sur Bankily, Masrvi ou Wave.</p>
+      <p className="mt-3 text-xs text-gray-500">Versements faits par l’équipe DANBE MUSIC dès 500 MRU de solde, sur Bankily, Masrvi ou Wave.</p>
     </section>
   );
 };

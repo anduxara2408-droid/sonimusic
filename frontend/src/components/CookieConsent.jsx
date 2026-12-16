@@ -68,7 +68,7 @@ const CookieConsent = () => {
           <div className="min-w-0">
             <h2 className="text-base font-bold text-white">Nous protégeons tes données</h2>
             <p className="mt-2 text-sm leading-relaxed text-gray-300">
-              SONIMUSIC utilise des cookies indispensables pour te garder connecté, mémoriser tes réglages et sécuriser le site.
+              DANBE MUSIC utilise des cookies indispensables pour te garder connecté, mémoriser tes réglages et sécuriser le site.
               Avec ton accord, nous utilisons aussi des cookies de mesure d'audience, de personnalisation et de publicité (Google AdSense). Nous ne vendons jamais tes données.
               Tu peux changer d'avis à tout moment depuis « Gestionnaire de cookies » en bas du site.{' '}
               <Link to="/cookies" className="text-amber-400 underline" onClick={() => setOpen(false)}>Politique cookies</Link>

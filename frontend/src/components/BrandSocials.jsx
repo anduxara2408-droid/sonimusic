@@ -5,7 +5,7 @@ import SocialIcon from './social/SocialIcon';
 
 const ORDER = ['facebook', 'instagram', 'tiktok', 'youtube', 'x'];
 
-// Comptes officiels de SONIMUSIC : n'affiche que les réseaux dont le lien est renseigné dans l'administration.
+// Comptes officiels de DANBE MUSIC : n'affiche que les réseaux dont le lien est renseigné dans l'administration.
 export default function BrandSocials({ className = '' }) {
   const [links, setLinks] = useState([]);
   useEffect(() => {
@@ -16,7 +16,7 @@ export default function BrandSocials({ className = '' }) {
   const list = ORDER.map((k) => links.find((l) => l.key === k)).filter(Boolean);
   if (!list.length) return null;
   return (
-    <ul className={`flex flex-wrap items-center gap-2 ${className}`} aria-label="SONIMUSIC sur les réseaux sociaux">
+    <ul className={`flex flex-wrap items-center gap-2 ${className}`} aria-label="DANBE MUSIC sur les réseaux sociaux">
       {list.map((l) => {
         const meta = SOCIAL_NETWORKS.find((n) => n.key === l.key);
         return (
@@ -25,7 +25,7 @@ export default function BrandSocials({ className = '' }) {
               href={l.url}
               target="_blank"
               rel="noopener noreferrer me"
-              aria-label={`SONIMUSIC sur ${l.label}`}
+              aria-label={`DANBE MUSIC sur ${l.label}`}
               title={l.label}
               className={`flex h-9 w-9 items-center justify-center rounded-full text-white transition hover:scale-110 ${meta?.color || 'bg-white/10'}`}
             >

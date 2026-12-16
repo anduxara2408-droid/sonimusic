@@ -181,7 +181,7 @@ const SocialTab = ({ data, onSaved }) => {
             Afficher sur mon profil
           </label>
         </div>
-        <p className="mt-1 text-xs text-gray-500">S’il n’est pas affiché, ton numéro reste privé et sert uniquement à l’équipe SONIMUSIC (paiements, sécurité).</p>
+        <p className="mt-1 text-xs text-gray-500">S’il n’est pas affiché, ton numéro reste privé et sert uniquement à l’équipe DANBE MUSIC (paiements, sécurité).</p>
       </div>
       <div>
         <label className={label} htmlFor="s-mail">E-mail de contact (public)</label>
@@ -346,7 +346,7 @@ const HandleCard = ({ data, onSaved }) => {
     <form onSubmit={save} className={`${card} mb-6 space-y-3`}>
       <div>
         <h3 className="font-bold text-white">Identifiant</h3>
-        <p className="text-xs text-gray-500">Ton nom unique sur SONIMUSIC : on peut te retrouver avec @{u.handle || 'identifiant'} dans la recherche.</p>
+        <p className="text-xs text-gray-500">Ton nom unique sur DANBE MUSIC : on peut te retrouver avec @{u.handle || 'identifiant'} dans la recherche.</p>
       </div>
       <div className="flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
@@ -526,7 +526,7 @@ const CloseTab = ({ data }) => {
         <>
           <div>
             <h3 className="font-bold text-white">Pourquoi veux-tu partir ?</h3>
-            <p className="text-sm text-gray-400">Ta réponse nous aide à améliorer SONIMUSIC.</p>
+            <p className="text-sm text-gray-400">Ta réponse nous aide à améliorer DANBE MUSIC.</p>
           </div>
           <div className="space-y-2">
             {Object.entries(data.closeReasons).map(([k, v]) => (

@@ -128,7 +128,7 @@ export const announceCredits = async (pool, releaseId, { sendEmail, frontendUrl,
       // eslint-disable-next-line no-await-in-loop
       const n = await notify(pool, id, { type: 'release', title: 'Tu es en featuring', actorId: r.artistId, link: `/release/${r.id}`, message: `${r.who} t’a crédité en featuring sur « ${r.title} ».`, dedupeKey: `feat:${r.id}` });
       // eslint-disable-next-line no-await-in-loop
-      if (n) await mailTo(id, `Tu es en featuring sur « ${r.title} »`, 'Tu es crédité en featuring', para(`<b>${esc(r.who)}</b> t’a crédité en featuring sur « <b>${esc(r.title)}</b> », maintenant en ligne sur SONIMUSIC. La sortie apparaît aussi sur ton profil.`), `/release/${r.id}`);
+      if (n) await mailTo(id, `Tu es en featuring sur « ${r.title} »`, 'Tu es crédité en featuring', para(`<b>${esc(r.who)}</b> t’a crédité en featuring sur « <b>${esc(r.title)}</b> », maintenant en ligne sur DANBE MUSIC. La sortie apparaît aussi sur ton profil.`), `/release/${r.id}`);
     }
   }
 };

@@ -51,7 +51,7 @@ export function registerCallRoutes(app, deps) {
     for (const call of calls.values()) {
       if (call.state === 'ringing' && now - call.createdAt > RING_MS) {
         finish(call, 'timeout');
-        pushNotify(pool, call.to, { type: 'call', title: 'Appel manqué', message: 'Quelqu’un a essayé de t’appeler sur SONIMUSIC.', actorId: call.from, link: '/messages' }).catch(() => {});
+        pushNotify(pool, call.to, { type: 'call', title: 'Appel manqué', message: 'Quelqu’un a essayé de t’appeler sur DANBE MUSIC.', actorId: call.from, link: '/messages' }).catch(() => {});
       } else if (call.state === 'active' && now - call.acceptedAt > MAX_CALL_MS) finish(call, 'end');
     }
     for (const [uid, q] of queues) {

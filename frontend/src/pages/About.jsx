@@ -1,7 +1,7 @@
 import React from 'react';
 import { PHONES, telHref } from '../lib/brand';
 import { Link } from 'react-router-dom';
-import logo from '/images/logo-sonimusic.jpg';
+import logo from '/images/logo-danbe.jpg';
 
 function About() {
   return (
@@ -10,8 +10,8 @@ function About() {
         
         {/* En-tête */}
         <div className="text-center mb-12">
-          <img src={logo} alt="SONIMUSIC" className="w-24 h-24 mx-auto object-contain" />
-          <h1 className="text-4xl font-bold text-white mt-4">À propos de SONIMUSIC</h1>
+          <img src={logo} alt="DANBE MUSIC" className="w-24 h-24 mx-auto object-contain" />
+          <h1 className="text-4xl font-bold text-white mt-4">À propos de DANBE MUSIC</h1>
           <p className="text-gray-400 mt-2">La plateforme qui valorise les artistes africains</p>
         </div>
 
@@ -19,7 +19,7 @@ function About() {
         <div className="bg-gray-900/50 rounded-2xl p-8 border border-gray-800/50 mb-8">
           <h2 className="text-2xl font-bold text-[#c9a25c] mb-4">Notre mission</h2>
           <p className="text-gray-300 leading-relaxed">
-            SONIMUSIC est une plateforme musicale dédiée à la valorisation des artistes africains. 
+            DANBE MUSIC est une plateforme musicale dédiée à la valorisation des artistes africains. 
             Notre mission est de donner une visibilité mondiale aux talents du continent africain, 
             en particulier ceux des communautés soninké et mandingue.
           </p>
@@ -55,7 +55,7 @@ function About() {
         <div className="bg-gray-900/50 rounded-2xl p-8 border border-gray-800/50 mb-8">
           <h2 className="text-2xl font-bold text-[#c9a25c] mb-4">L'équipe</h2>
           <p className="text-gray-300 leading-relaxed">
-            SONIMUSIC est porté par une équipe passionnée de musique et de technologie, 
+            DANBE MUSIC est porté par une équipe passionnée de musique et de technologie, 
             animée par la volonté de faire rayonner la culture africaine à travers le monde.
           </p>
         </div>

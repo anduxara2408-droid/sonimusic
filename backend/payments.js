@@ -443,7 +443,7 @@ export function registerPaymentRoutes(app, deps) {
     if (buyer && o.kind === 'BADGE') {
       const b = o.badge;
       notify(buyer.id, 'Certification payée', b.extended ? 'Un mois de plus a été ajouté à ta certification.' : `Ton badge et toutes les fonctions s’activent dans ${ACTIVATION_DELAY_MIN} minutes.`, '/certification');
-      mail(buyer.email, `Paiement confirmé : certification SONIMUSIC (${o.ref})`, {
+      mail(buyer.email, `Paiement confirmé : certification DANBE MUSIC (${o.ref})`, {
         badge: 'Certification', title: 'Paiement confirmé, merci !', accent: 'blue',
         bodyHtml: hello(buyer.artistName || buyer.name)
           + para('Ton paiement est bien reçu. Voici ce qui se passe maintenant :')
@@ -457,15 +457,15 @@ export function registerPaymentRoutes(app, deps) {
       });
     } else if (buyer && o.kind === 'TIP') {
       notify(buyer.id, 'Pourboire envoyé', `Merci ! Ton pourboire de ${o.amount} MRU a bien été reçu.`, o.artistId ? `/artist/${o.artistId}` : '/');
-      mail(buyer.email, `Reçu SONIMUSIC : ${o.title} (${o.ref})`, {
+      mail(buyer.email, `Reçu DANBE MUSIC : ${o.title} (${o.ref})`, {
         badge: 'Reçu', title: 'Merci de soutenir l’artiste', accent: 'green',
         bodyHtml: hello(buyer.name) + para(`Ton pourboire est bien reçu. Presque tout va directement à l’artiste.`)
           + box([`Référence : <b>${o.ref}</b>`, esc(o.title), `Montant : ${o.amount.toLocaleString('fr-FR')} MRU`, `Date : ${fmtDate(new Date())}`].join('<br>')),
-        cta: { label: 'Retourner sur SONIMUSIC', url: `${frontendUrl}${o.artistId ? `/artist/${o.artistId}` : ''}` },
+        cta: { label: 'Retourner sur DANBE MUSIC', url: `${frontendUrl}${o.artistId ? `/artist/${o.artistId}` : ''}` },
       });
     } else if (buyer) {
       notify(buyer.id, o.preorder ? 'Précommande confirmée' : 'Achat confirmé', o.preorder ? `« ${o.title} » sera disponible le ${when} dans Mes achats.` : `« ${o.title} » est disponible dans Mes achats.`, '/achats');
-      mail(buyer.email, `Reçu SONIMUSIC : ${o.title} (${o.ref})`, {
+      mail(buyer.email, `Reçu DANBE MUSIC : ${o.title} (${o.ref})`, {
         badge: 'Reçu', title: 'Merci pour ton achat', accent: 'green',
         bodyHtml: hello(buyer.name) + para(o.preorder ? `Ta précommande est confirmée. « <b>${esc(o.title)}</b> » sortira le <b>${when}</b> : tu seras prévenu(e) et pourras l’écouter et la télécharger dans « Mes achats » dès ce jour-là. Si la sortie est annulée, tu es remboursé(e).` : o.beatLicenseId ? `Ton paiement est confirmé. <b>${esc(o.title)}</b> : fichiers et contrat de licence sont dans « Mes achats ».` : `Ton paiement est confirmé. « <b>${esc(o.title)}</b> » est à toi : écoute complète et téléchargement dans « Mes achats ».`)
           + box([
@@ -480,7 +480,7 @@ export function registerPaymentRoutes(app, deps) {
     const artist = o.artistId && (await getUser(o.artistId));
     if (artist && o.kind === 'TIP') {
       notify(artist.id, 'Pourboire reçu', `Un fan t’a envoyé un pourboire : +${o.artistShare} MRU sur ton solde.`, '/revenus');
-      mail(artist.email, 'Tu as reçu un pourboire sur SONIMUSIC', {
+      mail(artist.email, 'Tu as reçu un pourboire sur DANBE MUSIC', {
         badge: 'Pourboire', title: 'Un fan te soutient', accent: 'gold',
         bodyHtml: hello(artist.artistName || artist.name) + para(`Un fan vient de t’envoyer un pourboire : <b>+${o.artistShare.toLocaleString('fr-FR')} MRU</b> ont été ajoutés à ton solde.`)
           + para(`Tu peux demander un versement depuis ton espace dès ${PAYOUT_MIN} MRU de solde.`),
@@ -671,7 +671,7 @@ export function registerPaymentRoutes(app, deps) {
       mail(u.email, 'Demande de versement reçue', {
         badge: 'Revenus', title: 'Demande de versement reçue', accent: 'blue',
         bodyHtml: hello(u.artistName || u.name) + para(`Nous avons bien reçu ta demande de versement de <b>${amount.toLocaleString('fr-FR')} MRU</b> sur ${METHOD_CATALOG[method].name} (${esc(phone)}).`)
-          + para('Les versements sont faits à la main par l’équipe SONIMUSIC, en général sous 72 heures ouvrées. Tu recevras un e-mail avec la référence du transfert.'),
+          + para('Les versements sont faits à la main par l’équipe DANBE MUSIC, en général sous 72 heures ouvrées. Tu recevras un e-mail avec la référence du transfert.'),
         cta: { label: 'Voir mes revenus', url: `${frontendUrl}/revenus` },
       });
       notifyAdmins(pool, { type: 'payout', title: 'Versement demandé', message: `${u.artistName || u.name} demande ${amount} MRU sur ${METHOD_CATALOG[method].name}.`, link: '/admin/payments', dedupeKey: `payout:${p.id}` });

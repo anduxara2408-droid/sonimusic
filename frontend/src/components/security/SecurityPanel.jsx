@@ -24,7 +24,7 @@ const EVENTS = {
 const BackupCodes = ({ codes, onClose }) => {
   const copy = () => navigator.clipboard?.writeText(codes.join('\n')).catch(() => {});
   const download = () => {
-    const blob = new Blob([`Codes de secours SONIMUSIC\nChaque code ne fonctionne qu'une fois.\n\n${codes.join('\n')}\n`], { type: 'text/plain' });
+    const blob = new Blob([`Codes de secours DANBE MUSIC\nChaque code ne fonctionne qu'une fois.\n\n${codes.join('\n')}\n`], { type: 'text/plain' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'sonimusic-codes-de-secours.txt'; a.click();
   };
   return (
@@ -239,7 +239,7 @@ const Passkeys = () => {
         <ShieldCheck className="mt-0.5 h-6 w-6 flex-shrink-0 text-sky-400" />
         <div>
           <h3 className="text-lg font-bold text-white">Clé de sécurité, empreinte ou visage</h3>
-          <p className="mt-1 text-sm text-gray-400">Connecte-toi en touchant ton capteur d’empreinte ou en regardant ton téléphone, sans mot de passe. Ton empreinte et ton visage restent sur ton appareil : SONIMUSIC ne les reçoit jamais.</p>
+          <p className="mt-1 text-sm text-gray-400">Connecte-toi en touchant ton capteur d’empreinte ou en regardant ton téléphone, sans mot de passe. Ton empreinte et ton visage restent sur ton appareil : DANBE MUSIC ne les reçoit jamais.</p>
         </div>
       </div>
       {!d.certified ? (

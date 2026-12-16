@@ -28,13 +28,13 @@ export const RadioButton = () => (
   <Link to="/radio" className="flex items-center justify-between gap-3 rounded-2xl border border-rose-500/30 bg-gradient-to-r from-rose-600/20 to-amber-600/10 p-4 transition hover:border-rose-400/60">
     <span className="flex items-center gap-3">
       <span className="flex h-11 w-11 items-center justify-center rounded-full bg-rose-500 text-white"><RadioIcon className="h-5 w-5" /></span>
-      <span><b className="block text-white">Radio SONIMUSIC</b><span className="text-xs text-gray-300">Écouter en direct, 24 h sur 24</span></span>
+      <span><b className="block text-white">Radio DANBE MUSIC</b><span className="text-xs text-gray-300">Écouter en direct, 24 h sur 24</span></span>
     </span>
     <span className="rounded-full bg-white px-4 py-1.5 text-xs font-extrabold text-black">Écouter</span>
   </Link>
 );
 
-// Coup de coeur : un titre choisi par SONIMUSIC, jouable sans quitter le profil.
+// Coup de coeur : un titre choisi par DANBE MUSIC, jouable sans quitter le profil.
 const CoupDeCoeur = ({ coup }) => {
   const { current, isPlaying, playSong, toggle } = usePlayer();
   const [msg, setMsg] = useState('');
@@ -46,14 +46,14 @@ const CoupDeCoeur = ({ coup }) => {
     try {
       const r = await shareCard(
         { badge: 'Coup de cœur', title: s.title, text: `de ${artistNameOf(s)}${coup.note ? `\n${coup.note}` : ''}`, imageUrl: mediaUrl(s.coverArt) },
-        { fileName: 'coup-de-coeur-sonimusic.png', shareText: `Coup de cœur SONIMUSIC : ${s.title} de ${artistNameOf(s)}`, shareUrl: `${window.location.origin}/song/${s.id}` },
+        { fileName: 'coup-de-coeur-sonimusic.png', shareText: `Coup de cœur DANBE MUSIC : ${s.title} de ${artistNameOf(s)}`, shareUrl: `${window.location.origin}/song/${s.id}` },
       );
       if (r === 'downloaded') setMsg('Image enregistrée.');
     } catch { setMsg('Image impossible pour le moment.'); }
   };
   return (
     <section className="overflow-hidden rounded-3xl border border-amber-500/30 bg-gradient-to-br from-amber-600/15 via-transparent to-transparent p-4">
-      <Title icon={Heart} tone="text-rose-400">Coup de cœur SONIMUSIC</Title>
+      <Title icon={Heart} tone="text-rose-400">Coup de cœur DANBE MUSIC</Title>
       <div className="flex items-center gap-4">
         <div className="relative h-28 w-28 flex-shrink-0 sm:h-32 sm:w-32">
           <Cover src={s.coverArt || s.artist?.profilePic} alt={s.title} className="h-full w-full rounded-2xl" />

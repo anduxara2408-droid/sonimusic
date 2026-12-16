@@ -7,7 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import Avatar from '../Avatar';
 import NotificationsDropdown from '../NotificationsDropdown';
 
-// Administration unique de SONIMUSIC : toutes les fonctions au même endroit.
+// Administration unique de DANBE MUSIC : toutes les fonctions au même endroit.
 export const ADMIN_NAV = [
   { to: '/admin', icon: LayoutDashboard, label: "Vue d'ensemble", end: true },
   { to: '/admin/releases', icon: ShieldCheck, label: 'Sorties à vérifier' },
@@ -39,9 +39,9 @@ const AdminLayout = ({ children }) => {
     <div className="flex min-h-screen bg-[#0a0a0a] text-white">
       <aside className="sticky top-0 hidden h-screen w-64 flex-shrink-0 flex-col border-r border-white/10 lg:flex">
         <Link to="/admin" className="flex items-center gap-3 p-6">
-          <img src="/images/logo-mark-96.png" alt="" width="34" height="42" className="h-10 w-auto" />
+          <img src="/images/logo-mark-96.png" alt="" width="54" height="42" className="h-10 w-auto" />
           <span>
-            <span className="block bg-gradient-to-r from-orange-500 to-yellow-500 bg-clip-text text-xl font-black text-transparent">SONIMUSIC</span>
+            <span className="block bg-gradient-to-r from-orange-500 to-yellow-500 bg-clip-text text-xl font-black text-transparent">DANBE MUSIC</span>
             <span className="block text-xs text-gray-500">Administration</span>
           </span>
         </Link>
@@ -69,8 +69,8 @@ const AdminLayout = ({ children }) => {
         <div className="sticky top-0 z-20 border-b border-white/10 bg-[#0a0a0a]/95 backdrop-blur lg:hidden">
           <div className="flex items-center justify-between px-4 py-3">
             <Link to="/admin" className="flex items-center gap-2 font-black text-amber-400">
-              <img src="/images/logo-mark-96.png" alt="" width="26" height="32" className="h-8 w-auto" />
-              <span>SONIMUSIC <span className="text-xs font-normal text-gray-500">Admin</span></span>
+              <img src="/images/logo-mark-96.png" alt="" width="41" height="32" className="h-8 w-auto" />
+              <span>DANBE MUSIC <span className="text-xs font-normal text-gray-500">Admin</span></span>
             </Link>
             <div className="flex items-center gap-3">
               <NotificationsDropdown />

@@ -46,7 +46,7 @@ const Poster = () => {
     try {
       const b = await blob();
       const file = new File([b], name, { type: 'image/png' });
-      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: o.title || 'SONIMUSIC' });
+      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: o.title || 'DANBE MUSIC' });
       else setMsg('Le partage direct n’est pas disponible ici : utilise « Télécharger ».');
     } catch { /* partage annulé */ }
   };
@@ -89,7 +89,7 @@ const Poster = () => {
             <button type="button" onClick={download} className="inline-flex items-center gap-2 rounded-full bg-amber-500 px-5 py-2.5 text-sm font-bold text-black hover:bg-amber-400"><Download className="h-4 w-4" /> Télécharger</button>
             <button type="button" onClick={share} className="inline-flex items-center gap-2 rounded-full bg-white/10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/15"><Share2 className="h-4 w-4" /> Partager</button>
           </div>
-          <p className="text-xs text-gray-500">Ton image reste sur ton téléphone : elle n’est pas envoyée à SONIMUSIC.</p>
+          <p className="text-xs text-gray-500">Ton image reste sur ton téléphone : elle n’est pas envoyée à DANBE MUSIC.</p>
         </div>
         <div className="order-1 md:order-2">
           <canvas ref={ref} className="mx-auto w-full max-w-[340px] rounded-2xl border border-white/10 shadow-2xl" aria-label="Aperçu de l’affiche" />

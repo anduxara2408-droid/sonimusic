@@ -227,10 +227,10 @@ const AdminOverview = () => {
   return (
     <div>
       <div className="mb-6 flex items-center gap-4 rounded-2xl border border-amber-500/20 bg-gradient-to-r from-amber-500/10 via-transparent to-transparent p-4">
-        <img src="/images/logo-mark-192.png" alt="" width="48" height="60" className="h-14 w-auto" />
+        <img src="/images/logo-mark-192.png" alt="" width="72" height="56" className="h-14 w-auto" />
         <div>
           <h1 className="text-2xl font-black text-white">Tableau de bord</h1>
-          <p className="text-sm text-gray-400">Tout ce qui se passe sur SONIMUSIC, et ce qui attend ton action.</p>
+          <p className="text-sm text-gray-400">Tout ce qui se passe sur DANBE MUSIC, et ce qui attend ton action.</p>
         </div>
       </div>
 
@@ -254,7 +254,7 @@ const AdminOverview = () => {
 
       <div className="mb-3 grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Ventes (30 j)" value={`${fmtN(t.sales30)} MRU`} hint={`${t.orders30} commande(s)`} tone="text-emerald-300" />
-        <Stat label="Part SONIMUSIC (30 j)" value={`${fmtN(t.platform30)} MRU`} hint="ce que garde la plateforme" tone="text-amber-400" />
+        <Stat label="Part DANBE MUSIC (30 j)" value={`${fmtN(t.platform30)} MRU`} hint="ce que garde la plateforme" tone="text-amber-400" />
         <Stat label="Actifs (7 j)" value={formatCount(t.active7)} hint="comptes connectés cette semaine" />
         <Stat label="Écoutes (7 j)" value={formatCount(t.plays7)} hint={trend(t.plays7, t.playsPrev7)} tone="text-emerald-300" />
       </div>

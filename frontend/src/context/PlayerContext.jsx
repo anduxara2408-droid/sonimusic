@@ -238,10 +238,10 @@ export const PlayerProvider = ({ children }) => {
     const art = current.coverArt || current.artist?.profilePic;
     try {
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: current.title || 'SONIMUSIC',
-        artist: artistNameOf(current) || 'SONIMUSIC',
-        album: 'SONIMUSIC',
-        artwork: [{ src: art ? absoluteUrl(mediaUrl(art)) : absoluteUrl('/images/logo-sonimusic.jpg'), sizes: '512x512' }],
+        title: current.title || 'DANBE MUSIC',
+        artist: artistNameOf(current) || 'DANBE MUSIC',
+        album: 'DANBE MUSIC',
+        artwork: [{ src: art ? absoluteUrl(mediaUrl(art)) : absoluteUrl('/images/logo-danbe.jpg'), sizes: '512x512' }],
       });
     } catch { /* non pris en charge */ }
   }, [current?.id]); // eslint-disable-line react-hooks/exhaustive-deps

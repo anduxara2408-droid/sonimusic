@@ -416,9 +416,9 @@ export function registerBeatRoutes(app, { pool, authenticateToken, optionalAuth,
     await notify(pool, target.id, { type: 'invite', title: `${from} t’invite`, message: beat ? `Beat « ${beat.title} » : ${message}` : message, link, actorId: req.maker.id });
     if (sendEmail && target.email) {
       const tpl = simpleTpl({
-        subject: `${from} te propose ${beat ? 'un beat' : 'ses services'} sur SONIMUSIC`, title: `${from} t’invite`, badge: 'Beatmaker', accent: 'gold', to: target.email,
+        subject: `${from} te propose ${beat ? 'un beat' : 'ses services'} sur DANBE MUSIC`, title: `${from} t’invite`, badge: 'Beatmaker', accent: 'gold', to: target.email,
         bodyHtml: para(`Le beatmaker <b>${esc(from)}</b> t’a envoyé ce message :`) + box(esc(message)) + (beat ? para(`Beat proposé : <b>${esc(beat.title)}</b>.`) : '')
-          + para('Tu peux écouter, acheter une licence ou lui répondre par message sur SONIMUSIC.'),
+          + para('Tu peux écouter, acheter une licence ou lui répondre par message sur DANBE MUSIC.'),
         cta: { label: beat ? 'Écouter le beat' : 'Voir son profil', url: `${frontendUrl}${link}` },
       });
       sendEmail({ to: target.email, subject: tpl.subject, html: tpl.html }).catch(() => {});

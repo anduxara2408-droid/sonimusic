@@ -116,7 +116,7 @@ const AdminMailing = () => {
         {template === 'welcome' ? (
           <div className="mt-4">
             <label className="mb-1 block text-xs text-gray-400" htmlFor="m-note">Mot personnel au début (facultatif)</label>
-            <textarea id="m-note" rows={3} className={`${inputCls} w-full resize-y`} maxLength={1200} value={f.note} onChange={set('note')} placeholder="Ex. Merci de nous avoir rejoints. Je suis ravi de t’accueillir sur SONIMUSIC." />
+            <textarea id="m-note" rows={3} className={`${inputCls} w-full resize-y`} maxLength={1200} value={f.note} onChange={set('note')} placeholder="Ex. Merci de nous avoir rejoints. Je suis ravi de t’accueillir sur DANBE MUSIC." />
             <p className="mt-1 text-xs text-gray-500">Le texte de bienvenue change tout seul selon le type de compte. Pour un label, il contient la charte, la certification, l’invitation des artistes et la demande de justificatif.</p>
           </div>
         ) : (

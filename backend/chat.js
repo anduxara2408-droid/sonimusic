@@ -4,7 +4,7 @@
 // ne quitte jamais l'appareil ; le serveur ne reçoit que la clé publique.
 // Pour chaque message, le navigateur de l'expéditeur tire une clé AES-256 au hasard, chiffre le
 // texte, puis « emballe » cette clé pour chaque appareil des deux participants. Le serveur stocke
-// uniquement des données chiffrées : ni l'équipe SONIMUSIC ni un pirate de la base ne peut lire
+// uniquement des données chiffrées : ni l'équipe DANBE MUSIC ni un pirate de la base ne peut lire
 // les messages. Un signalement se fait en envoyant volontairement le texte du message concerné.
 import crypto from 'crypto';
 import { notify, notifyAdmins, nameOf } from './notify.js';
@@ -302,10 +302,10 @@ export function registerChatRoutes(app, deps) {
     const inserted = await notify(pool, toUser.id, { type: 'message', title: 'Nouvelle demande de message', message: `${who} veut t’écrire. Accepte la demande pour lui répondre.`, link: `/messages/${c.id}`, actorId: fromId, dedupeKey: `chatreq:${c.id}` });
     if (inserted && sendEmail && toUser.email) {
       sendEmail({ to: toUser.email, ...simpleTpl({
-        subject: `${who} veut t’écrire sur SONIMUSIC`, title: 'Nouvelle demande de message', badge: 'Messagerie', accent: 'blue', to: toUser.email,
+        subject: `${who} veut t’écrire sur DANBE MUSIC`, title: 'Nouvelle demande de message', badge: 'Messagerie', accent: 'blue', to: toUser.email,
         bodyHtml: para(`<b>${esc(who)}</b> t’a envoyé une demande de message.`)
           + para('Tant que tu n’as pas accepté, cette personne ne sait pas si tu as lu ses messages et ne peut pas t’en envoyer plus de 3. Tu peux aussi refuser ou bloquer.')
-          + para('Les messages sont chiffrés de bout en bout : personne d’autre que vous deux ne peut les lire, pas même l’équipe SONIMUSIC.'),
+          + para('Les messages sont chiffrés de bout en bout : personne d’autre que vous deux ne peut les lire, pas même l’équipe DANBE MUSIC.'),
         cta: { label: 'Voir la demande', url: `${frontendUrl}/messages/${c.id}` },
       }) }).catch(() => {});
     }

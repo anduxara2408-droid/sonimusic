@@ -22,7 +22,7 @@ const shrink = (file) => new Promise((resolve, reject) => {
   img.src = url;
 });
 
-// Publications du compte officiel SONIMUSIC : affichées sur son profil, avec notification choisie.
+// Publications du compte officiel DANBE MUSIC : affichées sur son profil, avec notification choisie.
 const AdminPosts = () => {
   const [list, setList] = useState(null);
   const [f, setF] = useState(EMPTY);
@@ -72,7 +72,7 @@ const AdminPosts = () => {
   return (
     <div>
       <PageTitle icon={Bell} title="Publications officielles">
-        Partage une affiche, une nouveauté ou une information au nom de SONIMUSIC. Elle s’affiche sur le profil officiel. Tu choisis qui est prévenu.
+        Partage une affiche, une nouveauté ou une information au nom de DANBE MUSIC. Elle s’affiche sur le profil officiel. Tu choisis qui est prévenu.
       </PageTitle>
 
       <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">

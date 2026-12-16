@@ -4,7 +4,7 @@ import {
   Building2, ChevronRight, Disc3, Headphones, Heart, Mic2, Radio, Share2, ShieldCheck, Smartphone, Sparkles, TrendingUp, Trophy, Users,
 } from 'lucide-react';
 
-// Soutenir SONIMUSIC : financement, partenariats et soutien des fans.
+// Soutenir DANBE MUSIC : financement, partenariats et soutien des fans.
 const WAYS = [
   {
     icon: TrendingUp, title: 'Financer le projet', tone: 'from-amber-500/25 to-orange-600/10',
@@ -32,9 +32,9 @@ const IMPACT = [
 const Support = () => (
   <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
     <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-amber-600/30 via-orange-800/10 to-sky-800/30 px-6 py-12 sm:px-10">
-      <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-amber-300"><Sparkles className="h-4 w-4" /> Soutenir SONIMUSIC</p>
+      <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-amber-300"><Sparkles className="h-4 w-4" /> Soutenir DANBE MUSIC</p>
       <h1 className="mt-3 max-w-3xl text-3xl font-black leading-tight text-white sm:text-5xl">Construisons ensemble la maison de la musique soninké</h1>
-      <p className="mt-4 max-w-2xl text-base text-gray-200">SONIMUSIC est une plateforme indépendante, née en Mauritanie, pour faire découvrir, soutenir et protéger les artistes soninkés. Pour grandir, nous cherchons des financeurs et des partenaires qui croient en ce projet.</p>
+      <p className="mt-4 max-w-2xl text-base text-gray-200">DANBE MUSIC est une plateforme indépendante, née en Mauritanie, pour faire découvrir, soutenir et protéger les artistes soninkés. Pour grandir, nous cherchons des financeurs et des partenaires qui croient en ce projet.</p>
       <div className="mt-7 flex flex-wrap gap-3">
         <Link to="/contact?type=partenariat" className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-black hover:bg-amber-400">Nous contacter <ChevronRight className="h-4 w-4" /></Link>
         <a href="#comment" className="inline-flex items-center gap-2 rounded-full border border-white/25 px-6 py-3 text-sm font-semibold text-white hover:bg-white/10">Comment aider</a>
@@ -90,7 +90,7 @@ const Support = () => (
         <Link to="/contact?type=partenariat" className="rounded-full bg-amber-500 px-6 py-3 text-sm font-bold text-black hover:bg-amber-400">Proposer un partenariat</Link>
         <button type="button" onClick={async () => {
           const url = window.location.href;
-          try { if (navigator.share) await navigator.share({ url, title: 'Soutenir SONIMUSIC' }); else { await navigator.clipboard.writeText(url); window.alert('Lien copié.'); } } catch { /* annulé */ }
+          try { if (navigator.share) await navigator.share({ url, title: 'Soutenir DANBE MUSIC' }); else { await navigator.clipboard.writeText(url); window.alert('Lien copié.'); } } catch { /* annulé */ }
         }} className="inline-flex items-center gap-2 rounded-full border border-white/20 px-6 py-3 text-sm font-semibold text-white hover:bg-white/10"><Share2 className="h-4 w-4" /> Partager</button>
       </div>
     </section>

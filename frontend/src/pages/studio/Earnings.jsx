@@ -40,7 +40,7 @@ const Earnings = () => {
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-6">
       <h1 className="flex items-center gap-2 text-2xl font-black text-white"><TrendingUp className="h-6 w-6 text-emerald-400" /> Ventes et revenus</h1>
-      <p className="mt-1 text-sm text-gray-400">Tu reçois <b className="text-white">{d.percent} %</b> du prix de chaque vente confirmée. Les versements sont faits à la main par l’équipe SONIMUSIC, dès {formatMRU(d.min)} de solde.</p>
+      <p className="mt-1 text-sm text-gray-400">Tu reçois <b className="text-white">{d.percent} %</b> du prix de chaque vente confirmée. Les versements sont faits à la main par l’équipe DANBE MUSIC, dès {formatMRU(d.min)} de solde.</p>
 
       <ProgramCard />
 

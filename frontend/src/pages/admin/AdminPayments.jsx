@@ -54,7 +54,7 @@ const Orders = ({ onCounts }) => {
                   <p className="text-gray-300">Transaction : <b className="font-mono text-white">{o.txRef}</b></p>
                 </div>
               )}
-              {o.status === 'PAID' && <p className="mt-2 text-xs text-gray-500">Artiste : {fmt(o.artistShare)} · SONIMUSIC : {fmt(o.platformShare)}</p>}
+              {o.status === 'PAID' && <p className="mt-2 text-xs text-gray-500">Artiste : {fmt(o.artistShare)} · DANBE MUSIC : {fmt(o.platformShare)}</p>}
               {o.rejectReason && <p className="mt-2 text-xs text-red-300">Motif : {o.rejectReason}</p>}
               {o.status === 'SUBMITTED' && (
                 <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -181,7 +181,7 @@ const AdminPayments = () => {
           <Stat label="Ventes confirmées" value={totals.sales} />
           <Stat label="Chiffre d’affaires" value={fmt(totals.revenue)} />
           <Stat label="Part des artistes" value={fmt(totals.artists)} />
-          <Stat label="Part SONIMUSIC" value={fmt(totals.platform)} tone="text-amber-300" />
+          <Stat label="Part DANBE MUSIC" value={fmt(totals.platform)} tone="text-amber-300" />
         </div>
       )}
       <Tabs items={[['orders', 'Commandes'], ['payouts', 'Versements aux artistes'], ['settings', 'Numéros de paiement']]} value={tab} onChange={setTab} />

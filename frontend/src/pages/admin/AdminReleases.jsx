@@ -122,7 +122,7 @@ const FreeChecks = ({ release, tracks }) => {
     <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
       <h2 className="font-bold text-white">Vérifications gratuites hors du site</h2>
       <p className="mt-2 text-sm text-gray-400">
-        Le site ne détecte que les passages repris d’un autre titre de SONIMUSIC. Pour un beat ou un sample venu d’ailleurs, voici ce que tu peux faire sans payer.
+        Le site ne détecte que les passages repris d’un autre titre de DANBE MUSIC. Pour un beat ou un sample venu d’ailleurs, voici ce que tu peux faire sans payer.
       </p>
       <ul className="mt-3 space-y-3">
         {tracks.map((t) => (

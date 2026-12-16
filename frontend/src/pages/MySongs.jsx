@@ -19,7 +19,7 @@ const RadioControl = ({ r, onChange }) => {
         className={`relative h-5 w-9 flex-shrink-0 rounded-full transition ${on ? 'bg-amber-500' : 'bg-white/20'}`}>
         <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${on ? 'left-[18px]' : 'left-0.5'}`} />
       </button>
-      Diffuser sur la radio SONIMUSIC
+      Diffuser sur la radio DANBE MUSIC
     </div>
   );
 };

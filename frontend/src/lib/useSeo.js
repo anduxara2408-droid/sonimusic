@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 export default function useSeo(title, description) {
   useEffect(() => {
     if (!title) return;
-    document.title = `${title} | SONIMUSIC`;
+    document.title = `${title} | DANBE MUSIC`;
     if (description) {
       let el = document.head.querySelector('meta[name="description"]');
       if (!el) { el = document.createElement('meta'); el.setAttribute('name', 'description'); document.head.appendChild(el); }

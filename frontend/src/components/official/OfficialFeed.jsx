@@ -101,7 +101,7 @@ const Post = ({ post: initial, officialId, profilePic, name, focus }) => {
   };
   const share = async () => {
     const url = `${window.location.origin}/label/${officialId}#post-${post.id}`;
-    if (navigator.share) { try { await navigator.share({ title: post.title, text: `${post.title} — SONIMUSIC`, url }); } catch { /* annulé */ } return; }
+    if (navigator.share) { try { await navigator.share({ title: post.title, text: `${post.title} — DANBE MUSIC`, url }); } catch { /* annulé */ } return; }
     try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch { /* ignoré */ }
   };
   // Carte image prête pour un statut WhatsApp ou un réseau social.
@@ -110,7 +110,7 @@ const Post = ({ post: initial, officialId, profilePic, name, focus }) => {
     try {
       const r = await shareCard(
         { badge: kind.label, title: post.title, text: post.body, imageUrl: post.imageUrl ? mediaUrl(post.imageUrl) : '' },
-        { fileName: 'sonimusic.png', shareText: `${post.title} — SONIMUSIC`, shareUrl: `${window.location.origin}/label/${officialId}#post-${post.id}` },
+        { fileName: 'sonimusic.png', shareText: `${post.title} — DANBE MUSIC`, shareUrl: `${window.location.origin}/label/${officialId}#post-${post.id}` },
       );
       setImgMsg(r === 'downloaded' ? 'Image enregistrée' : '');
     } catch { setImgMsg('Image impossible'); }
@@ -176,7 +176,7 @@ const OfficialFeed = ({ officialId, profilePic, name, kind = '' }) => {
     return (
       <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-8 text-center">
         <Megaphone className="mx-auto h-8 w-8 text-amber-400" />
-        <p className="mt-3 font-semibold text-white">{kind === 'update' ? 'Les nouveautés du site arriveront ici.' : 'Les annonces de SONIMUSIC arriveront ici.'}</p>
+        <p className="mt-3 font-semibold text-white">{kind === 'update' ? 'Les nouveautés du site arriveront ici.' : 'Les annonces de DANBE MUSIC arriveront ici.'}</p>
         <p className="mt-1 text-sm text-gray-400">Nouveautés, affiches, événements et informations importantes.</p>
       </div>
     );

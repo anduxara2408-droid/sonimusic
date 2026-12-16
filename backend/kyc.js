@@ -195,7 +195,7 @@ export function registerKycRoutes(app, deps) {
       pushNotify(pool, v.labelId, { type: 'label', title: approve ? (isLabel ? 'Label vérifié' : 'Identité vérifiée') : 'Vérification à refaire', message: approve ? (isLabel ? 'Ton label est vérifié : tu peux inviter des artistes.' : 'Ton identité est vérifiée. Ta certification peut s’activer.') : reason, link: isLabel ? '/label-dashboard' : '/certification' });
       if (label && !isLabel) {
         if (approve) {
-          mail(label, 'Ton identité est vérifiée sur SONIMUSIC', 'Identité vérifiée',
+          mail(label, 'Ton identité est vérifiée sur DANBE MUSIC', 'Identité vérifiée',
             para('Bonne nouvelle : ton identité est <b>vérifiée</b>. Si tu as déjà un essai ou un abonnement de certification, il démarre maintenant avec sa durée complète, sans jour perdu. Ton badge bleu apparaît d’ici quelques minutes.'),
             'green', { label: 'Voir ma certification', url: `${frontendUrl}/certification` });
         } else {
@@ -206,7 +206,7 @@ export function registerKycRoutes(app, deps) {
         }
       } else if (label) {
         if (approve) {
-          mail(label, 'Ton label est vérifié sur SONIMUSIC', 'Label vérifié',
+          mail(label, 'Ton label est vérifié sur DANBE MUSIC', 'Label vérifié',
             para('Bonne nouvelle : ton label est maintenant <b>vérifié</b>. Le badge apparaît sur ta page et tu peux inviter des artistes à te rejoindre.')
             + list(['Invite tes artistes depuis ton espace label', 'Chaque artiste doit accepter ton invitation', 'Respecte la charte des labels : contrat écrit, partage clair des revenus, liberté de partir']),
             'green', { label: 'Inviter mes artistes', url: `${frontendUrl}/label-dashboard` });
