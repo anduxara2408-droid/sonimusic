@@ -45,23 +45,27 @@ export function registerBrandRoutes(app, { pool, authenticateToken, requireAdmin
   }));
 
   // Page d'attente avant le lancement : interrupteur dans l'administration (désactivé tant que rien n'est réglé).
-  const gateOn = async () => {
+  // enabled : page d'attente active. creators : les artistes, beatmakers et labels entrent quand même (par défaut oui).
+  const gateState = async () => {
     const r = await pool.query(`SELECT value FROM "Setting" WHERE key = 'launchGate'`).catch(() => ({ rows: [] }));
-    return r.rows[0]?.value?.enabled === true;
+    const v = r.rows[0]?.value || {};
+    return { enabled: v.enabled === true, creators: v.creators !== false };
   };
   app.get('/api/site/gate', wrap(async (req, res) => {
     res.set('Cache-Control', 'no-store');
-    res.json({ enabled: await gateOn() });
+    res.json(await gateState());
   }));
-  app.get('/api/admin/site/gate', ...A, wrap(async (req, res) => res.json({ enabled: await gateOn() })));
+  app.get('/api/admin/site/gate', ...A, wrap(async (req, res) => res.json(await gateState())));
   app.put('/api/admin/site/gate', ...A, wrap(async (req, res) => {
-    const enabled = req.body?.enabled === true;
-    await pool.query(`INSERT INTO "Setting" (key, value, "updatedAt") VALUES ('launchGate', $1, NOW()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, "updatedAt" = NOW()`, [JSON.stringify({ enabled })]);
+    const cur = await gateState();
+    const enabled = typeof req.body?.enabled === 'boolean' ? req.body.enabled : cur.enabled;
+    const creators = typeof req.body?.creators === 'boolean' ? req.body.creators : cur.creators;
+    await pool.query(`INSERT INTO "Setting" (key, value, "updatedAt") VALUES ('launchGate', $1, NOW()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, "updatedAt" = NOW()`, [JSON.stringify({ enabled, creators })]);
     await pool.query(
       `INSERT INTO "AuditLog" ("adminId", action, "targetType", "targetId", details, ip) VALUES ($1,$2,$3,$4,$5,$6)`,
-      [req.user?.id || null, 'site.gate', 'Setting', 'launchGate', JSON.stringify({ enabled }), req.ip || null],
+      [req.user?.id || null, 'site.gate', 'Setting', 'launchGate', JSON.stringify({ enabled, creators }), req.ip || null],
     ).catch(() => {});
-    res.json({ enabled });
+    res.json({ enabled, creators });
   }));
 
   app.get('/api/admin/social', ...A, wrap(async (req, res) => res.json({ links: await load(), networks: Object.fromEntries(Object.entries(BRAND_NETWORKS).map(([k, n]) => [k, n.label])) })));

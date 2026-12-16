@@ -20,3 +20,9 @@ test('page d’attente : un auditeur connecté est retenu, un créateur passe', 
   assert.equal(gateView({ ...base, isAuthenticated: true, role: 'LISTENER' }), 'soon');
   for (const role of ['ARTIST', 'BEATMAKER', 'LABEL', 'ADMIN']) assert.equal(gateView({ ...base, isAuthenticated: true, role, pathname: '/radio' }), 'open', role);
 });
+
+test('quand les créateurs sont refusés, seul l’admin entre', () => {
+  const base = { gate: true, loading: false, isAuthenticated: true, pathname: '/radio', creators: false };
+  for (const role of ['ARTIST', 'BEATMAKER', 'LABEL', 'LISTENER']) assert.equal(gateView({ ...base, role }), 'soon', role);
+  assert.equal(gateView({ ...base, role: 'ADMIN' }), 'open');
+});
