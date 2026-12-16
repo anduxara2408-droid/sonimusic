@@ -4,7 +4,8 @@ import ShareLink from '../components/ShareLink';
 import ShareImageButton from '../components/ShareImageButton';
 import AskButton from '../components/assistant/AskButton';
 import AdSlot from '../components/ads/AdSlot';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
+import { isOfficialAccount } from '../lib/official';
 import { MapPin, Play } from 'lucide-react';
 import { CertifiedInfo, FounderInfo } from '../components/BadgeInfo';
 import api, { formatCount } from '../lib/api';
@@ -39,6 +40,9 @@ const ArtistProfile = () => {
   useSeo(artist ? artist.artistName || artist.name : '', artist ? (artist.bio || `Écoute ${artist.artistName || artist.name} sur SONIMUSIC : titres, sorties et profil.`) : '');
   if (error) return <div className="px-4 py-20 text-center text-gray-400">{error} <Link to="/artists" className="text-amber-400">Voir les artistes</Link></div>;
   if (!artist) return <div className="mx-auto max-w-5xl px-4 py-10"><div className="h-56 animate-pulse rounded-3xl bg-white/5" /></div>;
+
+  // Le compte officiel a sa propre page (adresse /label/…) : on y envoie qui arrive par l'ancienne adresse /artist/….
+  if (isOfficialAccount(artist)) return <Navigate to={`/label/${artist.id}`} replace />;
 
   const name = artist.artistName || artist.name;
   const songs = artist.songs || [];
