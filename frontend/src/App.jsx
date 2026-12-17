@@ -30,6 +30,7 @@ const ArtistDashboard = lazy(() => import('./pages/ArtistDashboard'));
 const AdminSongs = lazy(() => import('./pages/admin/AdminSongs'));
 const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'));
 const AdminOverview = lazy(() => import('./pages/admin/AdminOverview'));
+const AdminRoleRequests = lazy(() => import('./pages/admin/AdminRoleRequests'));
 const AdminTickets = lazy(() => import('./pages/admin/AdminTickets'));
 const AdminAudit = lazy(() => import('./pages/admin/AdminAudit'));
 const AdminLyrics = lazy(() => import('./pages/admin/AdminLyrics'));
@@ -235,6 +236,7 @@ function App() {
             <Route path="/admin/releases/:id" element={<AdminRoute><AdminLayout><AdminReleaseDetail /></AdminLayout></AdminRoute>} />
             <Route path="/admin/users" element={<AdminRoute><AdminLayout><AdminUsers /></AdminLayout></AdminRoute>} />
             <Route path="/admin/songs" element={<AdminRoute><AdminLayout><AdminSongs /></AdminLayout></AdminRoute>} />
+            <Route path="/admin/demandes" element={<AdminRoute><AdminLayout><AdminRoleRequests /></AdminLayout></AdminRoute>} />
             <Route path="/admin/tickets" element={<AdminRoute><AdminLayout><AdminTickets /></AdminLayout></AdminRoute>} />
             <Route path="/admin/beats" element={<AdminRoute><AdminLayout><AdminBeats /></AdminLayout></AdminRoute>} />
             <Route path="/admin/labels" element={<AdminRoute><AdminLayout><AdminLabels /></AdminLayout></AdminRoute>} />

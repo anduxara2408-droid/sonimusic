@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { isOfficialAccount } from '../lib/official';
 import PlayerBar from './PlayerBar';
 import AssistantWidget from './assistant/AssistantWidget';
+import AssistantButton from './assistant/AssistantButton';
 import Footer from './Footer';
 import CookieConsent from './CookieConsent';
 import AnnouncementBar from './AnnouncementBar';
@@ -226,6 +227,7 @@ const SiteLayout = ({ children }) => {
           <div className="ml-auto flex items-center gap-1 sm:gap-3">
             {isAuthenticated ? (
               <>
+                <AssistantButton />
                 <ChatIcon />
                 <NotificationsDropdown />
                 <Link to={myHome} className="flex items-center gap-2 rounded-full bg-white/5 py-1 pl-1 pr-3 hover:bg-white/10">

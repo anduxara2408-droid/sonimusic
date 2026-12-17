@@ -228,7 +228,7 @@ export function registerAccountRoutes(app, deps) {
   app.post('/api/account/choose-type', authenticateToken, sensitiveLimiter, async (req, res) => {
     const u = await getMe(req.user.id);
     if (!u || u.passwordSet !== false) {
-      return res.status(400).json({ error: 'Ton compte a déjà un mot de passe. Le type de compte se change avec « Devenir artiste » dans ton espace.' });
+      return res.status(400).json({ error: 'Ton compte a déjà un mot de passe. Le type de compte se change sur demande, depuis ton espace.' });
     }
     const problem = passwordProblem(req.body?.password);
     if (problem) return res.status(400).json({ error: problem });
@@ -239,7 +239,7 @@ export function registerAccountRoutes(app, deps) {
     if (wantsCreator) {
       if (!['ARTIST', 'BEATMAKER', 'LABEL'].includes(role)) return res.status(400).json({ error: 'Type de compte invalide.' });
       if (u.role !== 'LISTENER' || Date.now() - new Date(u.createdAt).getTime() > 60 * 60 * 1000) {
-        return res.status(400).json({ error: 'Le type de compte ne peut plus être choisi ici. Utilise « Devenir artiste » dans ton espace.' });
+        return res.status(400).json({ error: 'Le type de compte ne peut plus être choisi ici. Fais une demande depuis ton espace.' });
       }
       artistName = String(req.body?.artistName || '').trim();
       if (artistName.length < 2 || artistName.length > 100) return res.status(400).json({ error: role === 'LABEL' ? 'Nom du label : entre 2 et 100 caractères.' : role === 'BEATMAKER' ? 'Nom de beatmaker : entre 2 et 100 caractères.' : 'Nom d’artiste : entre 2 et 100 caractères.' });
@@ -255,33 +255,7 @@ export function registerAccountRoutes(app, deps) {
     res.json({ success: true, token: deps.signToken(fresh, req.user.did), user: publicUser(fresh) });
   });
 
-  // Un auditeur devient artiste (nom d'artiste obligatoire, e-mail confirmé).
-  app.post('/api/account/become-artist', authenticateToken, sensitiveLimiter, async (req, res) => {
-    const u = await getMe(req.user.id);
-    if (!u || u.role !== 'LISTENER') return res.status(400).json({ error: 'Ton compte est déjà un compte créateur.' });
-    if (!u.emailVerified) return res.status(403).json({ error: 'Confirme d’abord ton adresse e-mail.' });
-    const artistName = String(req.body?.artistName || '').trim();
-    if (artistName.length < 2 || artistName.length > 100) return res.status(400).json({ error: 'Nom d’artiste : entre 2 et 100 caractères.' });
-    if (!req.body?.accept) return res.status(400).json({ error: 'Accepte la charte des artistes pour continuer.' });
-    await pool.query(`UPDATE "User" SET role = 'ARTIST', "artistName" = $1, community = COALESCE(community, $3), "tokenVersion" = "tokenVersion" + 1, "updatedAt" = NOW() WHERE id = $2`, [artistName, u.id, cleanCommunity(req.body?.community)]);
-    invalidateUserCache(u.id);
-    const fresh = await getMe(u.id);
-    res.json({ success: true, token: deps.signToken(fresh, req.user.did), user: publicUser(fresh) });
-  });
-
-  // Un auditeur devient beatmaker (vente de beats sous licence).
-  app.post('/api/account/become-beatmaker', authenticateToken, sensitiveLimiter, async (req, res) => {
-    const u = await getMe(req.user.id);
-    if (!u || u.role !== 'LISTENER') return res.status(400).json({ error: 'Seul un compte auditeur peut devenir beatmaker.' });
-    if (!u.emailVerified) return res.status(403).json({ error: 'Confirme d’abord ton adresse e-mail.' });
-    const artistName = String(req.body?.artistName || '').trim();
-    if (artistName.length < 2 || artistName.length > 100) return res.status(400).json({ error: 'Nom de beatmaker : entre 2 et 100 caractères.' });
-    if (!req.body?.accept) return res.status(400).json({ error: 'Accepte les conditions de vente des beats pour continuer.' });
-    await pool.query(`UPDATE "User" SET role = 'BEATMAKER', "artistName" = $1, community = COALESCE(community, $3), "tokenVersion" = "tokenVersion" + 1, "updatedAt" = NOW() WHERE id = $2`, [artistName, u.id, cleanCommunity(req.body?.community)]);
-    invalidateUserCache(u.id);
-    const fresh = await getMe(u.id);
-    res.json({ success: true, token: deps.signToken(fresh, req.user.did), user: publicUser(fresh) });
-  });
+  // Le passage d'auditeur à artiste, beatmaker ou label se fait sur demande (voir roleRequests.js).
 
   app.put('/api/account/preferences', authenticateToken, async (req, res) => {
     const emailNews = Boolean(req.body?.emailNews);
