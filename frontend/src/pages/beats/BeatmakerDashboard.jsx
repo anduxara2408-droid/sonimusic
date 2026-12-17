@@ -7,7 +7,7 @@ import Avatar from '../../components/Avatar';
 import { TIER_NAME, mru } from '../../components/beats/BeatCard';
 
 const STATUS = { PUBLISHED: ['En ligne', 'text-emerald-400'], HIDDEN: ['Masqué', 'text-gray-400'], SOLD: ['Vendu en exclusivité', 'text-sky-300'], BLOCKED: ['Retiré par l’équipe', 'text-red-300'] };
-const input = 'w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white placeholder-gray-500 outline-none focus:border-amber-500';
+const input = 'w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white placeholder-gray-500 outline-none focus:border-violet-400';
 
 const Services = ({ userId }) => {
   const [list, setList] = useState(null);
@@ -36,7 +36,7 @@ const Services = ({ userId }) => {
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         {list.length < 12 && <button type="button" onClick={() => setList((l) => [...l, { title: '', description: '', priceFrom: '', deliveryDays: '' }])} className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/15"><Plus className="h-3.5 w-3.5" /> Ajouter un service</button>}
-        <button type="button" onClick={save} className="rounded-full bg-amber-500 px-4 py-1.5 text-xs font-bold text-black hover:bg-amber-400">Enregistrer</button>
+        <button type="button" onClick={save} className="rounded-full bg-violet-400 px-4 py-1.5 text-xs font-bold text-black hover:bg-violet-300">Enregistrer</button>
         {msg && <span className="text-xs text-gray-300">{msg}</span>}
       </div>
     </section>
@@ -71,7 +71,7 @@ const Invite = ({ beats }) => {
       <p className="text-xs text-gray-500">Il reçoit une notification et un e-mail avec ton message et ton beat. Une invitation par personne et par semaine.</p>
       <form onSubmit={send} className="mt-3 space-y-2">
         {to ? (
-          <div className="flex items-center justify-between rounded-xl border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-sm text-white"><span>{to.name} <span className="text-gray-400">@{to.handle}</span></span><button type="button" onClick={() => setTo(null)} className="text-xs text-gray-400 hover:text-red-300">Changer</button></div>
+          <div className="flex items-center justify-between rounded-xl border border-violet-400/30 bg-violet-400/5 px-3 py-2 text-sm text-white"><span>{to.name} <span className="text-gray-400">@{to.handle}</span></span><button type="button" onClick={() => setTo(null)} className="text-xs text-gray-400 hover:text-red-300">Changer</button></div>
         ) : (
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
@@ -88,7 +88,7 @@ const Invite = ({ beats }) => {
           {beats.filter((b) => b.status === 'PUBLISHED').map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
         </select>
         <textarea className={`${input} resize-y`} rows={3} required minLength={5} maxLength={500} placeholder="Ton message" value={message} onChange={(e) => setMessage(e.target.value)} aria-label="Message" />
-        <button disabled={!to} className="rounded-full bg-amber-500 px-5 py-2 text-sm font-bold text-black hover:bg-amber-400 disabled:opacity-40">Envoyer l’invitation</button>
+        <button disabled={!to} className="rounded-full bg-violet-400 px-5 py-2 text-sm font-bold text-black hover:bg-violet-300 disabled:opacity-40">Envoyer l’invitation</button>
         {msg && <p className={`text-xs ${msg.ok ? 'text-emerald-400' : 'text-red-300'}`}>{msg.text}</p>}
       </form>
     </section>
@@ -116,7 +116,7 @@ export default function BeatmakerDashboard() {
     <div className="mx-auto w-full max-w-4xl px-4 py-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div><h1 className="text-2xl font-black text-white">Espace beatmaker</h1><p className="text-sm text-gray-400">Tes beats, tes ventes et tes services.</p></div>
-        <Link to="/beatmaker/new" className="inline-flex items-center gap-2 rounded-full bg-amber-500 px-4 py-2 text-sm font-bold text-black hover:bg-amber-400"><Plus className="h-4 w-4" /> Ajouter un beat</Link>
+        <Link to="/beatmaker/new" className="inline-flex items-center gap-2 rounded-full bg-violet-400 px-4 py-2 text-sm font-bold text-black hover:bg-violet-300"><Plus className="h-4 w-4" /> Ajouter un beat</Link>
       </div>
       {error && <p className="mt-4 text-sm text-red-300">{error}</p>}
       {d && (
@@ -126,10 +126,10 @@ export default function BeatmakerDashboard() {
               <div key={l} className="rounded-2xl bg-white/5 px-3 py-4"><p className="text-xl font-extrabold text-white">{v}</p><p className="text-[11px] text-gray-400">{l}</p></div>
             ))}
           </div>
-          <p className="mt-2 text-xs text-gray-500">Tu reçois 60 % du prix de chaque vente. <Link to="/revenus" className="font-semibold text-amber-400 hover:underline">Voir mon solde et demander un versement</Link></p>
+          <p className="mt-2 text-xs text-gray-500">Tu reçois 60 % du prix de chaque vente. <Link to="/revenus" className="font-semibold text-violet-300 hover:underline">Voir mon solde et demander un versement</Link></p>
 
           <h2 className="mt-8 font-bold text-white">Mes beats</h2>
-          {d.beats.length === 0 ? <p className="mt-3 rounded-2xl border border-white/10 p-8 text-center text-gray-400">Aucun beat pour le moment. <Link to="/beatmaker/new" className="font-semibold text-amber-400">Ajoute le premier</Link>.</p> : (
+          {d.beats.length === 0 ? <p className="mt-3 rounded-2xl border border-white/10 p-8 text-center text-gray-400">Aucun beat pour le moment. <Link to="/beatmaker/new" className="font-semibold text-violet-300">Ajoute le premier</Link>.</p> : (
             <ul className="mt-3 space-y-3">
               {d.beats.map((b) => {
                 const [st, cls] = STATUS[b.status] || ['—', ''];
@@ -143,7 +143,7 @@ export default function BeatmakerDashboard() {
                       {b.status === 'BLOCKED' && b.hiddenReason && <p className="text-xs text-red-300">Motif : {b.hiddenReason}</p>}
                     </div>
                     <div className="flex flex-col items-end gap-1 text-xs">
-                      {b.status !== 'SOLD' && b.status !== 'BLOCKED' && <Link to={`/beatmaker/edit/${b.id}`} className="font-semibold text-amber-400 hover:underline">Modifier</Link>}
+                      {b.status !== 'SOLD' && b.status !== 'BLOCKED' && <Link to={`/beatmaker/edit/${b.id}`} className="font-semibold text-violet-300 hover:underline">Modifier</Link>}
                       {(b.status === 'PUBLISHED' || b.status === 'HIDDEN') && <button type="button" onClick={() => toggle(b)} className="inline-flex items-center gap-1 text-gray-400 hover:text-white">{b.status === 'PUBLISHED' ? <><EyeOff className="h-3.5 w-3.5" /> Masquer</> : <><Eye className="h-3.5 w-3.5" /> Publier</>}</button>}
                       <button type="button" onClick={() => del(b)} className="text-gray-500 hover:text-red-400">Supprimer</button>
                     </div>
@@ -157,7 +157,7 @@ export default function BeatmakerDashboard() {
             <section className="mt-8">
               <h2 className="font-bold text-white">Dernières ventes</h2>
               <ul className="mt-3 divide-y divide-white/5 rounded-2xl border border-white/10 text-sm">
-                {d.recent.map((r) => <li key={r.number} className="flex items-center justify-between gap-3 p-3"><span className="min-w-0 truncate text-white">{r.title} <span className="text-gray-400">· {TIER_NAME[r.tier]} · {r.buyer}</span></span><span className="flex-shrink-0 text-amber-300">{mru(r.price)}</span></li>)}
+                {d.recent.map((r) => <li key={r.number} className="flex items-center justify-between gap-3 p-3"><span className="min-w-0 truncate text-white">{r.title} <span className="text-gray-400">· {TIER_NAME[r.tier]} · {r.buyer}</span></span><span className="flex-shrink-0 text-violet-200">{mru(r.price)}</span></li>)}
               </ul>
             </section>
           )}

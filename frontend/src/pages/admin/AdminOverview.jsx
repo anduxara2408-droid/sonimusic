@@ -6,7 +6,7 @@ import Avatar from '../../components/Avatar';
 import AdminProgram from './AdminProgram';
 import { Badge, MiniBars, Stat, fmtDate, fmtDateTime } from './ui';
 
-const ROLE = { LISTENER: ['Auditeur', 'gray'], ARTIST: ['Artiste', 'amber'], LABEL: ['Label', 'violet'], ADMIN: ['Admin', 'blue'] };
+const ROLE = { LISTENER: ['Auditeur', 'gray'], ARTIST: ['Artiste', 'amber'], BEATMAKER: ['Beatmaker', 'green'], LABEL: ['Label', 'violet'], ADMIN: ['Admin', 'blue'] };
 const REASONS = {
   pause: 'Faire une pause', notifications: 'Trop de notifications', other_account: 'Autre compte', privacy: 'Vie privée',
   not_useful: 'Ne trouve pas ce qu’il cherche', bugs: 'Le site fonctionne mal', other: 'Autre raison',

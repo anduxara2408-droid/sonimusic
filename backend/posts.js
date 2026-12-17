@@ -7,6 +7,7 @@ import { Readable } from 'stream';
 import { notifyEveryone, notifyFollowers } from './notify.js';
 import { buckets, deleteObject, publicUrl, putStream, storageConfigured } from './s3.js';
 import { parseImageHeader } from './media.js';
+import { featureOff, FEATURE_OFF_MSG } from './program.js';
 
 export const POSTS_SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS "OfficialPost" (
@@ -119,6 +120,7 @@ export function registerPostRoutes(app, { pool, authenticateToken, optionalAuth,
   const commentLimiter = rateLimit({ name: 'official-comment', windowMs: 60 * 60 * 1000, max: 30 });
   app.post('/api/official/posts/:id/comments', authenticateToken, commentLimiter, wrap(async (req, res) => {
     const postId = parseInt(req.params.id, 10);
+    if (await featureOff(pool, req.user.id, 'COMMENT')) return res.status(403).json({ error: FEATURE_OFF_MSG });
     const content = clean(req.body?.content, 500);
     if (content.length < 1) return res.status(400).json({ error: 'Écris un commentaire.' });
     const post = (await pool.query('SELECT "commentsOn" FROM "OfficialPost" WHERE id = $1', [postId])).rows[0];

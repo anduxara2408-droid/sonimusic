@@ -114,11 +114,11 @@ const Dashboard = () => {
         <div className="mb-5 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-200">Bon retour ! Ton compte est réactivé et la suppression prévue est annulée.</div>
       )}
 
-      <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-amber-600/25 via-[#151210] to-[#0b0b0b] p-6 sm:p-8">
+      <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-emerald-600/25 via-[#151210] to-[#0b0b0b] p-6 sm:p-8">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
           <Avatar src={user?.profilePic} name={name} size={88} className="ring-4 ring-white/10" />
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold uppercase tracking-widest text-amber-400">Mon espace</p>
+            <p className="text-xs font-bold uppercase tracking-widest text-emerald-400">Mon espace</p>
             <h1 className="truncate text-3xl font-black text-white sm:text-4xl">Salut {name.split(' ')[0]}</h1>
             <p className="mt-1 text-sm text-gray-300">
               {d ? `${formatCount(d.totals.minutes30)} minutes d'écoute ces 30 derniers jours.` : 'Ton écoute, tes artistes, tes playlists.'}
@@ -132,40 +132,23 @@ const Dashboard = () => {
       </section>
 
       {err && <p className="mt-6 text-center text-gray-400">{err}</p>}
-      {!d && !err && <div className="flex justify-center py-16"><div className="h-10 w-10 animate-spin rounded-full border-t-2 border-amber-500" /></div>}
+      {!d && !err && <div className="flex justify-center py-16"><div className="h-10 w-10 animate-spin rounded-full border-t-2 border-emerald-500" /></div>}
 
       {d && (
         <>
-          <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Stat icon={Headphones} value={formatCount(d.totals.plays30)} label="Écoutes (30 jours)" />
-            <Stat icon={Clock} value={formatCount(d.totals.minutes30)} label="Minutes écoutées" accent="text-sky-400" />
-            <Stat icon={Users} value={d.totals.artists30} label="Artistes écoutés" accent="text-emerald-400" />
-            <Stat icon={Heart} value={d.totals.favorites} label="Titres aimés" accent="text-rose-400" />
-          </div>
-
-          <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
-            <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-              <h2 className="font-bold text-white">Mon écoute sur 30 jours</h2>
-              <div className="mt-4 flex h-28 items-end gap-[3px]">
-                {d.daily.map((x) => (
-                  <div key={x.day} title={`${new Date(x.day).toLocaleDateString('fr-FR')} : ${x.plays} écoute(s)`} className="flex-1 rounded-t bg-amber-500/80 hover:bg-amber-400" style={{ height: `${Math.max(3, (x.plays / maxDay) * 100)}%` }} />
-                ))}
-              </div>
-              {d.totals.playsAll === 0 && <p className="mt-3 text-sm text-gray-400">Lance un titre : tes statistiques apparaîtront ici.</p>}
-            </section>
-            <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-              <h2 className="font-bold text-white">Mes genres</h2>
-              {d.genres.length === 0 ? <p className="mt-3 text-sm text-gray-500">Pas encore assez d'écoutes.</p> : (
-                <div className="mt-4 space-y-3">
-                  {d.genres.map((g) => (
-                    <div key={g.genre}>
-                      <div className="flex justify-between text-xs text-gray-300"><span>{g.genre}</span><span>{g.plays}</span></div>
-                      <div className="mt-1 h-2 rounded-full bg-white/10"><div className="h-2 rounded-full bg-amber-500" style={{ width: `${(g.plays / maxGenre) * 100}%` }} /></div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[
+              { to: '/favorites', icon: Heart, title: 'Titres aimés', sub: `${d.totals.favorites} titre${d.totals.favorites > 1 ? 's' : ''}` },
+              { to: '/playlists', icon: ListMusic, title: 'Playlists', sub: `${d.totals.playlists} playlist${d.totals.playlists > 1 ? 's' : ''}` },
+              { to: '/achats', icon: CreditCard, title: 'Mes achats', sub: 'Projets et téléchargements' },
+              { to: '/radio', icon: Sparkles, title: 'Radio 24h/24', sub: 'Laisse-toi surprendre' },
+            ].map((t) => (
+              <Link key={t.to} to={t.to} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 transition hover:border-emerald-500/40 hover:bg-white/[0.05]">
+                <t.icon className="h-5 w-5 text-emerald-400" />
+                <p className="mt-2 text-sm font-semibold text-white">{t.title}</p>
+                <p className="text-xs text-gray-400">{t.sub}</p>
+              </Link>
+            ))}
           </div>
 
           {d.topArtists.length > 0 && (
@@ -175,8 +158,8 @@ const Dashboard = () => {
                 {d.topArtists.map((a, i) => (
                   <Link key={a.id} to={`/artist/${a.id}`} className="group text-center">
                     <div className="relative mx-auto w-fit">
-                      <Avatar src={a.profilePic} name={a.name} size={88} className="ring-2 ring-transparent transition group-hover:ring-amber-500" />
-                      <span className="absolute -left-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-amber-500 text-xs font-black text-black">{i + 1}</span>
+                      <Avatar src={a.profilePic} name={a.name} size={88} className="ring-2 ring-transparent transition group-hover:ring-emerald-500" />
+                      <span className="absolute -left-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-xs font-black text-black">{i + 1}</span>
                     </div>
                     <p className="mt-2 truncate text-sm font-semibold text-white">{a.name}</p>
                     <p className="text-xs text-gray-500">{a.plays} écoute{a.plays > 1 ? 's' : ''}</p>
@@ -206,6 +189,42 @@ const Dashboard = () => {
             </section>
           </div>
 
+          <details className="mt-10 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+            <summary className="cursor-pointer text-sm font-semibold text-gray-300">Mes statistiques d'écoute (30 jours)</summary>
+          <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+            <Stat icon={Headphones} value={formatCount(d.totals.plays30)} label="Écoutes (30 jours)" />
+            <Stat icon={Clock} value={formatCount(d.totals.minutes30)} label="Minutes écoutées" accent="text-sky-400" />
+            <Stat icon={Users} value={d.totals.artists30} label="Artistes écoutés" accent="text-emerald-400" />
+            <Stat icon={Heart} value={d.totals.favorites} label="Titres aimés" accent="text-rose-400" />
+          </div>
+
+          <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
+            <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+              <h2 className="font-bold text-white">Mon écoute sur 30 jours</h2>
+              <div className="mt-4 flex h-28 items-end gap-[3px]">
+                {d.daily.map((x) => (
+                  <div key={x.day} title={`${new Date(x.day).toLocaleDateString('fr-FR')} : ${x.plays} écoute(s)`} className="flex-1 rounded-t bg-emerald-500/80 hover:bg-emerald-400" style={{ height: `${Math.max(3, (x.plays / maxDay) * 100)}%` }} />
+                ))}
+              </div>
+              {d.totals.playsAll === 0 && <p className="mt-3 text-sm text-gray-400">Lance un titre : tes statistiques apparaîtront ici.</p>}
+            </section>
+            <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+              <h2 className="font-bold text-white">Mes genres</h2>
+              {d.genres.length === 0 ? <p className="mt-3 text-sm text-gray-500">Pas encore assez d'écoutes.</p> : (
+                <div className="mt-4 space-y-3">
+                  {d.genres.map((g) => (
+                    <div key={g.genre}>
+                      <div className="flex justify-between text-xs text-gray-300"><span>{g.genre}</span><span>{g.plays}</span></div>
+                      <div className="mt-1 h-2 rounded-full bg-white/10"><div className="h-2 rounded-full bg-emerald-500" style={{ width: `${(g.plays / maxGenre) * 100}%` }} /></div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+
+          </details>
+
           <section className="mt-10">
             <SectionTitle title={`Mes abonnements (${d.totals.following})`} action={<Link to="/artists" className="text-sm font-semibold text-gray-400 hover:text-white">Découvrir des artistes</Link>} />
             {d.following.length === 0 ? (
@@ -222,23 +241,8 @@ const Dashboard = () => {
             )}
           </section>
 
-          <div className="mt-10 grid gap-4 sm:grid-cols-3">
-            <Link to="/playlists" className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 hover:border-amber-500/40">
-              <ListMusic className="h-6 w-6 text-amber-400" />
-              <div><p className="font-semibold text-white">Mes playlists</p><p className="text-xs text-gray-400">{d.totals.playlists} playlist{d.totals.playlists > 1 ? 's' : ''}</p></div>
-            </Link>
-            <Link to="/boutique" className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 hover:border-amber-500/40">
-              <CreditCard className="h-6 w-6 text-amber-400" />
-              <div><p className="font-semibold text-white">Mes achats</p><p className="text-xs text-gray-400">Projets achetés et téléchargements</p></div>
-            </Link>
-            <Link to="/radio" className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 hover:border-amber-500/40">
-              <Sparkles className="h-6 w-6 text-amber-400" />
-              <div><p className="font-semibold text-white">Radio 24h/24</p><p className="text-xs text-gray-400">Laisse-toi surprendre</p></div>
-            </Link>
-          </div>
-
           {user?.role === 'LISTENER' && (
-            <section className="mt-10 flex flex-col items-start gap-4 rounded-3xl border border-amber-500/30 bg-amber-500/10 p-6 sm:flex-row sm:items-center sm:justify-between">
+            <section className="mt-10 flex flex-col items-start gap-4 rounded-3xl border border-white/10 bg-white/[0.03] p-6 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3">
                 <Mic2 className="h-8 w-8 text-amber-400" />
                 <div>

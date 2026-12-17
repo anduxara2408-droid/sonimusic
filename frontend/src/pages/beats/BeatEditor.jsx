@@ -10,7 +10,7 @@ const TIERS = ['BASIC', 'PREMIUM', 'UNLIMITED', 'EXCLUSIVE'];
 const HINT = {
   BASIC: 'MP3, 10 000 écoutes, 1 clip', PREMIUM: 'WAV/MP3, 100 000 écoutes, 3 clips', UNLIMITED: 'Tout illimité, stems inclus (si fournis)', EXCLUSIVE: 'Vendu une seule fois, beat retiré après',
 };
-const input = 'w-full rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-white placeholder-gray-500 outline-none focus:border-amber-500';
+const input = 'w-full rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-white placeholder-gray-500 outline-none focus:border-violet-400';
 
 // Zone d'envoi d'un fichier (vérifié par le serveur).
 const FileSlot = ({ label, hint, kind, accept, value, onChange, optional }) => {
@@ -122,9 +122,9 @@ export default function BeatEditor() {
           <p className="text-xs text-gray-500">Active les licences que tu proposes. Une licence supérieure ne peut pas coûter moins cher qu’une licence inférieure. Tu reçois 60 % du prix de chaque vente.</p>
         </div>
         {TIERS.map((t) => (
-          <div key={t} className={`flex flex-wrap items-center gap-3 rounded-xl border p-3 ${lic[t].enabled ? 'border-amber-500/40 bg-amber-500/5' : 'border-white/10'}`}>
+          <div key={t} className={`flex flex-wrap items-center gap-3 rounded-xl border p-3 ${lic[t].enabled ? 'border-violet-400/40 bg-violet-400/5' : 'border-white/10'}`}>
             <label className="flex min-w-[140px] flex-1 items-center gap-2.5">
-              <input type="checkbox" className="h-4 w-4 accent-amber-500" checked={lic[t].enabled} onChange={(e) => setL(t, { enabled: e.target.checked })} />
+              <input type="checkbox" className="h-4 w-4 accent-violet-400" checked={lic[t].enabled} onChange={(e) => setL(t, { enabled: e.target.checked })} />
               <span><span className="block text-sm font-bold text-white">{TIER_NAME[t]}</span><span className="block text-xs text-gray-500">{HINT[t]}</span></span>
             </label>
             <input className={`${input} w-32`} inputMode="numeric" placeholder="Prix" disabled={!lic[t].enabled} value={lic[t].price} onChange={(e) => setL(t, { price: e.target.value.replace(/\D/g, '').slice(0, 7) })} aria-label={`Prix ${TIER_NAME[t]}`} />
@@ -132,11 +132,11 @@ export default function BeatEditor() {
         ))}
       </section>
 
-      <label className="flex items-center gap-2 text-sm text-gray-300"><input type="checkbox" className="accent-amber-500" checked={f.hidden} onChange={(e) => setF((x) => ({ ...x, hidden: e.target.checked }))} /> Masquer ce beat du catalogue (brouillon)</label>
+      <label className="flex items-center gap-2 text-sm text-gray-300"><input type="checkbox" className="accent-violet-400" checked={f.hidden} onChange={(e) => setF((x) => ({ ...x, hidden: e.target.checked }))} /> Masquer ce beat du catalogue (brouillon)</label>
       <p className="text-xs text-gray-500">En publiant, tu certifies être l’auteur de ce beat et avoir les droits sur tous les samples utilisés.</p>
       {error && <p className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-200">{error}</p>}
       {ok && <p className="flex items-center gap-2 text-sm text-emerald-300"><CheckCircle2 className="h-4 w-4" /> Beat enregistré.</p>}
-      <button disabled={busy || ok} className="w-full rounded-full bg-amber-500 py-3.5 font-bold text-black hover:bg-amber-400 disabled:opacity-50">{busy ? 'Enregistrement…' : id ? 'Enregistrer les modifications' : 'Publier le beat'}</button>
+      <button disabled={busy || ok} className="w-full rounded-full bg-violet-400 py-3.5 font-bold text-black hover:bg-violet-300 disabled:opacity-50">{busy ? 'Enregistrement…' : id ? 'Enregistrer les modifications' : 'Publier le beat'}</button>
     </form>
   );
 }
