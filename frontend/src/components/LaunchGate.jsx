@@ -15,7 +15,7 @@ const Soon = ({ listener, logout }) => (
     <div className="flex max-w-md flex-col items-center">
       <img src="/images/logo-mark-192.png" alt="" width="103" height="80" className="mb-5 h-20 w-auto" />
       <h1 className="text-3xl font-black text-white">DANBE MUSIC ouvre bientôt</h1>
-      <p className="mt-3 text-gray-300">La plateforme de la musique soninké, mauritanienne et africaine. Écoute, découvre et soutiens les artistes.</p>
+      <p className="mt-3 text-gray-300">Ce qui nous lie prend voix. La plateforme des musiques de Mauritanie et d’Afrique, de toutes nos communautés. Écoute, découvre et soutiens les artistes.</p>
       <ul className="mt-4 space-y-1 text-sm text-gray-400">
         <li>Gratuit pour les auditeurs</li>
         <li>Les artistes gardent la plus grande part de leurs ventes</li>

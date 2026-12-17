@@ -473,7 +473,7 @@ export function registerPaymentRoutes(app, deps) {
             `Payé : ${Number(o.payAmount || o.amount).toLocaleString('fr-FR')} ${o.payCurrency || 'MRU'} par ${METHOD_CATALOG[o.method]?.name || o.method}`,
             `Transaction : ${esc(o.txRef || '')}`, `Date : ${fmtDate(new Date())}`,
           ].join('<br>'))
-          + para('60 % du prix va directement à l’artiste. Merci de soutenir la musique soninké !'),
+          + para('60 % du prix va directement à l’artiste. Merci de soutenir nos artistes !'),
         cta: { label: o.beatLicenseId ? 'Télécharger mon beat et ma licence' : 'Écouter et télécharger', url: `${frontendUrl}/achats` },
       });
     }

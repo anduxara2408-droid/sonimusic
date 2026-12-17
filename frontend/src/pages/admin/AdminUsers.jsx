@@ -5,6 +5,7 @@ import api from '../../lib/api';
 import Avatar from '../../components/Avatar';
 import { useAuth } from '../../context/AuthContext';
 import { Badge, PageTitle, Pager, fmtDate, fmtDateTime, inputCls } from './ui';
+import { COMMUNITIES } from '../../lib/communities';
 
 const ROLES = [['', 'Tous'], ['LISTENER', 'Auditeurs'], ['ARTIST', 'Artistes'], ['LABEL', 'Labels'], ['ADMIN', 'Admins']];
 const ROLE = { LISTENER: ['Auditeur', 'gray'], ARTIST: ['Artiste', 'amber'], LABEL: ['Label', 'violet'], ADMIN: ['Admin', 'blue'] };
@@ -135,6 +136,19 @@ const UserPanel = ({ u, onClose, onDone }) => {
                 ))}
               </div>
             </div>
+
+            {['ARTIST', 'BEATMAKER'].includes(u.role) && (
+              <div>
+                <p className="mb-2 text-sm font-semibold">Communauté</p>
+                <select value={u.community || ''} disabled={busy}
+                  onChange={(e) => run(() => api.patch(`/api/admin/users/${u.id}`, { community: e.target.value }), 'Communauté modifiée.')}
+                  className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white">
+                  <option value="">Non indiquée</option>
+                  {COMMUNITIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+                <p className="mt-1 text-xs text-gray-500">L’artiste la choisit une fois à la création du compte. Après, seul toi peux la changer, s’il écrit au service client.</p>
+              </div>
+            )}
 
             {u.role !== 'ADMIN' && (
               <button disabled={busy} onClick={() => run(() => api.patch(`/api/admin/users/${u.id}`, { action: u.verified ? 'uncertify' : 'certify' }), u.verified ? 'Badge certifié retiré.' : 'Badge certifié attribué.')}

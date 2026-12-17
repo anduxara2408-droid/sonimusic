@@ -17,7 +17,7 @@ const About = () => (
       <p className="mt-1 text-sm text-gray-400">Qui nous sommes, et pourquoi DANBE MUSIC existe.</p>
     </div>
     <Block icon={Mic2} title="Pourquoi DANBE MUSIC">
-      <p>DANBE MUSIC est une plateforme indépendante de musique soninké et mauritanienne. Elle est née pour que les artistes, les beatmakers et les labels aient un endroit à eux, simple et juste, pour partager leur musique et en vivre.</p>
+      <p>DANBE MUSIC est une plateforme de musique de Mauritanie et d’Afrique de l’Ouest, ouverte à toutes les communautés. Elle est née pour que les artistes, les beatmakers et les labels aient un endroit à eux, simple et juste, pour partager leur musique et en vivre.</p>
     </Block>
     <Block icon={Globe2} title="D’où vient le nom">
       <p>Chez nous, en soninké, « danbé » dit le lien qui existe entre des personnes : ce qui nous rapproche et nous unit, comme une famille. Pour DANBE MUSIC, ce qui nous lie, c’est la musique, l’industrie, la culture et la jeunesse.</p>

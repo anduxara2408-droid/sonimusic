@@ -4,6 +4,7 @@ import { Building2, Headphones, Mic2, MailCheck, Music } from 'lucide-react';
 import api from '../lib/api';
 import PasswordInput from '../components/PasswordInput';
 import { passwordProblem } from '../lib/password';
+import CommunitySelect from '../components/CommunitySelect';
 import NameCheck from '../components/identity/NameCheck';
 import SocialButtons from '../components/SocialButtons';
 import { Alert, AuthShell, Field, inputClass, SubmitButton } from '../components/AuthShell';
@@ -30,7 +31,7 @@ const strengthColor = ['bg-red-500', 'bg-red-500', 'bg-amber-500', 'bg-lime-500'
 const Register = () => {
   const [sp] = useSearchParams();
   const refCode = (sp.get('ref') || '').trim().slice(0, 20);
-  const [form, setForm] = useState({ name: '', email: '', password: '', role: ['LISTENER', 'ARTIST', 'BEATMAKER', 'LABEL'].includes(sp.get('role')) ? sp.get('role') : 'LISTENER', artistName: '', country: '' });
+  const [form, setForm] = useState({ name: '', email: '', password: '', role: ['LISTENER', 'ARTIST', 'BEATMAKER', 'LABEL'].includes(sp.get('role')) ? sp.get('role') : 'LISTENER', artistName: '', country: '', community: '' });
   const [accept, setAccept] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -50,6 +51,7 @@ const Register = () => {
       const payload = { ...form, name: form.name.trim(), email: form.email.trim() };
       if (refCode) payload.ref = refCode;
       if (payload.role === 'LISTENER') { delete payload.artistName; }
+      if (payload.role !== 'ARTIST' && payload.role !== 'BEATMAKER') delete payload.community;
       if (payload.role === 'LABEL' && !payload.country.trim()) { setLoading(false); return setError('Indique le pays du label.'); }
       const { data } = await api.post('/api/auth/register', payload);
       if (data.requiresVerification) {
@@ -119,6 +121,11 @@ const Register = () => {
             <input required minLength={2} maxLength={100} value={form.artistName} onChange={set('artistName')} className={inputClass} placeholder="Ton nom de producteur" />
           </Field>
         )}
+        {(form.role === 'ARTIST' || form.role === 'BEATMAKER') && (
+          <Field label="Ta communauté (facultatif)">
+            <CommunitySelect value={form.community} onChange={(v) => setForm((f) => ({ ...f, community: v }))} className={inputClass} />
+          </Field>
+        )}
         {form.role === 'LABEL' && (
           <>
             <Field label="Nom du label" hint="Nom officiel de ta structure, affiché sur ta page publique.">
@@ -161,7 +168,7 @@ const Register = () => {
 
         <SubmitButton loading={loading}>Créer mon compte</SubmitButton>
       </form>
-      <SocialButtons refCode={refCode} signup={{ role: form.role, artistName: form.artistName, country: form.country }} />
+      <SocialButtons refCode={refCode} signup={{ role: form.role, artistName: form.artistName, country: form.country, community: form.community }} />
       <p className="mt-3 text-center text-xs text-gray-500">Google et Facebook créent le compte du type choisi ci-dessus (auditeur, artiste, beatmaker ou label).</p>
     </AuthShell>
   );

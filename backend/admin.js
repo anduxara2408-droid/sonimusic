@@ -1,5 +1,6 @@
 // Administration unique : vue d'ensemble, comptes, titres, service client, journal.
 // Le rôle ADMIN est toujours vérifié en base, et chaque action est journalisée.
+import { COMMUNITIES } from './community.js';
 import { notify as pushNotify, notifyAdmins, notifyFollowers } from './notify.js';
 import { adminPolicyError } from './adminGuard.js';
 import { simpleTpl, para, box, fmtDate, escapeHtmlEmail } from './emails.js';
@@ -121,7 +122,7 @@ export function registerAdminRoutes(app, deps) {
     const total = (await pool.query(`SELECT COUNT(*)::int AS n FROM "User" WHERE ${w}`, vals)).rows[0].n;
     vals.push((page - 1) * 30);
     const { rows } = await pool.query(
-      `SELECT u.id, u.email, u.name, u."artistName", u.handle, u."signupLocation", u."lastLocation", u.role, u."accountStatus", u."emailVerified", u."labelVerified", u.founder, u.verified, (u.verified OR EXISTS (SELECT 1 FROM "BadgeSub" bs WHERE bs."userId" = u.id AND bs."activateAt" <= NOW() AND bs."endsAt" > NOW())) AS certified, (SELECT bs."endsAt" FROM "BadgeSub" bs WHERE bs."userId" = u.id) AS "badgeEndsAt", u."founderNote", u.country, u."profilePic",
+      `SELECT u.id, u.email, u.name, u."artistName", u.community, u.handle, u."signupLocation", u."lastLocation", u.role, u."accountStatus", u."emailVerified", u."labelVerified", u.founder, u.verified, (u.verified OR EXISTS (SELECT 1 FROM "BadgeSub" bs WHERE bs."userId" = u.id AND bs."activateAt" <= NOW() AND bs."endsAt" > NOW())) AS certified, (SELECT bs."endsAt" FROM "BadgeSub" bs WHERE bs."userId" = u.id) AS "badgeEndsAt", u."founderNote", u.country, u."profilePic",
               u."createdAt", u."lastLoginAt", u."deleteAt", u."adminDeleteAt", u."suspendedUntil", u."closeReason",
               (SELECT COUNT(*)::int FROM "Song" s WHERE s."artistId" = u.id AND s.status = 'ACCEPTED') AS songs,
               (SELECT COUNT(*)::int FROM "Strike" k WHERE k."userId" = u.id AND k."expiresAt" > NOW()) AS strikes
@@ -136,6 +137,13 @@ export function registerAdminRoutes(app, deps) {
     if (!target) return res.status(404).json({ error: 'Compte introuvable' });
     if (target.id === req.user.id) return res.status(400).json({ error: 'Tu ne peux pas modifier ton propre compte ici.' });
     const { role, action } = req.body || {};
+    // Communauté : choisie à la création du compte, ensuite seul l'admin la change (à la demande de l'artiste).
+    if (req.body?.community !== undefined) {
+      const c = String(req.body.community || '').trim();
+      if (c && !COMMUNITIES.includes(c)) return res.status(400).json({ error: 'Communauté invalide' });
+      await pool.query('UPDATE "User" SET community = $1, "updatedAt" = NOW() WHERE id = $2', [c || null, id]);
+      audit(req, 'user.community', 'User', id, { to: c || null });
+    }
     if (role !== undefined) {
       if (!['LISTENER', 'ARTIST', 'LABEL', 'BEATMAKER'].includes(role)) return res.status(400).json({ error: 'Rôle invalide (le rôle administrateur ne se donne pas depuis le site)' });
       if (target.role === 'ADMIN') return res.status(403).json({ error: 'Impossible de modifier un administrateur' });

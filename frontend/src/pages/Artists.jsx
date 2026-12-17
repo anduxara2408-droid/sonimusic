@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import axios from 'axios';
+import api from '../lib/api';
 
 function Artists() {
   const [artists, setArtists] = useState([]);
@@ -10,7 +10,7 @@ function Artists() {
   useEffect(() => {
     const fetchArtists = async () => {
       try {
-        const response = await axios.get('https://sonimusic-1.onrender.com/api/artists');
+        const response = await api.get('/api/artists');
         setArtists(response.data || []);
         setLoading(false);
       } catch (error) {
@@ -56,7 +56,7 @@ function Artists() {
                 onError={(e) => { e.target.src = '/images/logo-danbe.jpg'; }}
               />
               <p className="text-white font-medium">{artist.artistName || artist.name}</p>
-              <p className="text-gray-400 text-sm">{artist.genre || 'Artiste Soninké'}</p>
+              <p className="text-gray-400 text-sm">{artist.community ? `Artiste · ${artist.community}` : 'Artiste'}</p>
               {artist.country && (
                 <p className="text-gray-500 text-xs mt-1">{artist.country}</p>
               )}

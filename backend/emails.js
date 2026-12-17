@@ -55,7 +55,7 @@ export const layout = ({ preheader = '', badge = '', title, bodyHtml, cta, after
     <tr><td style="padding:0 8px 18px">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
         <td style="font-family:Arial Black,Arial,Helvetica,sans-serif;font-size:22px;font-weight:900;letter-spacing:3px;color:#ffffff">DANBE <span style="color:${a.main}">MUSIC</span></td>
-        <td align="right" style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#8a8a8a">La musique soninké<br>à portée de clic</td>
+        <td align="right" style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#8a8a8a">Ce qui nous lie<br>prend voix</td>
       </tr></table>
     </td></tr>
     <!-- Bandeau -->
@@ -71,7 +71,7 @@ export const layout = ({ preheader = '', badge = '', title, bodyHtml, cta, after
     <!-- Pourquoi DANBE MUSIC -->
     <tr><td style="padding:26px 24px 8px;font-family:Arial,Helvetica,sans-serif">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-        <td valign="top" width="33%" style="padding:0 6px 12px;font-size:12px;line-height:18px;color:#a3a3a3"><b style="display:block;color:#ffffff;font-size:13px;margin-bottom:4px">Découvrir</b>Les artistes soninkés, de Mauritanie et d'Afrique de l'Ouest, réunis au même endroit.</td>
+        <td valign="top" width="33%" style="padding:0 6px 12px;font-size:12px;line-height:18px;color:#a3a3a3"><b style="display:block;color:#ffffff;font-size:13px;margin-bottom:4px">Découvrir</b>Les artistes de Mauritanie et d'Afrique de l'Ouest, de toutes les communautés, réunis au même endroit.</td>
         <td valign="top" width="33%" style="padding:0 6px 12px;font-size:12px;line-height:18px;color:#a3a3a3"><b style="display:block;color:#ffffff;font-size:13px;margin-bottom:4px">Soutenir</b>Chaque achat rémunère directement l'artiste : 60&nbsp;% du montant net lui revient.</td>
         <td valign="top" width="33%" style="padding:0 6px 12px;font-size:12px;line-height:18px;color:#a3a3a3"><b style="display:block;color:#ffffff;font-size:13px;margin-bottom:4px">Protéger</b>Chaque sortie est vérifiée : droits, qualité et respect de la charte.</td>
       </tr></table>
@@ -302,7 +302,7 @@ export const welcomeAdminTpl = ({ name, role, to = '', note = '', unsubscribeUrl
   const cfg = {
     ARTIST: {
       subject: 'Bienvenue sur DANBE MUSIC, ton espace artiste est prêt', badge: 'Bienvenue artiste', accent: 'gold', title: 'Bienvenue parmi les artistes',
-      intro: 'DANBE MUSIC est la plateforme de la musique soninké et mauritanienne. Ici, tu gardes tes droits, tu fixes tes prix, et 60 % du montant net de chaque vente est pour toi.',
+      intro: 'DANBE MUSIC est la plateforme des musiques de Mauritanie et d’Afrique de l’Ouest, de toutes les communautés. Ici, tu gardes tes droits, tu fixes tes prix, et 60 % du montant net de chaque vente est pour toi.',
       steps: ['Complète ton profil : photo, biographie, pays, réseaux sociaux et WhatsApp', 'Publie ton premier titre : single, EP, album ou mixtape, gratuit ou à vendre', 'Épingle tes meilleurs titres en haut de ta page', 'Suis tes écoutes, tes abonnés et tes revenus', 'Relève tes missions et propose des collaborations à d’autres artistes'],
       cta: ['Ouvrir mon espace artiste', '/artist-dashboard'],
     },
@@ -314,7 +314,7 @@ export const welcomeAdminTpl = ({ name, role, to = '', note = '', unsubscribeUrl
     },
     LISTENER: {
       subject: 'Bienvenue sur DANBE MUSIC', badge: 'Bienvenue', accent: 'green', title: 'Bienvenue sur DANBE MUSIC',
-      intro: 'La musique soninké et mauritanienne est réunie ici : des artistes à découvrir, des nouveautés chaque semaine et la radio DANBE MUSIC 24 h/24.',
+      intro: 'Les musiques de Mauritanie et d’Afrique de l’Ouest sont réunies ici : des artistes à découvrir, des nouveautés chaque semaine et la radio DANBE MUSIC 24 h/24.',
       steps: ['Abonne-toi à tes artistes préférés pour ne rien manquer', 'Crée tes playlists et ta bibliothèque', 'Écoute la radio DANBE MUSIC à tout moment', 'Soutiens un artiste en achetant son projet'],
       cta: ['Découvrir la musique', '/'],
     },

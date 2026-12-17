@@ -13,9 +13,9 @@ import { CoverRail } from '../components/CoverTile';
 import { PARTNERS } from '../components/home/Partners';
 
 const slides = [
-  { title: 'Les prochaines tendances sont d\'abord sur DANBE MUSIC', text: 'Découvre les nouveaux sons d\'Afrique de l\'Ouest avant tout le monde.', cta: { to: '/discover', label: 'Voir tous les titres' } },
+  { title: 'Ce qui nous lie prend voix', text: 'Découvre les nouveaux sons de Mauritanie et d\'Afrique de l\'Ouest, de toutes nos communautés.', cta: { to: '/discover', label: 'Voir tous les titres' } },
   { title: 'Artistes, faites-vous entendre', text: 'Publiez vos titres, suivez vos statistiques et vendez vos albums, EP et mixtapes.', cta: { to: '/artistes-labels', label: 'Espace artistes & labels' } },
-  { title: 'Financez et accompagnez DANBE MUSIC', text: 'Investisseurs, mécènes, marques, opérateurs, médias : construisons ensemble la maison de la musique soninké.', cta: { to: '/soutenir', label: 'Soutenir / devenir partenaire' } },
+  { title: 'Financez et accompagnez DANBE MUSIC', text: 'Investisseurs, mécènes, marques, opérateurs, médias : construisons ensemble la maison des musiques qui nous réunissent.', cta: { to: '/soutenir', label: 'Soutenir / devenir partenaire' } },
   { title: 'La radio DANBE MUSIC, 24h/24', text: 'Une radio gratuite en continu, sans inscription.', cta: { to: '/radio', label: 'Écouter la radio' } },
 ];
 

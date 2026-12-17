@@ -20,7 +20,7 @@ const Join = () => {
     <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6">
       <div className="text-center">
         <h1 className="text-3xl font-black text-white sm:text-4xl">Rejoins <span className="text-amber-400">DANBE MUSIC</span></h1>
-        <p className="mx-auto mt-3 max-w-xl text-gray-300">La plateforme de la musique soninké et mauritanienne. Publie tes morceaux, vends tes beats et fais-toi connaître, depuis ton téléphone.</p>
+        <p className="mx-auto mt-3 max-w-xl text-gray-300">La plateforme des musiques de Mauritanie et d’Afrique de l’Ouest, ouverte à toutes les communautés. Publie tes morceaux, vends tes beats et fais-toi connaître, depuis ton téléphone.</p>
         <Link to={cta} className="mt-6 inline-block rounded-full bg-amber-500 px-8 py-3 font-bold text-black hover:bg-amber-400">{user ? 'Demander ma certification' : 'Créer mon compte gratuit'}</Link>
       </div>
 
