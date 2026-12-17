@@ -7,8 +7,8 @@ import { useAuth } from '../../context/AuthContext';
 import { Badge, PageTitle, Pager, fmtDate, fmtDateTime, inputCls } from './ui';
 import { COMMUNITIES } from '../../lib/communities';
 
-const ROLES = [['', 'Tous'], ['LISTENER', 'Auditeurs'], ['ARTIST', 'Artistes'], ['LABEL', 'Labels'], ['ADMIN', 'Admins']];
-const ROLE = { LISTENER: ['Auditeur', 'gray'], ARTIST: ['Artiste', 'amber'], LABEL: ['Label', 'violet'], ADMIN: ['Admin', 'blue'] };
+const ROLES = [['', 'Tous'], ['LISTENER', 'Auditeurs'], ['ARTIST', 'Artistes'], ['BEATMAKER', 'Beatmakers'], ['LABEL', 'Labels'], ['ADMIN', 'Admins']];
+const ROLE = { LISTENER: ['Auditeur', 'gray'], ARTIST: ['Artiste', 'amber'], BEATMAKER: ['Beatmaker', 'green'], LABEL: ['Label', 'violet'], ADMIN: ['Admin', 'blue'] };
 const STATUS = {
   ACTIVE: ['Actif', 'green'], DEACTIVATED: ['Désactivé', 'gray'], PENDING_DELETION: ['Suppression prévue', 'red'], SUSPENDED: ['Suspendu', 'red'],
 };
@@ -67,8 +67,8 @@ const Features = ({ id }) => {
   };
   return (
     <div className="mt-4 rounded-xl border border-white/10 p-3">
-      <p className="text-sm font-semibold text-white">Fonctions du compte</p>
-      <p className="text-xs text-gray-500">Décoche pour couper une fonction à ce compte (sans le suspendre).</p>
+      <p className="text-sm font-semibold text-white">Fonctions du compte {({ LISTENER: 'auditeur', ARTIST: 'artiste', LABEL: 'label', BEATMAKER: 'beatmaker' })[d.role] ? `(${({ LISTENER: 'auditeur', ARTIST: 'artiste', LABEL: 'label', BEATMAKER: 'beatmaker' })[d.role]})` : ''}</p>
+      <p className="text-xs text-gray-500">Seules les fonctions de ce type de compte sont listées. Décoche pour en couper une (sans suspendre le compte).</p>
       <div className="mt-2 space-y-1.5">
         {Object.entries(d.features).map(([k, l]) => (
           <label key={k} className="flex items-center gap-2 text-sm text-gray-200"><input type="checkbox" className="accent-amber-500" checked={!d.disabled.includes(k)} onChange={() => toggle(k)} /> {l}</label>
@@ -127,7 +127,7 @@ const UserPanel = ({ u, onClose, onDone }) => {
             <div>
               <p className="mb-2 text-sm font-semibold">Type de compte</p>
               <div className="flex flex-wrap gap-2">
-                {['LISTENER', 'ARTIST', 'LABEL'].map((r) => (
+                {['LISTENER', 'ARTIST', 'BEATMAKER', 'LABEL'].map((r) => (
                   <button key={r} disabled={busy || u.role === r}
                     onClick={() => window.confirm(`Passer ce compte en « ${ROLE[r][0]} » ? La personne devra se reconnecter.`) && run(() => api.patch(`/api/admin/users/${u.id}`, { role: r }), 'Type de compte modifié.')}
                     className={`rounded-full px-3 py-1.5 text-xs font-semibold ${u.role === r ? 'bg-amber-500 text-black' : 'bg-white/5 text-gray-300 hover:bg-white/10'} disabled:cursor-default`}>
@@ -256,7 +256,7 @@ const UserPanel = ({ u, onClose, onDone }) => {
 const AdminUsers = () => {
   const { user: me } = useAuth();
   const [params] = useSearchParams();
-  const [role, setRole] = useState(['LISTENER', 'ARTIST', 'LABEL', 'ADMIN'].includes(params.get('role')) ? params.get('role') : '');
+  const [role, setRole] = useState(['LISTENER', 'ARTIST', 'BEATMAKER', 'LABEL', 'ADMIN'].includes(params.get('role')) ? params.get('role') : '');
   const [status, setStatus] = useState('');
   const [q, setQ] = useState('');
   const [query, setQuery] = useState('');

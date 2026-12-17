@@ -11,7 +11,17 @@ export const FEATURES = {
   MESSAGES: 'Messagerie',
   FOLLOW: 'S’abonner à des comptes',
   PAYOUTS: 'Demander des versements',
+  COMMENT: 'Commenter',
 };
+
+// Fonctions qui ont un sens pour chaque type de compte : l'administration ne voit que celles-là.
+export const FEATURES_BY_ROLE = {
+  LISTENER: ['COMMENT', 'FOLLOW', 'MESSAGES'],
+  ARTIST: ['PUBLISH', 'PAYOUTS', 'COMMENT', 'FOLLOW', 'MESSAGES'],
+  LABEL: ['PUBLISH', 'PAYOUTS', 'COMMENT', 'FOLLOW', 'MESSAGES'],
+  BEATMAKER: ['BEATS', 'PAYOUTS', 'COMMENT', 'FOLLOW', 'MESSAGES'],
+};
+export const featuresFor = (role) => Object.fromEntries((FEATURES_BY_ROLE[role] || []).map((k) => [k, FEATURES[k]]));
 export const DEFAULT_PROGRAM = { enabled: false, followers: 10000, plays: 10000, days: 365 };
 
 const toId = (v) => { const n = Number(v); return Number.isInteger(n) && n > 0 ? n : null; };
@@ -66,16 +76,18 @@ export function registerProgramRoutes(app, { pool, authenticateToken, requireAdm
 
   // Droits par compte.
   app.get('/api/admin/users/:id/features', ...A, wrap(async (req, res) => {
-    const u = (await pool.query('SELECT "disabledFeatures" AS d FROM "User" WHERE id = $1', [toId(req.params.id)])).rows[0];
+    const u = (await pool.query('SELECT role, "disabledFeatures" AS d FROM "User" WHERE id = $1', [toId(req.params.id)])).rows[0];
     if (!u) return res.status(404).json({ error: 'Compte introuvable' });
-    res.json({ features: FEATURES, disabled: u.d });
+    const features = featuresFor(u.role);
+    res.json({ role: u.role, features, disabled: (u.d || []).filter((k) => features[k]) });
   }));
   app.put('/api/admin/users/:id/features', ...A, wrap(async (req, res) => {
     const id = toId(req.params.id);
     const t = id && (await pool.query('SELECT id, role FROM "User" WHERE id = $1', [id])).rows[0];
     if (!t) return res.status(404).json({ error: 'Compte introuvable' });
     if (t.role === 'ADMIN') return res.status(403).json({ error: 'Impossible de limiter un administrateur' });
-    const disabled = [...new Set((Array.isArray(req.body?.disabled) ? req.body.disabled : []).filter((k) => FEATURES[k]))];
+    const allowed = featuresFor(t.role);
+    const disabled = [...new Set((Array.isArray(req.body?.disabled) ? req.body.disabled : []).filter((k) => allowed[k]))];
     await pool.query('UPDATE "User" SET "disabledFeatures" = $1::text[] WHERE id = $2', [disabled, id]);
     audit?.(req, 'user.features', 'User', id, { disabled });
     res.json({ disabled });

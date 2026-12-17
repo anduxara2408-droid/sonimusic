@@ -30,6 +30,18 @@ const linkClass = ({ isActive }) =>
     isActive ? 'bg-white/10 text-white' : 'text-gray-400 hover:bg-white/5 hover:text-white'
   }`;
 
+const ROLE_CHIP = {
+  LISTENER: ['Espace auditeur', 'bg-emerald-500/15 text-emerald-300', 'bg-emerald-400'],
+  ARTIST: ['Espace artiste', 'bg-amber-500/15 text-amber-300', 'bg-amber-400'],
+  BEATMAKER: ['Espace beatmaker', 'bg-violet-500/15 text-violet-300', 'bg-violet-400'],
+  LABEL: ['Espace label', 'bg-sky-500/15 text-sky-300', 'bg-sky-400'],
+};
+const RoleChip = ({ role }) => {
+  const c = ROLE_CHIP[role];
+  if (!c) return null;
+  return <p className={`mx-3 inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold ${c[1]}`}><span className={`h-2 w-2 rounded-full ${c[2]}`} />{c[0]}</p>;
+};
+
 const Section = ({ title, items, onNavigate }) => (
   <div>
     {title && <p className="mb-1 px-3 text-[11px] font-bold uppercase tracking-wider text-gray-600">{title}</p>}
@@ -137,6 +149,18 @@ const SiteLayout = ({ children }) => {
     { to: '/settings', icon: Settings, label: 'Profil et paramètres' },
   ];
 
+  // Chaque type de compte a son propre menu : l'auditeur écoute, le créateur gère son espace avant tout.
+  const isCreator = ['ARTIST', 'LABEL', 'BEATMAKER'].includes(role);
+  const ROLE_SECTION_TITLE = { ARTIST: 'Mon studio', LABEL: 'Mon label', BEATMAKER: 'Mon atelier' };
+  const creatorItems = { ARTIST: artist, LABEL: label, BEATMAKER: beatmaker }[role] || [];
+  const discover = main.filter((i) => {
+    if (!isAuthenticated) return true;
+    if (i.label === 'Albums & projets') return false; // doublon de la Boutique
+    if (role === 'LISTENER' && i.label === 'Beats') return false; // les beats s'adressent aux créateurs
+    return true;
+  });
+  const creatorLibrary = library.filter((i) => ['Titres aimés', 'Playlists', 'Messages', 'Mes achats'].includes(i.label));
+
   const navSections = (onNavigate) => official ? (
     <>
       <Section items={officialMain} onNavigate={onNavigate} />
@@ -146,12 +170,11 @@ const SiteLayout = ({ children }) => {
     </>
   ) : (
     <>
-      <Section items={main} onNavigate={onNavigate} />
-      {isAuthenticated && <Section title="Ma musique" items={library} onNavigate={onNavigate} />}
+      {isAuthenticated && role !== 'ADMIN' && <RoleChip role={role} />}
+      {isCreator && <Section title={ROLE_SECTION_TITLE[role]} items={creatorItems} onNavigate={onNavigate} />}
+      <Section title={isCreator ? 'Découvrir' : undefined} items={discover} onNavigate={onNavigate} />
+      {isAuthenticated && <Section title="Ma musique" items={isCreator ? creatorLibrary : library} onNavigate={onNavigate} />}
       {role === 'LISTENER' && <Section title="Mon compte" items={listener} onNavigate={onNavigate} />}
-      {role === 'ARTIST' && <Section title="Artiste" items={artist} onNavigate={onNavigate} />}
-      {role === 'LABEL' && <Section title="Label" items={label} onNavigate={onNavigate} />}
-      {role === 'BEATMAKER' && <Section title="Beatmaker" items={beatmaker} onNavigate={onNavigate} />}
       {role === 'ADMIN' && <Section title="Administration" items={admin} onNavigate={onNavigate} />}
       <Section title="Aide" items={help} onNavigate={onNavigate} />
     </>
@@ -167,7 +190,15 @@ const SiteLayout = ({ children }) => {
     navigate('/');
   };
 
-  const tabs = [
+  const tabs = isCreator && isAuthenticated ? [
+    { to: '/', icon: Home, label: 'Accueil' },
+    { to: '/search', icon: Search, label: 'Rechercher' },
+    role === 'BEATMAKER'
+      ? { to: '/beatmaker/new', icon: Upload, label: 'Beat' }
+      : { to: '/studio/publish', icon: Upload, label: 'Publier' },
+    { to: '/messages', icon: MessageCircle, label: 'Messages' },
+    { to: myHome, icon: LayoutDashboard, label: ROLE_SECTION_TITLE[role].replace('Mon ', '').replace(/^./, (c) => c.toUpperCase()) },
+  ] : [
     { to: '/', icon: Home, label: 'Accueil' },
     { to: '/feed', icon: Rss, label: 'Fil' },
     { to: '/search', icon: Search, label: 'Rechercher' },

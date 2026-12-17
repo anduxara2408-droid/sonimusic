@@ -37,7 +37,7 @@ import { registerChatRoutes, CHAT_SCHEMA_SQL } from './chat.js';
 import { registerPublishingRoutes, PUBLISHING_SCHEMA_SQL } from './publishing.js';
 import { registerSocialRoutes, SOCIAL_SCHEMA_SQL } from './social.js';
 import { registerBeatRoutes, BEATS_SCHEMA_SQL } from './beats.js';
-import { registerProgramRoutes, PROGRAM_SCHEMA_SQL } from './program.js';
+import { registerProgramRoutes, PROGRAM_SCHEMA_SQL, featureOff, FEATURE_OFF_MSG } from './program.js';
 import { registerMonetizeRoutes, MONETIZE_SCHEMA_SQL } from './monetize.js';
 import { registerBrandRoutes } from './brand.js';
 import { passwordProblem } from './password.js';
@@ -1049,6 +1049,7 @@ app.post('/api/comments/:id/react', authenticateToken, async (req, res) => {
 
 app.post('/api/comments', authenticateToken, async (req, res) => {
   try {
+    if (await featureOff(pool, req.user.id, 'COMMENT')) return res.status(403).json({ error: FEATURE_OFF_MSG });
     const { content } = req.body || {};
     const songId = toPositiveInt(req.body?.songId);
     if (!songId || !content) return res.status(400).json({ error: 'SongId et contenu requis' });
