@@ -180,11 +180,11 @@ const SiteLayout = ({ children }) => {
       {/* Barre du haut */}
       <AnnouncementBar />
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0b0b0b]/90 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-screen-2xl items-center gap-2 px-4 md:h-16 md:gap-3 md:px-6">
+        <div className="mx-auto flex h-14 max-w-screen-2xl items-center gap-1.5 px-3 sm:gap-2 sm:px-4 md:h-16 md:gap-3 md:px-6">
           <button onClick={() => setMenuOpen(true)} className="text-gray-300 md:hidden" aria-label="Menu"><Menu className="h-6 w-6" /></button>
-          <Link to="/" className="flex flex-shrink-0 items-center gap-2 md:w-56" aria-label="DANBE MUSIC, accueil">
-            <img src="/images/logo-mark-96.png" alt="" width="43" height="34" className="h-8 w-auto md:h-9" />
-            <span className="text-lg font-black tracking-tight md:text-xl">DANBE <span className="text-amber-400">MUSIC</span></span>
+          <Link to="/" className="flex flex-shrink-0 items-center gap-1.5 sm:gap-2 md:w-56" aria-label="DANBE MUSIC, accueil">
+            <img src="/images/logo-mark-96.png" alt="" width="38" height="30" className="h-7 w-auto sm:h-8 md:h-9" />
+            <span className="text-[15px] font-black tracking-tighter sm:text-lg sm:tracking-tight md:text-xl">DANBE <span className="text-amber-400">MUSIC</span></span>
           </Link>
           <form onSubmit={submitSearch} className="hidden max-w-xl flex-1 md:block">
             <div className="relative">
@@ -192,7 +192,7 @@ const SiteLayout = ({ children }) => {
               <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher un titre, un artiste…" className="w-full rounded-full border border-white/10 bg-white/5 py-2.5 pl-11 pr-4 text-sm text-white placeholder-gray-500 outline-none focus:border-amber-500/60" />
             </div>
           </form>
-          <div className="ml-auto flex items-center gap-2 sm:gap-3">
+          <div className="ml-auto flex items-center gap-1 sm:gap-3">
             {isAuthenticated ? (
               <>
                 <ChatIcon />
@@ -204,8 +204,8 @@ const SiteLayout = ({ children }) => {
               </>
             ) : (
               <>
-                <Link to="/login" className="whitespace-nowrap rounded-full px-2 py-2 text-sm font-semibold text-white hover:text-amber-300 sm:px-3">Connexion</Link>
-                <Link to="/register" className="whitespace-nowrap rounded-full bg-amber-500 px-3 py-2 text-sm font-bold text-black hover:bg-amber-400 sm:px-4"><span className="sm:hidden">S'inscrire</span><span className="hidden sm:inline">Créer un compte</span></Link>
+                <Link to="/login" className="whitespace-nowrap rounded-full px-1.5 py-2 text-[13px] font-semibold text-white hover:text-amber-300 sm:px-3 sm:text-sm">Connexion</Link>
+                <Link to="/register" className="whitespace-nowrap rounded-full bg-amber-500 px-2.5 py-2 text-[13px] font-bold text-black hover:bg-amber-400 sm:px-4 sm:text-sm"><span className="sm:hidden">S'inscrire</span><span className="hidden sm:inline">Créer un compte</span></Link>
               </>
             )}
           </div>
