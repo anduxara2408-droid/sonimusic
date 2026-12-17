@@ -96,7 +96,6 @@ const Footer = () => {
         <div className="mt-6 space-y-1 text-center text-xs text-gray-500">
           <p>© {new Date().getFullYear()} DANBE MUSIC. Tous droits réservés.</p>
           <p>Création DANBE MUSIC · {ADDRESS.line2} · Langue : Français</p>
-          <p>DANBE MUSIC est une plateforme indépendante de musique soninké et mauritanienne. Elle est indépendante et n’appartient à aucune maison de disques.</p>
         </div>
       </div>
     </footer>

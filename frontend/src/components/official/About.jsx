@@ -20,14 +20,14 @@ const About = () => (
       <p>DANBE MUSIC est une plateforme indépendante de musique soninké et mauritanienne. Elle est née pour que les artistes, les beatmakers et les labels aient un endroit à eux, simple et juste, pour partager leur musique et en vivre.</p>
     </Block>
     <Block icon={Globe2} title="D’où vient le nom">
-      <p>Danbé est un mot de plusieurs langues d’Afrique de l’Ouest. Il parle de dignité et d’honneur : c’est la valeur que nous mettons au centre, en respectant les artistes et leur travail.</p>
+      <p>Chez nous, en soninké, « danbé » dit le lien qui existe entre des personnes : ce qui nous rapproche et nous unit, comme une famille. Pour DANBE MUSIC, ce qui nous lie, c’est la musique, l’industrie, la culture et la jeunesse.</p>
       <p>Ce choix n’est pas fait pour exclure les autres. DANBE MUSIC fait le pont entre toutes les communautés : chacun, d’où qu’il vienne et quelle que soit sa langue, y est le bienvenu, pour jouer, découvrir et écouter.</p>
     </Block>
     <Block icon={HeartHandshake} title="Ce que nous promettons">
       <p>L’artiste garde ses droits et fixe ses prix. Sur chaque vente, 60 % du montant net lui revient. Les écoutes sont comptées honnêtement, et les titres sont vérifiés pour protéger les créateurs.</p>
     </Block>
-    <Block icon={ShieldCheck} title="Indépendance">
-      <p>DANBE MUSIC est indépendante : elle n’appartient à aucune maison de disques. Nos règles sont publiques : voir la <Link to="/artistes-labels" className="font-semibold text-amber-400 hover:underline">charte artistes et labels</Link> et les <Link to="/cgu" className="font-semibold text-amber-400 hover:underline">conditions d’utilisation</Link>.</p>
+    <Block icon={ShieldCheck} title="Nos règles">
+      <p>Nos règles sont publiques : voir la <Link to="/artistes-labels" className="font-semibold text-amber-400 hover:underline">charte artistes et labels</Link> et les <Link to="/cgu" className="font-semibold text-amber-400 hover:underline">conditions d’utilisation</Link>.</p>
     </Block>
   </section>
 );
