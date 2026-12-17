@@ -15,7 +15,7 @@ const Page = ({ title, updated, children }) => (
 const H = ({ children }) => <h2 className="pt-2 text-lg font-bold text-white">{children}</h2>;
 
 export const Confidentialite = () => (
-  <Page title="Politique de confidentialité" updated="12 décembre 2026">
+  <Page title="Politique de confidentialité" updated="17 décembre 2026">
     <p>DANBE MUSIC respecte ta vie privée. Cette page explique quelles données nous collectons, pourquoi, et comment tu peux les contrôler.</p>
     <H>1. Données collectées</H>
     <ul className="list-disc space-y-1 pl-5">
@@ -24,6 +24,8 @@ export const Confidentialite = () => (
       <li><b>Auditeurs non connectés :</b> pour compter les écoutes sans tricherie, nous calculons une empreinte anonyme irréversible. L'adresse IP n'est jamais enregistrée en clair.</li>
       <li><b>Achats :</b> titre, projet ou beat acheté, montant, moyen de paiement et référence de transaction. Nous ne stockons jamais de code secret ni de mot de passe de portefeuille mobile.</li>
       <li><b>Labels et certification :</b> pour vérifier un label ou une certification, nous demandons une pièce d'identité et une photo du visage. Le visage et le nom légal doivent être identiques à ceux de la pièce. Ces documents sont gardés dans un espace privé, vus uniquement par l'administrateur, pour la vérification et pour résoudre d'éventuels problèmes. Ils sont effacés à la suppression définitive du compte.</li>
+      <li><b>Numéro de téléphone (facultatif) :</b> si tu l'ajoutes, nous le gardons avec son pays. Nous ne t'écrivons ou ne t'appelons que si tu as coché la case d'accord. Il n'est jamais affiché, jamais vendu, et visible uniquement par l'administration. Tu peux le modifier ou le supprimer à tout moment dans tes paramètres.</li>
+      <li><b>Preuve pour un compte artiste, beatmaker ou label :</b> le lien de ta chaîne ou de ta page, envoyé pour prouver que c'est bien toi, avec un code que tu y écris. Il sert uniquement à vérifier ta demande.</li>
       <li><b>Messagerie :</b> les messages privés sont chiffrés de bout en bout. Nous ne pouvons pas les lire.</li>
       <li><b>Assistant et rédacteur (IA) :</b> les questions que tu leur poses sont traitées par des services d'intelligence artificielle tiers, et nous les gardons pour améliorer les réponses. N'y écris jamais de mot de passe ni d'information personnelle sensible.</li>
     </ul>

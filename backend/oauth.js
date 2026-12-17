@@ -4,6 +4,7 @@
 //  Facebook : FACEBOOK_APP_ID, FACEBOOK_APP_SECRET
 // Adresse publique du serveur : PUBLIC_API_URL (par défaut https://api.sonimusic.online).
 import { cleanCommunity } from './community.js';
+import { saveDraft } from './roleRequests.js';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 
@@ -121,14 +122,16 @@ export function registerOAuthRoutes(app, deps) {
         const hash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
         // Même règles que le formulaire : un nom est obligatoire pour artiste, beatmaker et label (et le pays pour un label).
         const an = String(st.an || '').trim(); const ct = String(st.ct || '').trim();
-        const wanted = CREATOR_ROLES.includes(st.ro) && an.length >= 2 && (st.ro !== 'LABEL' || ct) ? st.ro : 'LISTENER';
+        const wantedCreator = CREATOR_ROLES.includes(st.ro) && an.length >= 2 && (st.ro !== 'LABEL' || ct) ? st.ro : null;
+        const wanted = 'LISTENER'; // un compte créateur s'ouvre sur demande, avec une preuve (voir roleRequests.js)
         user = (await pool.query(
           `INSERT INTO "User" (email, password, name, role, "artistName", country, "emailVerified", "passwordSet", community, "createdAt", "updatedAt")
            VALUES ($1, $2, $3, $4, $5, $6, true, false, $7, NOW(), NOW()) RETURNING *`,
-          [email, hash, name.length >= 2 ? name : email.split('@')[0], wanted, wanted === 'LISTENER' ? null : an, ct || null, ['ARTIST', 'BEATMAKER'].includes(wanted) ? cleanCommunity(st.cm) : null],
+          [email, hash, name.length >= 2 ? name : email.split('@')[0], wanted, null, ct || null, null],
         )).rows[0];
-        askType = wanted === 'LISTENER' && st.ro !== 'LISTENER'; // type non choisi ou incomplet : on le demande juste après
-        await assignHandle(pool, { id: user.id, name: user.name, artistName: wanted === 'LISTENER' ? null : an }).catch(() => {});
+        if (wantedCreator) await saveDraft(pool, user.id, { role: wantedCreator, artistName: an, community: st.cm, country: ct }).catch(() => {});
+        askType = !wantedCreator && st.ro !== 'LISTENER'; // type non choisi ou incomplet : on le demande juste après
+        await assignHandle(pool, { id: user.id, name: user.name, artistName: wantedCreator ? an : null }).catch(() => {});
         recordSignup(pool, user.id, req).catch(() => {});
         if (st.r) await linkReferral(pool, user.id, st.r).catch(() => {});
       } else if (user.emailVerified === false) {
