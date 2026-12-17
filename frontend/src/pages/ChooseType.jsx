@@ -65,6 +65,9 @@ const ChooseType = () => {
           ))}
         </div>}
         {!onlyPassword && role !== 'LISTENER' && (
+          <p className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-100">Un compte artiste, beatmaker ou label s’ouvre après vérification : ton compte démarre en auditeur, puis tu envoies le lien de ta chaîne depuis ton espace.</p>
+        )}
+        {!onlyPassword && role !== 'LISTENER' && (
           <Field label={role === 'LABEL' ? 'Nom du label' : role === 'BEATMAKER' ? 'Nom de beatmaker' : 'Nom d’artiste'}>
             <input required minLength={2} maxLength={100} value={artistName} onChange={(e) => setArtistName(e.target.value)} className={inputClass} placeholder={role === 'LABEL' ? 'Ex. : Sahel Records' : 'Ton nom de scène'} />
           </Field>

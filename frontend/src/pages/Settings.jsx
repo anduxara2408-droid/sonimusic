@@ -13,6 +13,8 @@ import { SOCIAL_NETWORKS, STREAMING_PLATFORMS } from '../lib/socials';
 import SocialIcon from '../components/social/SocialIcon';
 import SecurityPanel from '../components/security/SecurityPanel';
 import ChatSettings from '../components/chat/ChatSettings';
+import PhoneField from '../components/PhoneField';
+import { PHONE_COUNTRIES } from '../lib/phoneCountries';
 
 const input = 'w-full rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-white placeholder-gray-500 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500';
 const label = 'mb-1 block text-sm font-medium text-gray-300';
@@ -287,6 +289,40 @@ const PinsTab = ({ data, onSaved }) => {
   );
 };
 
+// ---------------- Numéro de téléphone (facultatif) ----------------
+const PhoneCard = ({ data, onSaved }) => {
+  const u = data.user;
+  const start = () => {
+    const c = PHONE_COUNTRIES.find((x) => x.code === u.phoneCountry);
+    const national = u.phone && c && c.code !== 'OTHER' && u.phone.startsWith(c.dial) ? u.phone.slice(c.dial.length) : (u.phone || '');
+    return { phoneCountry: c ? c.code : 'MR', phone: national, phoneContactOk: Boolean(u.phoneContactOk) };
+  };
+  const [v, setV] = useState(start);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null);
+  const save = async (value) => {
+    setBusy(true); setMsg(null);
+    try {
+      const { data: r } = await api.put('/api/account/phone', value);
+      onSaved({ ...u, phone: r.phone, phoneCountry: r.phoneCountry, phoneContactOk: r.phoneContactOk });
+      setMsg({ ok: true, text: r.phone ? 'Numéro enregistré.' : 'Numéro supprimé.' });
+    } catch (e) { setMsg({ ok: false, text: e.response?.data?.error || 'Enregistrement impossible.' }); }
+    setBusy(false);
+  };
+  return (
+    <div className={`${card} space-y-3`}>
+      <h3 className="font-bold text-white">Numéro de téléphone</h3>
+      <p className="text-sm text-gray-400">Facultatif. Il sert seulement à te contacter à propos de DANBE MUSIC si tu l’as accepté.</p>
+      <PhoneField value={v} onChange={setV} inputClass={input} />
+      <div className="flex gap-2">
+        <button disabled={busy} onClick={() => save(v)} className="rounded-full bg-amber-500 px-5 py-2 text-sm font-bold text-black hover:bg-amber-400 disabled:opacity-50">{busy ? '…' : 'Enregistrer'}</button>
+        {u.phone && <button disabled={busy} onClick={() => { setV({ phoneCountry: v.phoneCountry, phone: '', phoneContactOk: false }); save({ phone: '' }); }} className="rounded-full border border-white/20 px-4 py-2 text-sm font-bold text-white hover:bg-white/10 disabled:opacity-50">Supprimer mon numéro</button>}
+      </div>
+      {msg && <Notice kind={msg.ok ? 'ok' : 'err'}>{msg.text}</Notice>}
+    </div>
+  );
+};
+
 // ---------------- Notifications ----------------
 const NotifTab = ({ data, onSaved }) => {
   const [news, setNews] = useState(Boolean(data.user.emailNews));
@@ -304,6 +340,7 @@ const NotifTab = ({ data, onSaved }) => {
     }
   };
   return (
+    <div className="space-y-4">
     <div className={`${card} space-y-4`}>
       <div className="flex items-start justify-between gap-4">
         <div>
@@ -316,6 +353,8 @@ const NotifTab = ({ data, onSaved }) => {
       </div>
       <p className="text-xs text-gray-500">Les e-mails importants (sécurité, achats, validation de tes sorties, compte) sont toujours envoyés.</p>
       {msg && <Notice kind={msg.ok ? 'ok' : 'err'}>{msg.text}</Notice>}
+    </div>
+    <PhoneCard data={data} onSaved={onSaved} />
     </div>
   );
 };

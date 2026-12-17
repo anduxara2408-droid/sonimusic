@@ -5,6 +5,7 @@ import api from '../lib/api';
 import PasswordInput from '../components/PasswordInput';
 import { passwordProblem } from '../lib/password';
 import CommunitySelect from '../components/CommunitySelect';
+import PhoneField from '../components/PhoneField';
 import NameCheck from '../components/identity/NameCheck';
 import SocialButtons from '../components/SocialButtons';
 import { Alert, AuthShell, Field, inputClass, SubmitButton } from '../components/AuthShell';
@@ -31,11 +32,12 @@ const strengthColor = ['bg-red-500', 'bg-red-500', 'bg-amber-500', 'bg-lime-500'
 const Register = () => {
   const [sp] = useSearchParams();
   const refCode = (sp.get('ref') || '').trim().slice(0, 20);
-  const [form, setForm] = useState({ name: '', email: '', password: '', role: ['LISTENER', 'ARTIST', 'BEATMAKER', 'LABEL'].includes(sp.get('role')) ? sp.get('role') : 'LISTENER', artistName: '', country: '', community: '' });
+  const [form, setForm] = useState({ name: '', email: '', password: '', role: ['LISTENER', 'ARTIST', 'BEATMAKER', 'LABEL'].includes(sp.get('role')) ? sp.get('role') : 'LISTENER', artistName: '', country: '', community: '', phoneCountry: 'MR', phone: '', phoneContactOk: false });
   const [accept, setAccept] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [sentTo, setSentTo] = useState('');
+  const [creatorPending, setCreatorPending] = useState(null);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
   const pwdScore = form.password ? strength(form.password) : 0;
@@ -52,9 +54,11 @@ const Register = () => {
       if (refCode) payload.ref = refCode;
       if (payload.role === 'LISTENER') { delete payload.artistName; }
       if (payload.role !== 'ARTIST' && payload.role !== 'BEATMAKER') delete payload.community;
+      if (!payload.phone.trim()) { delete payload.phone; delete payload.phoneCountry; delete payload.phoneContactOk; }
       if (payload.role === 'LABEL' && !payload.country.trim()) { setLoading(false); return setError('Indique le pays du label.'); }
       const { data } = await api.post('/api/auth/register', payload);
       if (data.requiresVerification) {
+        setCreatorPending(data.creatorPending || null);
         setSentTo(payload.email);
       } else if (data.token) {
         localStorage.setItem('token', data.token);
@@ -76,6 +80,7 @@ const Register = () => {
           <p className="mt-5 text-gray-300">Nous avons envoyé un lien de confirmation à</p>
           <p className="mt-1 break-all font-semibold text-white">{sentTo}</p>
           <p className="mt-4 text-sm text-gray-400">Ouvre l'e-mail et clique sur le lien (valable 48 heures). Pense à regarder dans les spams ou « Promotions ».</p>
+          {creatorPending && <p className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-100">Ton compte démarre en compte auditeur. Une fois ton e-mail confirmé, ouvre ton espace et envoie le lien de ta chaîne : ton compte {creatorPending === 'ARTIST' ? 'artiste' : creatorPending === 'BEATMAKER' ? 'beatmaker' : 'label'} sera ouvert après vérification.</p>}
           <Link to="/login" className="mt-6 inline-block rounded-xl border border-white/15 px-5 py-3 text-sm font-semibold text-white hover:bg-white/5">J'ai confirmé, me connecter</Link>
         </div>
       </AuthShell>
@@ -106,6 +111,12 @@ const Register = () => {
             </button>
           ))}
         </div>
+
+        {form.role !== 'LISTENER' && (
+          <p className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-100">
+            Pour protéger les vrais artistes contre les faux comptes, un compte {form.role === 'ARTIST' ? 'artiste' : form.role === 'BEATMAKER' ? 'beatmaker' : 'label'} s’ouvre après une vérification : ton compte démarre en auditeur, puis tu envoies le lien de ta chaîne depuis ton espace.
+          </p>
+        )}
 
         <Field label="Nom complet">
           <input required minLength={2} maxLength={100} autoComplete="name" value={form.name} onChange={set('name')} className={inputClass} placeholder="Prénom et nom" />
@@ -161,6 +172,10 @@ const Register = () => {
           <input required={form.role === 'LABEL'} maxLength={100} value={form.country} onChange={set('country')} className={inputClass} placeholder="Mauritanie, Sénégal, Mali…" />
         </Field>
 
+        <Field label="Numéro de téléphone (facultatif)">
+          <PhoneField value={{ phoneCountry: form.phoneCountry, phone: form.phone, phoneContactOk: form.phoneContactOk }} onChange={(v) => setForm((f) => ({ ...f, ...v }))} inputClass={inputClass} />
+        </Field>
+
         <label className="flex items-start gap-3 text-sm text-gray-300">
           <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} className="mt-0.5 h-4 w-4 flex-shrink-0 accent-amber-500" />
           <span>J'accepte les <Link to="/cgu" className="text-amber-400 hover:underline">conditions d'utilisation</Link> et la <Link to="/confidentialite" className="text-amber-400 hover:underline">politique de confidentialité</Link>.</span>
@@ -169,7 +184,7 @@ const Register = () => {
         <SubmitButton loading={loading}>Créer mon compte</SubmitButton>
       </form>
       <SocialButtons refCode={refCode} signup={{ role: form.role, artistName: form.artistName, country: form.country, community: form.community }} />
-      <p className="mt-3 text-center text-xs text-gray-500">Google et Facebook créent le compte du type choisi ci-dessus (auditeur, artiste, beatmaker ou label).</p>
+      <p className="mt-3 text-center text-xs text-gray-500">Google et Facebook créent un compte auditeur. Un compte artiste, beatmaker ou label s’ouvre ensuite sur demande, après vérification.</p>
     </AuthShell>
   );
 };

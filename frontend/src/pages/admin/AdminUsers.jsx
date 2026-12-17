@@ -7,6 +7,24 @@ import { useAuth } from '../../context/AuthContext';
 import { Badge, PageTitle, Pager, fmtDate, fmtDateTime, inputCls } from './ui';
 import { COMMUNITIES } from '../../lib/communities';
 
+const csvCell = (v) => {
+  let t = String(v ?? '');
+  if (/^[=@\t\r-]/.test(t)) t = `'${t}`; // évite qu'un tableur exécute un nom piégé comme une formule
+  return `"${t.replace(/"/g, '""')}"`;
+};
+const exportContacts = async () => {
+  try {
+    const { data } = await api.get('/api/admin/contacts');
+    const rows = [['nom', 'nom_artiste', 'type', 'communaute', 'telephone', 'email'], ...data.contacts.map((c) => [c.name, c.artistName, c.role, c.community, c.phone, c.email])];
+    const blob = new Blob([`\ufeff${rows.map((r) => r.map(csvCell).join(',')).join('\n')}`], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `contacts-danbe-music-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  } catch { window.alert('Export impossible pour le moment.'); }
+};
+
 const ROLES = [['', 'Tous'], ['LISTENER', 'Auditeurs'], ['ARTIST', 'Artistes'], ['BEATMAKER', 'Beatmakers'], ['LABEL', 'Labels'], ['ADMIN', 'Admins']];
 const ROLE = { LISTENER: ['Auditeur', 'gray'], ARTIST: ['Artiste', 'amber'], BEATMAKER: ['Beatmaker', 'green'], LABEL: ['Label', 'violet'], ADMIN: ['Admin', 'blue'] };
 const STATUS = {
@@ -100,6 +118,7 @@ const UserPanel = ({ u, onClose, onDone }) => {
           <div className="min-w-0 flex-1">
             <p className="truncate text-lg font-bold">{u.artistName || u.name}</p>
             <p className="truncate text-sm text-gray-400">{u.email}</p>
+            {u.phone && <p className="truncate text-sm text-gray-400">Tél. {u.phone} · {u.phoneContactOk ? <span className="text-emerald-300">accepte d’être contacté</span> : <span className="text-amber-300">ne veut pas être contacté</span>}</p>}
             <div className="mt-1 flex flex-wrap gap-1.5">
               <Badge tone={ROLE[u.role]?.[1]}>{ROLE[u.role]?.[0]}</Badge>
               <Badge tone={STATUS[u.accountStatus]?.[1]}>{STATUS[u.accountStatus]?.[0] || u.accountStatus}</Badge>
@@ -277,6 +296,10 @@ const AdminUsers = () => {
   return (
     <div>
       <PageTitle icon={Users} title="Comptes">Recherche un compte, change son type, suspends-le ou supprime-le. Chaque action est inscrite au journal.</PageTitle>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <button onClick={exportContacts} className="rounded-full border border-white/20 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10">Télécharger les contacts (accord donné)</button>
+        <span className="text-xs text-gray-500">Seulement les personnes qui ont accepté d’être contactées. Chaque export est inscrit au journal.</span>
+      </div>
       <div className="mb-4 flex flex-wrap gap-2">
         {ROLES.map(([id, label]) => (
           <button key={id || 'all'} onClick={() => { setRole(id); setPage(1); }}

@@ -1,5 +1,7 @@
 // Compte utilisateur : profil complet, préférences, sécurité (e-mail, mot de passe),
 // désactivation / suppression avec délai et rappels, e-mails de nouveautés.
+import { cleanPhone } from './phone.js';
+import { saveDraft } from './roleRequests.js';
 import { cleanCommunity } from './community.js';
 import crypto from 'crypto';
 import { passwordProblem } from './password.js';
@@ -127,6 +129,7 @@ export function registerAccountRoutes(app, deps) {
     labelVerified: u.labelVerified, createdAt: u.createdAt,
     handle: u.handle, handleChangedAt: u.handleChangedAt, hideFollowing: Boolean(u.hideFollowing),
     hasPassword: u.passwordSet !== false,
+    phone: u.phone || '', phoneCountry: u.phoneCountry || '', phoneContactOk: Boolean(u.phoneContactOk),
   });
 
   const unsubToken = (id) => crypto.createHmac('sha256', jwtSecret).update(`news:${id}`).digest('hex').slice(0, 32);
@@ -246,13 +249,25 @@ export function registerAccountRoutes(app, deps) {
       if (role === 'LABEL' && !country) return res.status(400).json({ error: 'Indique le pays du label.' });
     }
     const hash = await bcrypt.hash(req.body.password, 10);
+    // Le mot de passe est enregistré tout de suite ; un compte créateur s'ouvre sur demande, avec une preuve.
     await pool.query(
-      `UPDATE "User" SET password = $1, "passwordSet" = true, role = $2, "artistName" = $3, country = COALESCE(NULLIF($4, ''), country), community = COALESCE(community, $6), "tokenVersion" = "tokenVersion" + 1, "updatedAt" = NOW() WHERE id = $5`,
-      [hash, wantsCreator ? role : u.role, artistName, country, u.id, ['ARTIST', 'BEATMAKER'].includes(role) ? cleanCommunity(req.body?.community) : null],
+      `UPDATE "User" SET password = $1, "passwordSet" = true, country = COALESCE(NULLIF($3, ''), country), "tokenVersion" = "tokenVersion" + 1, "updatedAt" = NOW() WHERE id = $2`,
+      [hash, u.id, country],
     );
+    if (wantsCreator) await saveDraft(pool, u.id, { role, artistName, community: req.body?.community, country });
     invalidateUserCache(u.id);
     const fresh = await getMe(u.id);
-    res.json({ success: true, token: deps.signToken(fresh, req.user.did), user: publicUser(fresh) });
+    res.json({ success: true, creatorPending: wantsCreator ? role : null, token: deps.signToken(fresh, req.user.did), user: publicUser(fresh) });
+  });
+
+  // Numéro de téléphone (facultatif) : enregistré, modifié ou supprimé par la personne elle-même.
+  app.put('/api/account/phone', authenticateToken, sensitiveLimiter, async (req, res) => {
+    const ph = cleanPhone(req.body?.phoneCountry, req.body?.phone, req.body?.phoneContactOk);
+    if (ph.error) return res.status(400).json({ error: ph.error });
+    const v = ph.value || { phone: null, phoneCountry: null, phoneContactOk: false };
+    await pool.query('UPDATE "User" SET phone = $1, "phoneCountry" = $2, "phoneContactOk" = $3, "updatedAt" = NOW() WHERE id = $4', [v.phone, v.phoneCountry, v.phoneContactOk, req.user.id]);
+    invalidateUserCache(req.user.id);
+    res.json({ success: true, phone: v.phone || '', phoneCountry: v.phoneCountry || '', phoneContactOk: v.phoneContactOk });
   });
 
   // Le passage d'auditeur à artiste, beatmaker ou label se fait sur demande (voir roleRequests.js).

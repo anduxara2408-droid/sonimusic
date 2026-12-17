@@ -123,13 +123,23 @@ export function registerAdminRoutes(app, deps) {
     const total = (await pool.query(`SELECT COUNT(*)::int AS n FROM "User" WHERE ${w}`, vals)).rows[0].n;
     vals.push((page - 1) * 30);
     const { rows } = await pool.query(
-      `SELECT u.id, u.email, u.name, u."artistName", u.community, u.handle, u."signupLocation", u."lastLocation", u.role, u."accountStatus", u."emailVerified", u."labelVerified", u.founder, u.verified, (u.verified OR EXISTS (SELECT 1 FROM "BadgeSub" bs WHERE bs."userId" = u.id AND bs."activateAt" <= NOW() AND bs."endsAt" > NOW())) AS certified, (SELECT bs."endsAt" FROM "BadgeSub" bs WHERE bs."userId" = u.id) AS "badgeEndsAt", u."founderNote", u.country, u."profilePic",
+      `SELECT u.id, u.email, u.name, u."artistName", u.community, u.phone, u."phoneCountry", u."phoneContactOk", u.handle, u."signupLocation", u."lastLocation", u.role, u."accountStatus", u."emailVerified", u."labelVerified", u.founder, u.verified, (u.verified OR EXISTS (SELECT 1 FROM "BadgeSub" bs WHERE bs."userId" = u.id AND bs."activateAt" <= NOW() AND bs."endsAt" > NOW())) AS certified, (SELECT bs."endsAt" FROM "BadgeSub" bs WHERE bs."userId" = u.id) AS "badgeEndsAt", u."founderNote", u.country, u."profilePic",
               u."createdAt", u."lastLoginAt", u."deleteAt", u."adminDeleteAt", u."suspendedUntil", u."closeReason",
               (SELECT COUNT(*)::int FROM "Song" s WHERE s."artistId" = u.id AND s.status = 'ACCEPTED') AS songs,
               (SELECT COUNT(*)::int FROM "Strike" k WHERE k."userId" = u.id AND k."expiresAt" > NOW()) AS strikes
          FROM "User" u WHERE ${w} ORDER BY u."createdAt" DESC LIMIT 30 OFFSET $${vals.length}`, vals,
     );
     res.json({ users: rows, total, page, pages: Math.max(1, Math.ceil(total / 30)) });
+  }));
+
+  // Contacts ayant accepté d'être joints (pour les groupes et annonces). Jamais exposés ailleurs.
+  app.get('/api/admin/contacts', ...A, safe(async (req, res) => {
+    const { rows } = await pool.query(
+      `SELECT id, name, "artistName", role, community, phone, "phoneCountry", email FROM "User"
+        WHERE phone IS NOT NULL AND "phoneContactOk" = true AND "accountStatus" = 'ACTIVE' ORDER BY "createdAt" DESC LIMIT 5000`,
+    );
+    audit(req, 'contacts.export', 'User', 'all', { count: rows.length });
+    res.json({ contacts: rows });
   }));
 
   app.patch('/api/admin/users/:id', ...A, safe(async (req, res) => {

@@ -46,7 +46,8 @@ import { registerShareRoutes } from './share.js';
 import { registerIdentityRoutes, IDENTITY_SCHEMA_SQL, installRealIp, assignHandle, recordSignup, backfillHandles } from './identity.js';
 import { verifyEmailTpl, welcomeTpl, resetPasswordTpl } from './emails.js';
 import { registerVerifyReminders, VERIFY_REMINDERS_SCHEMA_SQL } from './verifyReminders.js';
-import { registerRoleRequests, ROLE_REQUEST_SCHEMA_SQL } from './roleRequests.js';
+import { registerRoleRequests, ROLE_REQUEST_SCHEMA_SQL, saveDraft } from './roleRequests.js';
+import { cleanPhone, PHONE_SCHEMA_SQL } from './phone.js';
 const { Pool } = pkg;
 
 const app = express();
@@ -418,6 +419,8 @@ app.post('/api/auth/register', registerLimiter, async (req, res) => {
     }
     if (safeRole === 'BEATMAKER' && (artistNameCheck.value || '').trim().length < 2) return res.status(400).json({ error: 'Indique ton nom de beatmaker (2 caractères minimum).' });
     const cleanName = name.trim();
+    const ph = cleanPhone(req.body?.phoneCountry, req.body?.phone, req.body?.phoneContactOk);
+    if (ph.error) return res.status(400).json({ error: ph.error });
 
     const existing = await pool.query('SELECT id FROM "User" WHERE LOWER(email) = $1', [email]);
     if (existing.rows.length > 0) {
@@ -431,9 +434,12 @@ app.post('/api/auth/register', registerLimiter, async (req, res) => {
       `INSERT INTO "User" (email, password, name, role, "artistName", bio, country, "emailVerified", community, "createdAt", "updatedAt")
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW(), NOW())
        RETURNING id, email, name, role`,
-      [email, hashedPassword, cleanName, safeRole, artistNameCheck.value || null, bioCheck.value || null, countryCheck.value || null, !needsVerification, ['ARTIST', 'BEATMAKER'].includes(safeRole) ? cleanCommunity(req.body?.community) : null]
+      [email, hashedPassword, cleanName, 'LISTENER', null, bioCheck.value || null, countryCheck.value || null, !needsVerification, null]
     );
     const newUser = result.rows[0];
+    // Un compte artiste, beatmaker ou label s'ouvre sur demande, avec une preuve : on garde son choix en brouillon.
+    if (safeRole !== 'LISTENER') await saveDraft(pool, newUser.id, { role: safeRole, artistName: artistNameCheck.value, community: req.body?.community, country: countryCheck.value }).catch((e) => console.error('Brouillon de demande:', e.message));
+    if (ph.value) await pool.query('UPDATE "User" SET phone = $1, "phoneCountry" = $2, "phoneContactOk" = $3 WHERE id = $4', [ph.value.phone, ph.value.phoneCountry, ph.value.phoneContactOk, newUser.id]).catch((e) => console.error('Téléphone:', e.message));
     await assignHandle(pool, { id: newUser.id, name: cleanName, artistName: artistNameCheck.value }).catch(() => {});
     recordSignup(pool, newUser.id, req).catch(() => {});
     if (req.body?.ref) await linkReferral(pool, newUser.id, req.body.ref);
@@ -445,13 +451,14 @@ app.post('/api/auth/register', registerLimiter, async (req, res) => {
       return res.status(201).json({
         success: true,
         requiresVerification: true,
+        creatorPending: safeRole !== 'LISTENER' ? safeRole : null,
         message: 'Inscription réussie ! Vérifiez votre boîte mail pour activer votre compte.',
         user: newUser
       });
     }
 
     const token = signToken(newUser);
-    res.status(201).json({ success: true, message: 'Inscription réussie !', token, user: newUser });
+    res.status(201).json({ success: true, creatorPending: safeRole !== 'LISTENER' ? safeRole : null, message: 'Inscription réussie !', token, user: newUser });
   } catch (error) {
     console.error('Erreur inscription:', error);
     res.status(500).json({ error: 'Erreur lors de l\'inscription' });
@@ -1220,7 +1227,7 @@ registerIdentityRoutes(app, { pool, authenticateToken, rateLimit, requireAdmin: 
 registerPublishingRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL });
 registerSocialRoutes(app, { pool, authenticateToken, optionalAuth, rateLimit });
 registerProgramRoutes(app, { pool, authenticateToken, requireAdmin: adminApi.requireAdmin });
-registerRoleRequests(app, { pool, authenticateToken, requireAdmin: adminApi.requireAdmin, rateLimit, sendEmail, invalidateUserCache, frontendUrl: FRONTEND_URL });
+registerRoleRequests(app, { pool, authenticateToken, requireAdmin: adminApi.requireAdmin, rateLimit, sendEmail, invalidateUserCache, frontendUrl: FRONTEND_URL, secret: JWT_SECRET });
 registerShareRoutes(app, { pool, rateLimit, frontendUrl: FRONTEND_URL, publicApiUrl: (process.env.PUBLIC_API_URL || 'https://sonimusic-1.onrender.com').replace(/\/+$/, '') });
 registerMonetizeRoutes(app, { pool, authenticateToken, requireAdmin: adminApi.requireAdmin, rateLimit });
 registerBrandRoutes(app, { pool, authenticateToken, requireAdmin: adminApi.requireAdmin });
@@ -1289,7 +1296,7 @@ app.listen(PORT, () => {
       .then(() => {
         console.log('🗄️ Base de données : ✅ connectée');
         return ensureSchema(pool)
-          .then(() => pool.query(FEATURES_SCHEMA_SQL + SUPPORT_SCHEMA_SQL + RELEASES_SCHEMA_SQL + LABEL_SCHEMA_SQL + ACCOUNTS_SCHEMA_SQL + SPACES_SCHEMA_SQL + ADMIN_SCHEMA_SQL + SECURITY_SCHEMA_SQL + KYC_SCHEMA_SQL + PAYMENTS_SCHEMA_SQL + BADGE_SCHEMA_SQL + PASSKEY_SCHEMA_SQL + NOTIFY_SCHEMA_SQL + CHAT_SCHEMA_SQL + IDENTITY_SCHEMA_SQL + PUBLISHING_SCHEMA_SQL + SOCIAL_SCHEMA_SQL + BEATS_SCHEMA_SQL + PROGRAM_SCHEMA_SQL + MONETIZE_SCHEMA_SQL + REFERRAL_SCHEMA_SQL + ASSISTANT_SCHEMA_SQL + RADIO_SCHEMA_SQL + BACKUP_SCHEMA_SQL + HEALTH_SCHEMA_SQL + POSTS_SCHEMA_SQL + MISSIONS_SCHEMA_SQL + COLLAB_SCHEMA_SQL + MAILING_SCHEMA_SQL + OFFICIAL_SCHEMA_SQL + COMMUNITY_SCHEMA_SQL + VERIFY_REMINDERS_SCHEMA_SQL + ROLE_REQUEST_SCHEMA_SQL))
+          .then(() => pool.query(FEATURES_SCHEMA_SQL + SUPPORT_SCHEMA_SQL + RELEASES_SCHEMA_SQL + LABEL_SCHEMA_SQL + ACCOUNTS_SCHEMA_SQL + SPACES_SCHEMA_SQL + ADMIN_SCHEMA_SQL + SECURITY_SCHEMA_SQL + KYC_SCHEMA_SQL + PAYMENTS_SCHEMA_SQL + BADGE_SCHEMA_SQL + PASSKEY_SCHEMA_SQL + NOTIFY_SCHEMA_SQL + CHAT_SCHEMA_SQL + IDENTITY_SCHEMA_SQL + PUBLISHING_SCHEMA_SQL + SOCIAL_SCHEMA_SQL + BEATS_SCHEMA_SQL + PROGRAM_SCHEMA_SQL + MONETIZE_SCHEMA_SQL + REFERRAL_SCHEMA_SQL + ASSISTANT_SCHEMA_SQL + RADIO_SCHEMA_SQL + BACKUP_SCHEMA_SQL + HEALTH_SCHEMA_SQL + POSTS_SCHEMA_SQL + MISSIONS_SCHEMA_SQL + COLLAB_SCHEMA_SQL + MAILING_SCHEMA_SQL + OFFICIAL_SCHEMA_SQL + COMMUNITY_SCHEMA_SQL + VERIFY_REMINDERS_SCHEMA_SQL + ROLE_REQUEST_SCHEMA_SQL + PHONE_SCHEMA_SQL))
           .then(() => backfillHandles(pool))
           .then(() => console.log('🗄️ Schéma : ✅ tables vérifiées'))
           .catch((err) => console.error('🗄️ Schéma : ❌ échec de l\'initialisation -', err.code || err.message));
