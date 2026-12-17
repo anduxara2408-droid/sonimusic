@@ -127,15 +127,62 @@ export const welcomeTpl = ({ name, role }) => ({
   html: layout({
     preheader: 'Tout est prêt. Voici comment bien commencer.',
     badge: 'Compte activé', accent: 'green',
-    title: 'C’est parti !',
+    title: 'Bienvenue, ton compte est confirmé',
     bodyHtml: hello(name)
-      + p('Ton compte est activé. Voici ce que tu peux faire dès maintenant :')
+      + p('Merci d’avoir confirmé ton adresse e-mail : ton compte est activé et tu fais maintenant partie de DANBE MUSIC. Voici ce que tu peux faire dès maintenant :')
       + list(role === 'ARTIST'
         ? ['Ajouter ta photo, ta bio, ton WhatsApp et tes réseaux sociaux', 'Publier un single, un EP ou un album, gratuit ou à vendre', 'Épingler tes 3 meilleurs titres en haut de ton profil', 'Suivre tes écoutes, abonnés, ventes et revenus']
         : role === 'LABEL'
           ? ['Faire vérifier ton label (pièce d’identité et photo de ton visage)', 'Inviter tes artistes et gérer ton catalogue', 'Suivre les écoutes et les ventes de tes artistes', 'Publier des sorties au nom du label']
           : ['T’abonner à tes artistes préférés', 'Créer tes playlists et ta bibliothèque', 'Écouter la radio DANBE MUSIC 24 h/24', 'Acheter les projets de tes artistes pour les soutenir']),
     cta: { label: role === 'ARTIST' ? 'Ouvrir mon espace artiste' : role === 'LABEL' ? 'Ouvrir mon espace label' : 'Découvrir la musique', url: `${SITE}${role === 'ARTIST' ? '/artist-dashboard' : role === 'LABEL' ? '/label-dashboard' : '/'}` },
+  }),
+});
+
+// Petit rappel doux, une minute après l'inscription, si l'adresse n'est pas encore confirmée (même lien que le premier e-mail).
+export const verifyReminderTpl = ({ name, role, url }) => ({
+  subject: 'Plus qu’un clic pour entrer sur DANBE MUSIC',
+  html: layout({
+    preheader: 'Ton compte est prêt, il ne manque que ta confirmation.',
+    badge: 'Presque fini',
+    title: 'Ton compte t’attend',
+    bodyHtml: hello(name)
+      + p('Ton compte est bien créé. Il ne manque qu’une toute petite étape : confirmer que cette adresse est bien la tienne.')
+      + p(role === 'ARTIST'
+        ? 'Dès que c’est fait, tu pourras compléter ton profil et publier ton premier titre.'
+        : role === 'LABEL'
+          ? 'Dès que c’est fait, tu pourras ouvrir ton espace label et inviter tes artistes.'
+          : role === 'BEATMAKER'
+            ? 'Dès que c’est fait, tu pourras présenter tes beats et recevoir des messages d’artistes.'
+            : 'Dès que c’est fait, tu pourras écouter, t’abonner à tes artistes et créer tes playlists.'),
+    cta: { label: 'Confirmer mon adresse e-mail', url },
+    afterCtaHtml: p('<span style="font-size:13px;color:#9a9a9a">Tu as déjà cliqué sur le bouton du premier e-mail ? Alors ignore simplement celui-ci. Ce lien reste valable 48 heures.</span>'),
+  }),
+});
+
+// Trois jours plus tard : les nouveautés, et une invitation douce à confirmer l'adresse pour tout découvrir.
+export const verifyNudgeTpl = ({ name, to, url, items = [], unsubscribeUrl = '' }) => ({
+  subject: items.length ? 'Des nouveautés t’attendent sur DANBE MUSIC' : 'Ton compte DANBE MUSIC t’attend toujours',
+  html: layout({
+    preheader: items.length ? items.slice(0, 3).map((i) => `${i.title} · ${i.artist}`).join(' — ') : 'Confirme ton adresse pour entrer.',
+    to, unsubscribeUrl,
+    badge: 'Du nouveau',
+    title: 'Il se passe des choses chez nous',
+    bodyHtml: hello(name)
+      + p('Depuis ton inscription, la musique n’a pas arrêté de bouger sur DANBE MUSIC. Ton compte est prêt : il suffit de confirmer ton adresse e-mail pour tout découvrir.')
+      + (items.length
+        ? p('Voici un aperçu de ce qui est sorti :')
+          + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${items.map((i) => `
+        <tr><td style="padding:10px 0;border-bottom:1px solid #2a2622">
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+            ${i.cover ? `<td width="64" valign="top" style="padding-right:14px"><img src="${esc(i.cover)}" width="64" height="64" alt="" style="display:block;border-radius:10px;object-fit:cover"></td>` : ''}
+            <td valign="middle"><span style="color:#ffffff;font-weight:bold;font-size:15px">${esc(i.title)}</span><br>
+            <span style="font-size:13px;color:#9a9a9a">${esc(i.artist)}</span></td>
+          </tr></table>
+        </td></tr>`).join('')}</table>`
+        : box('<b>Ce qui t’attend :</b><br>une radio gratuite 24 h/24, des artistes à suivre et des sorties chaque semaine.')),
+    cta: { label: 'Confirmer mon adresse et tout découvrir', url },
+    afterCtaHtml: p('<span style="font-size:13px;color:#9a9a9a">Ce lien est valable 7 jours. Tu n’as pas créé de compte ? Ignore simplement cet e-mail.</span>'),
   }),
 });
 

@@ -45,6 +45,7 @@ import { gzipResponses, publicCache } from './cache.js';
 import { registerShareRoutes } from './share.js';
 import { registerIdentityRoutes, IDENTITY_SCHEMA_SQL, installRealIp, assignHandle, recordSignup, backfillHandles } from './identity.js';
 import { verifyEmailTpl, welcomeTpl, resetPasswordTpl } from './emails.js';
+import { registerVerifyReminders, VERIFY_REMINDERS_SCHEMA_SQL } from './verifyReminders.js';
 const { Pool } = pkg;
 
 const app = express();
@@ -437,7 +438,7 @@ app.post('/api/auth/register', registerLimiter, async (req, res) => {
     if (req.body?.ref) await linkReferral(pool, newUser.id, req.body.ref);
 
     if (needsVerification) {
-      sendVerificationEmail({ ...newUser, name: cleanName }).catch((emailError) => {
+      sendVerificationEmail({ ...newUser, name: cleanName }).then((verifyUrl) => { if (verifyUrl) verifyApi.scheduleReminder(newUser, verifyUrl); }).catch((emailError) => {
         console.error('⚠️ Erreur envoi email de vérification:', emailError.message);
       });
       return res.status(201).json({
@@ -462,15 +463,21 @@ app.post('/api/auth/register', registerLimiter, async (req, res) => {
 
 const VERIFICATION_TTL_MS = 48 * 60 * 60 * 1000;
 
-// Crée un nouveau lien de vérification (seul le hash est stocké) et l'envoie.
-async function sendVerificationEmail(user) {
+// Crée un nouveau lien de vérification (seul le hash est stocké) et renvoie son adresse.
+async function issueVerifyLink(user, ttlMs = VERIFICATION_TTL_MS) {
   const rawToken = crypto.randomBytes(32).toString('hex');
   await pool.query(
     `UPDATE "User" SET "verificationToken" = $1, "verificationTokenExpiry" = $2 WHERE id = $3`,
-    [hashResetToken(rawToken), new Date(Date.now() + VERIFICATION_TTL_MS), user.id]
+    [hashResetToken(rawToken), new Date(Date.now() + ttlMs), user.id]
   );
-  const verifyUrl = `${FRONTEND_URL}/verify?token=${rawToken}&email=${encodeURIComponent(user.email)}`;
-  return sendEmail({ to: user.email, ...verifyEmailTpl({ name: user.artistName || user.name, role: user.role, url: verifyUrl }) });
+  return `${FRONTEND_URL}/verify?token=${rawToken}&email=${encodeURIComponent(user.email)}`;
+}
+
+// Envoie le lien de vérification et renvoie l'adresse du lien (pour le rappel de 60 secondes).
+async function sendVerificationEmail(user) {
+  const verifyUrl = await issueVerifyLink(user);
+  const ok = await sendEmail({ to: user.email, ...verifyEmailTpl({ name: user.artistName || user.name, role: user.role, url: verifyUrl }) });
+  return ok ? verifyUrl : null;
 }
 
 app.post('/api/auth/verify', resetLimiter, async (req, res) => {
@@ -1194,6 +1201,10 @@ Object.assign(accountDeps, {
   publicApiUrl: (process.env.PUBLIC_API_URL || 'https://sonimusic-1.onrender.com').replace(/\/+$/, ''),
 });
 const accountApi = registerAccountRoutes(app, accountDeps);
+const verifyApi = registerVerifyReminders({
+  pool, sendEmail, issueVerifyLink, latestNews: accountApi.latestNews, unsubUrl: accountApi.unsubUrl, publicApi: accountApi.publicApi,
+  emailRoom: accountApi.emailRoom, disableJobs: process.env.DISABLE_JOBS === '1',
+});
 securityApi = registerSecurityRoutes(app, {
   pool, authenticateToken, rateLimit, sendEmail, signToken, invalidateUserCache, frontendUrl: FRONTEND_URL, jwtSecret: JWT_SECRET,
   sendPasswordReset: processForgotPassword, onLogin: (u) => (accountDeps.onLogin ? accountDeps.onLogin(u) : { restored: false }),
@@ -1275,7 +1286,7 @@ app.listen(PORT, () => {
       .then(() => {
         console.log('🗄️ Base de données : ✅ connectée');
         return ensureSchema(pool)
-          .then(() => pool.query(FEATURES_SCHEMA_SQL + SUPPORT_SCHEMA_SQL + RELEASES_SCHEMA_SQL + LABEL_SCHEMA_SQL + ACCOUNTS_SCHEMA_SQL + SPACES_SCHEMA_SQL + ADMIN_SCHEMA_SQL + SECURITY_SCHEMA_SQL + KYC_SCHEMA_SQL + PAYMENTS_SCHEMA_SQL + BADGE_SCHEMA_SQL + PASSKEY_SCHEMA_SQL + NOTIFY_SCHEMA_SQL + CHAT_SCHEMA_SQL + IDENTITY_SCHEMA_SQL + PUBLISHING_SCHEMA_SQL + SOCIAL_SCHEMA_SQL + BEATS_SCHEMA_SQL + PROGRAM_SCHEMA_SQL + MONETIZE_SCHEMA_SQL + REFERRAL_SCHEMA_SQL + ASSISTANT_SCHEMA_SQL + RADIO_SCHEMA_SQL + BACKUP_SCHEMA_SQL + HEALTH_SCHEMA_SQL + POSTS_SCHEMA_SQL + MISSIONS_SCHEMA_SQL + COLLAB_SCHEMA_SQL + MAILING_SCHEMA_SQL + OFFICIAL_SCHEMA_SQL + COMMUNITY_SCHEMA_SQL))
+          .then(() => pool.query(FEATURES_SCHEMA_SQL + SUPPORT_SCHEMA_SQL + RELEASES_SCHEMA_SQL + LABEL_SCHEMA_SQL + ACCOUNTS_SCHEMA_SQL + SPACES_SCHEMA_SQL + ADMIN_SCHEMA_SQL + SECURITY_SCHEMA_SQL + KYC_SCHEMA_SQL + PAYMENTS_SCHEMA_SQL + BADGE_SCHEMA_SQL + PASSKEY_SCHEMA_SQL + NOTIFY_SCHEMA_SQL + CHAT_SCHEMA_SQL + IDENTITY_SCHEMA_SQL + PUBLISHING_SCHEMA_SQL + SOCIAL_SCHEMA_SQL + BEATS_SCHEMA_SQL + PROGRAM_SCHEMA_SQL + MONETIZE_SCHEMA_SQL + REFERRAL_SCHEMA_SQL + ASSISTANT_SCHEMA_SQL + RADIO_SCHEMA_SQL + BACKUP_SCHEMA_SQL + HEALTH_SCHEMA_SQL + POSTS_SCHEMA_SQL + MISSIONS_SCHEMA_SQL + COLLAB_SCHEMA_SQL + MAILING_SCHEMA_SQL + OFFICIAL_SCHEMA_SQL + COMMUNITY_SCHEMA_SQL + VERIFY_REMINDERS_SCHEMA_SQL))
           .then(() => backfillHandles(pool))
           .then(() => console.log('🗄️ Schéma : ✅ tables vérifiées'))
           .catch((err) => console.error('🗄️ Schéma : ❌ échec de l\'initialisation -', err.code || err.message));
