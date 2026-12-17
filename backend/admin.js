@@ -72,6 +72,7 @@ export function registerAdminRoutes(app, deps) {
         (SELECT COUNT(*) FROM "Song" WHERE status = 'ACCEPTED')::int AS songs,
         (SELECT COUNT(*) FROM "Song" WHERE status = 'ACCEPTED' AND "isForSale" = true)::int AS "forSale",
         (SELECT COUNT(*) FROM "Release" WHERE status = 'PENDING_REVIEW')::int AS "pendingReleases",
+        (SELECT COUNT(*) FROM "RoleRequest" WHERE status = 'PENDING')::int AS "roleRequests",
         (SELECT COUNT(*) FROM "Ticket" WHERE status IN ('OPEN','IN_PROGRESS'))::int AS "openTickets",
         (SELECT COUNT(*) FROM "LabelVerification" WHERE status = 'PENDING')::int AS "labelsToVerify",
         (SELECT COUNT(*) FROM "Order" WHERE status = 'SUBMITTED')::int AS "paymentsToVerify",

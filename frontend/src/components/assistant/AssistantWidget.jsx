@@ -112,8 +112,10 @@ const AssistantWidget = () => {
   sendRef.current = send;
   useEffect(() => {
     const onAsk = (e) => { const q = e.detail?.text; if (!q) return; setOpen(true); setTimeout(() => sendRef.current(q), 50); };
+    const onToggle = () => setOpen((o) => !o);
     window.addEventListener('assistant:ask', onAsk);
-    return () => window.removeEventListener('assistant:ask', onAsk);
+    window.addEventListener('assistant:toggle', onToggle);
+    return () => { window.removeEventListener('assistant:ask', onAsk); window.removeEventListener('assistant:toggle', onToggle); };
   }, []);
 
   if (!isAuthenticated) return null;
@@ -121,13 +123,8 @@ const AssistantWidget = () => {
 
   return (
     <>
-      {!open && (
-        <button onClick={() => setOpen(true)} aria-label={`Ouvrir ${ASSISTANT_NAME}`} className="fixed bottom-28 right-4 z-40 rounded-full shadow-xl ring-2 ring-amber-400/60 transition hover:scale-105 md:bottom-24">
-          <Avatar size={56} />
-        </button>
-      )}
       {open && (
-        <div className="fixed inset-x-0 bottom-0 z-50 flex h-[80vh] max-h-[640px] flex-col overflow-hidden rounded-t-3xl border border-white/10 bg-[#101010] shadow-2xl sm:inset-x-auto sm:bottom-24 sm:right-4 sm:h-[600px] sm:w-[380px] sm:rounded-3xl">
+        <div className="fixed inset-x-0 bottom-0 z-50 flex h-[80vh] max-h-[640px] flex-col overflow-hidden rounded-t-3xl border border-white/10 bg-[#101010] shadow-2xl sm:inset-x-auto sm:bottom-auto sm:top-16 sm:right-4 sm:h-[min(600px,calc(100vh-5rem))] sm:w-[380px] sm:rounded-3xl">
           <header className="flex items-center gap-3 border-b border-white/10 px-4 py-3">
             <Avatar size={40} />
             <div className="min-w-0 flex-1">

@@ -220,6 +220,7 @@ const AdminOverview = () => {
     t.paymentsToVerify && { to: '/admin/payments', label: `${t.paymentsToVerify} paiement(s) à vérifier${t.oldestPaymentHours >= 24 ? ` · le plus ancien attend depuis ${t.oldestPaymentHours} h !` : ''}`, tone: t.oldestPaymentHours >= 24 ? 'red' : 'emerald' },
     t.payoutsToDo && { to: '/admin/payments', label: `${t.payoutsToDo} versement(s) artiste à faire`, tone: 'emerald' },
     t.pendingReleases && { to: '/admin/releases', label: `${t.pendingReleases} sortie(s) à vérifier`, tone: 'amber' },
+    t.roleRequests && { to: '/admin/demandes', label: `${t.roleRequests} demande(s) de compte artiste, beatmaker ou label`, tone: 'violet' },
     t.openTickets && { to: '/admin/tickets', label: `${t.openTickets} demande(s) au service client`, tone: 'blue' },
     t.labelsToVerify && { to: '/admin/labels', label: `${t.labelsToVerify} label(s) à vérifier`, tone: 'violet' },
   ].filter(Boolean);

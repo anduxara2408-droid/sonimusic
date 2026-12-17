@@ -1,7 +1,7 @@
 import React, { Suspense } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
-  LayoutDashboard, ShieldCheck, Users, Music, Headset, Building2, List, LogOut, CreditCard, Settings, TrendingUp, Share2, MessageCircle, Mic2, Bell, Mail, Store
+  LayoutDashboard, ShieldCheck, Users, Music, Headset, Building2, List, LogOut, CreditCard, Settings, TrendingUp, Share2, MessageCircle, Mic2, Bell, Mail, Store, UserCheck
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import Avatar from '../Avatar';
@@ -11,6 +11,7 @@ import NotificationsDropdown from '../NotificationsDropdown';
 export const ADMIN_NAV = [
   { to: '/admin', icon: LayoutDashboard, label: "Vue d'ensemble", end: true },
   { to: '/admin/releases', icon: ShieldCheck, label: 'Sorties à vérifier' },
+  { to: '/admin/demandes', icon: UserCheck, label: 'Demandes de compte' },
   { to: '/admin/users', icon: Users, label: 'Comptes' },
   { to: '/admin/songs', icon: Music, label: 'Titres' },
   { to: '/admin/publications', icon: Bell, label: 'Publications officielles' },

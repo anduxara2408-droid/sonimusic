@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { profilePath } from '../lib/profile';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
-  Clock, CreditCard, Headphones, Heart, ListMusic, Mic2, Settings, Sparkles, Users,
+  Clock, CreditCard, Headphones, Heart, ListMusic, Settings, Sparkles, Users,
 } from 'lucide-react';
 import api, { formatCount } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import Avatar from '../components/Avatar';
 import { SectionTitle, SongCard, SongRow } from '../components/SongItems';
-import CommunitySelect from '../components/CommunitySelect';
+import RoleRequest from '../components/RoleRequest';
 
 const Stat = ({ icon: Icon, value, label, accent = 'text-amber-400' }) => (
   <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
@@ -17,81 +17,6 @@ const Stat = ({ icon: Icon, value, label, accent = 'text-amber-400' }) => (
     <p className="text-xs text-gray-400">{label}</p>
   </div>
 );
-
-const BecomeArtist = () => {
-  const { setSessionToken, refreshUser } = useAuth();
-  const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
-  const [artistName, setArtistName] = useState('');
-  const [community, setCommunity] = useState('');
-  const [accept, setAccept] = useState(false);
-  const [err, setErr] = useState('');
-  const [busy, setBusy] = useState(false);
-  if (!open) return <button onClick={() => setOpen(true)} className="rounded-full bg-amber-500 px-5 py-2.5 text-sm font-bold text-black hover:bg-amber-400">Devenir artiste</button>;
-  const submit = async (e) => {
-    e.preventDefault();
-    setErr('');
-    setBusy(true);
-    try {
-      const { data } = await api.post('/api/account/become-artist', { artistName, accept, community });
-      setSessionToken(data.token);
-      await refreshUser();
-      navigate('/artist-dashboard');
-    } catch (e2) {
-      setErr(e2.response?.data?.error || 'Impossible pour le moment.');
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <form onSubmit={submit} className="w-full space-y-2 sm:max-w-sm">
-      <input value={artistName} onChange={(e) => setArtistName(e.target.value)} required minLength={2} maxLength={100} placeholder="Ton nom d'artiste"
-        className="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-white focus:border-amber-500 focus:outline-none" />
-      <CommunitySelect value={community} onChange={setCommunity} className="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-white focus:border-amber-500 focus:outline-none" />
-      <label className="flex items-start gap-2 text-xs text-gray-300">
-        <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} className="mt-0.5 accent-amber-500" />
-        <span>Je publierai uniquement de la musique dont j'ai les droits et j'accepte la <Link to="/artistes-labels" className="text-amber-400 underline">charte des artistes</Link>.</span>
-      </label>
-      {err && <p className="text-xs text-red-300">{err}</p>}
-      <button disabled={busy || !accept} className="w-full rounded-full bg-amber-500 px-5 py-2.5 text-sm font-bold text-black hover:bg-amber-400 disabled:opacity-50">{busy ? '…' : 'Passer en compte artiste'}</button>
-    </form>
-  );
-};
-
-const BecomeBeatmaker = () => {
-  const { setSessionToken, refreshUser } = useAuth();
-  const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
-  const [artistName, setArtistName] = useState('');
-  const [community, setCommunity] = useState('');
-  const [accept, setAccept] = useState(false);
-  const [err, setErr] = useState('');
-  const [busy, setBusy] = useState(false);
-  if (!open) return <button onClick={() => setOpen(true)} className="rounded-full border border-white/25 px-5 py-2.5 text-sm font-bold text-white hover:bg-white/10">Devenir beatmaker</button>;
-  const submit = async (e) => {
-    e.preventDefault();
-    setErr(''); setBusy(true);
-    try {
-      const { data } = await api.post('/api/account/become-beatmaker', { artistName, accept, community });
-      setSessionToken(data.token);
-      await refreshUser();
-      navigate('/beatmaker');
-    } catch (e2) { setErr(e2.response?.data?.error || 'Impossible pour le moment.'); } finally { setBusy(false); }
-  };
-  return (
-    <form onSubmit={submit} className="w-full space-y-2 sm:max-w-sm">
-      <input value={artistName} onChange={(e) => setArtistName(e.target.value)} required minLength={2} maxLength={100} placeholder="Ton nom de beatmaker"
-        className="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-white focus:border-amber-500 focus:outline-none" />
-      <CommunitySelect value={community} onChange={setCommunity} className="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-white focus:border-amber-500 focus:outline-none" />
-      <label className="flex items-start gap-2 text-xs text-gray-300">
-        <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} className="mt-0.5 accent-amber-500" />
-        <span>Je vendrai uniquement des beats dont je suis l'auteur et dont j'ai les droits (samples compris).</span>
-      </label>
-      {err && <p className="text-xs text-red-300">{err}</p>}
-      <button disabled={busy || !accept} className="w-full rounded-full bg-amber-500 px-5 py-2.5 text-sm font-bold text-black hover:bg-amber-400 disabled:opacity-50">{busy ? '…' : 'Passer en compte beatmaker'}</button>
-    </form>
-  );
-};
 
 // Espace auditeur : son écoute, ses goûts, ses abonnements. Pas de publication.
 const Dashboard = () => {
@@ -241,24 +166,7 @@ const Dashboard = () => {
             )}
           </section>
 
-          {user?.role === 'LISTENER' && (
-            <section className="mt-10 flex flex-col items-start gap-4 rounded-3xl border border-white/10 bg-white/[0.03] p-6 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-3">
-                <Mic2 className="h-8 w-8 text-amber-400" />
-                <div>
-                  <p className="font-bold text-white">Tu fais de la musique ?</p>
-                  <p className="text-sm text-gray-300">Crée un compte artiste pour publier tes titres, les vendre et suivre tes revenus.</p>
-                </div>
-              </div>
-              <BecomeArtist />
-            </section>
-          )}
-          {user?.role === 'LISTENER' && (
-            <section className="mt-4 flex flex-col gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:flex-row sm:items-center sm:justify-between">
-              <div><p className="font-bold text-white">Tu produis des beats ?</p><p className="text-sm text-gray-300">Vends tes instrumentaux avec des licences, propose tes services et invite des artistes.</p></div>
-              <BecomeBeatmaker />
-            </section>
-          )}
+          {user?.role === 'LISTENER' && <RoleRequest />}
         </>
       )}
     </div>
