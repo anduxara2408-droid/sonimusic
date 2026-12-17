@@ -1227,7 +1227,7 @@ registerIdentityRoutes(app, { pool, authenticateToken, rateLimit, requireAdmin: 
 registerPublishingRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL });
 registerSocialRoutes(app, { pool, authenticateToken, optionalAuth, rateLimit });
 registerProgramRoutes(app, { pool, authenticateToken, requireAdmin: adminApi.requireAdmin });
-registerRoleRequests(app, { pool, authenticateToken, requireAdmin: adminApi.requireAdmin, rateLimit, sendEmail, invalidateUserCache, frontendUrl: FRONTEND_URL, secret: JWT_SECRET });
+registerRoleRequests(app, { pool, authenticateToken, requireAdmin: adminApi.requireAdmin, rateLimit, sendEmail, invalidateUserCache, frontendUrl: FRONTEND_URL, secret: JWT_SECRET, rawImage: express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: 8 * 1024 * 1024 }) });
 registerShareRoutes(app, { pool, rateLimit, frontendUrl: FRONTEND_URL, publicApiUrl: (process.env.PUBLIC_API_URL || 'https://sonimusic-1.onrender.com').replace(/\/+$/, '') });
 registerMonetizeRoutes(app, { pool, authenticateToken, requireAdmin: adminApi.requireAdmin, rateLimit });
 registerBrandRoutes(app, { pool, authenticateToken, requireAdmin: adminApi.requireAdmin });

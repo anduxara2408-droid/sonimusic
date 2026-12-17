@@ -409,6 +409,11 @@ export function registerAccountRoutes(app, deps) {
         await deleteObject(pub, decodeURIComponent(u.profilePic.split(`/${pub}/`)[1])).catch(() => {});
       }
     }
+    // Captures de preuve d'une demande de compte (stockage privé) : effacées avec le compte.
+    if (storageConfigured()) {
+      const proofs = (await pool.query('SELECT key FROM "RoleProof" WHERE "userId" = $1', [u.id]).catch(() => ({ rows: [] }))).rows;
+      for (const k of proofs) await deleteObject(buckets().private, k.key).catch(() => {});
+    }
     // Justificatifs d'identité (stockage privé) : effacés avec le compte.
     if (storageConfigured()) {
       const kyc = (await pool.query('SELECT "idKey", "selfieKey" FROM "LabelVerification" WHERE "labelId" = $1', [u.id]).catch(() => ({ rows: [] }))).rows;
