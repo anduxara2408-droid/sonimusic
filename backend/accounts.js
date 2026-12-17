@@ -508,5 +508,11 @@ export function registerAccountRoutes(app, deps) {
     everyAligned(() => { if (new Date().getUTCDay() === 5 && new Date().getUTCHours() % 6 === 0) run(newsTick, 'nouveautés'); });
   }
 
-  return { lifecycleTick, newsTick, newsStats, newsTest, purge, publicUser, unsubUrl, publicApi };
+  // Place restante pour les e-mails du jour (30 gardés en réserve pour les messages importants).
+  const emailRoom = async () => {
+    const sent = (await pool.query(`SELECT COALESCE(n, 0)::int AS n FROM (SELECT 1) x LEFT JOIN "DailyCounter" ON day = (NOW() AT TIME ZONE 'UTC')::date AND key = 'email'`)).rows[0].n;
+    return limits().emailDay - 30 - sent;
+  };
+
+  return { lifecycleTick, newsTick, newsStats, newsTest, purge, publicUser, unsubUrl, publicApi, latestNews, emailRoom };
 }
