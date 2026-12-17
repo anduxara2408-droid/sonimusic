@@ -124,6 +124,13 @@ const ProfileTab = ({ data, onSaved }) => {
           <label className={label} htmlFor="s-country">Pays</label>
           <input id="s-country" className={input} value={f.country} onChange={set('country')} maxLength={100} placeholder="Mauritanie" />
         </div>
+        {(u.role === 'ARTIST' || u.role === 'BEATMAKER') && (
+          <div className="sm:col-span-2">
+            <p className={label}>Communauté</p>
+            <p className="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm text-gray-300">{u.community || 'Non indiquée'}</p>
+            <p className="mt-1 text-xs text-gray-500">Elle se choisit une seule fois, à la création du compte. Pour la changer, écris au <Link to="/contact?type=compte" className="text-amber-400 underline">service client</Link>.</p>
+          </div>
+        )}
         <div>
           <label className={label} htmlFor="s-city">Ville</label>
           <input id="s-city" className={input} value={f.city} onChange={set('city')} maxLength={100} placeholder="Nouakchott, Sélibaby…" />

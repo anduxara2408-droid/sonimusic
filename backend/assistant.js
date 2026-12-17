@@ -31,7 +31,7 @@ const MAX_HISTORY = 10;
 
 const PLATFORM = `
 # DANBE MUSIC : ce que tu dois savoir
-DANBE MUSIC (sonimusic.online) est une plateforme de streaming et de vente de musique faite pour la scène hip-hop/rap de Mauritanie et d'Afrique de l'Ouest, avec une grande place pour le Soninké (Soninkara), le Hassaniya, le Pulaar, le Wolof et le français. Zéro publicité intrusive, simple et rapide, pensée pour les petits réseaux (mode économie de données, écoute hors ligne).
+DANBE MUSIC (sonimusic.online) est une plateforme de streaming et de vente de musique faite pour la scène hip-hop/rap de Mauritanie et d'Afrique de l'Ouest, ouverte à toutes les communautés (Soninké, Hassaniya, Pulaar, Wolof, Mandingue…) et au français. Slogan : « Ce qui nous lie prend voix ». Un artiste ou beatmaker peut indiquer sa communauté (facultatif) à la création du compte ; ensuite seul le service client peut la modifier. Zéro publicité intrusive, simple et rapide, pensée pour les petits réseaux (mode économie de données, écoute hors ligne).
 ## Comptes
 - Rôles : Auditeur, Artiste, Beatmaker, Label. Inscription gratuite sur /register. Confirmation par e-mail obligatoire.
 - Connexion par e-mail et mot de passe, ou clé d'accès (passkey) pour les comptes certifiés.

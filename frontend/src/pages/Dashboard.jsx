@@ -8,6 +8,7 @@ import api, { formatCount } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import Avatar from '../components/Avatar';
 import { SectionTitle, SongCard, SongRow } from '../components/SongItems';
+import CommunitySelect from '../components/CommunitySelect';
 
 const Stat = ({ icon: Icon, value, label, accent = 'text-amber-400' }) => (
   <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
@@ -22,6 +23,7 @@ const BecomeArtist = () => {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [artistName, setArtistName] = useState('');
+  const [community, setCommunity] = useState('');
   const [accept, setAccept] = useState(false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -31,7 +33,7 @@ const BecomeArtist = () => {
     setErr('');
     setBusy(true);
     try {
-      const { data } = await api.post('/api/account/become-artist', { artistName, accept });
+      const { data } = await api.post('/api/account/become-artist', { artistName, accept, community });
       setSessionToken(data.token);
       await refreshUser();
       navigate('/artist-dashboard');
@@ -45,6 +47,7 @@ const BecomeArtist = () => {
     <form onSubmit={submit} className="w-full space-y-2 sm:max-w-sm">
       <input value={artistName} onChange={(e) => setArtistName(e.target.value)} required minLength={2} maxLength={100} placeholder="Ton nom d'artiste"
         className="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-white focus:border-amber-500 focus:outline-none" />
+      <CommunitySelect value={community} onChange={setCommunity} className="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-white focus:border-amber-500 focus:outline-none" />
       <label className="flex items-start gap-2 text-xs text-gray-300">
         <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} className="mt-0.5 accent-amber-500" />
         <span>Je publierai uniquement de la musique dont j'ai les droits et j'accepte la <Link to="/artistes-labels" className="text-amber-400 underline">charte des artistes</Link>.</span>
@@ -60,6 +63,7 @@ const BecomeBeatmaker = () => {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [artistName, setArtistName] = useState('');
+  const [community, setCommunity] = useState('');
   const [accept, setAccept] = useState(false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -68,7 +72,7 @@ const BecomeBeatmaker = () => {
     e.preventDefault();
     setErr(''); setBusy(true);
     try {
-      const { data } = await api.post('/api/account/become-beatmaker', { artistName, accept });
+      const { data } = await api.post('/api/account/become-beatmaker', { artistName, accept, community });
       setSessionToken(data.token);
       await refreshUser();
       navigate('/beatmaker');
@@ -78,6 +82,7 @@ const BecomeBeatmaker = () => {
     <form onSubmit={submit} className="w-full space-y-2 sm:max-w-sm">
       <input value={artistName} onChange={(e) => setArtistName(e.target.value)} required minLength={2} maxLength={100} placeholder="Ton nom de beatmaker"
         className="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-white focus:border-amber-500 focus:outline-none" />
+      <CommunitySelect value={community} onChange={setCommunity} className="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-white focus:border-amber-500 focus:outline-none" />
       <label className="flex items-start gap-2 text-xs text-gray-300">
         <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} className="mt-0.5 accent-amber-500" />
         <span>Je vendrai uniquement des beats dont je suis l'auteur et dont j'ai les droits (samples compris).</span>

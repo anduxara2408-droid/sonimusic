@@ -33,6 +33,7 @@ const SocialButtons = ({ refCode = '', verb = 'Continuer', signup = null }) => {
     qs.set('role', signup.role);
     if (signup.artistName) qs.set('artistName', signup.artistName);
     if (signup.country) qs.set('country', signup.country);
+    if (signup.community && (signup.role === 'ARTIST' || signup.role === 'BEATMAKER')) qs.set('community', signup.community);
   }
   const query = qs.toString() ? `?${qs}` : '';
   const missing = signup && (signup.role === 'ARTIST' || signup.role === 'BEATMAKER' || signup.role === 'LABEL')

@@ -19,9 +19,10 @@ function About() {
         <div className="bg-gray-900/50 rounded-2xl p-8 border border-gray-800/50 mb-8">
           <h2 className="text-2xl font-bold text-[#c9a25c] mb-4">Notre mission</h2>
           <p className="text-gray-300 leading-relaxed">
-            DANBE MUSIC est une plateforme musicale dédiée à la valorisation des artistes africains. 
-            Notre mission est de donner une visibilité mondiale aux talents du continent africain, 
-            en particulier ceux des communautés soninké et mandingue.
+            DANBE MUSIC est une plateforme musicale qui réunit les artistes de Mauritanie et d’Afrique de l’Ouest, 
+            de toutes les communautés : soninké, pulaar, wolof, hassaniya, mandingue et bien d’autres. 
+            Notre mission est de donner de la valeur à nos musiques et une visibilité mondiale aux talents du continent, 
+            autour de ce qui nous lie.
           </p>
         </div>
 

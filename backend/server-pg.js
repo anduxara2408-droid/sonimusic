@@ -28,6 +28,7 @@ import { registerMissionRoutes, MISSIONS_SCHEMA_SQL } from './missions.js';
 import { registerCollabRoutes, COLLAB_SCHEMA_SQL } from './collab.js';
 import { registerMailingRoutes, MAILING_SCHEMA_SQL } from './mailing.js';
 import { registerOfficialRoutes, OFFICIAL_SCHEMA_SQL } from './official.js';
+import { cleanCommunity, COMMUNITY_SCHEMA_SQL } from './community.js';
 import { registerAssistantRoutes, ASSISTANT_SCHEMA_SQL } from './assistant.js';
 import { registerReferralRoutes, REFERRAL_SCHEMA_SQL, linkReferral } from './referral.js';
 import { registerBadgeRoutes, BADGE_SCHEMA_SQL, certSql } from './badge.js';
@@ -425,10 +426,10 @@ app.post('/api/auth/register', registerLimiter, async (req, res) => {
     // Sans service d'email configuré, impossible de vérifier : le compte est validé directement.
     const needsVerification = Boolean(resend);
     const result = await pool.query(
-      `INSERT INTO "User" (email, password, name, role, "artistName", bio, country, "emailVerified", "createdAt", "updatedAt")
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW(), NOW())
+      `INSERT INTO "User" (email, password, name, role, "artistName", bio, country, "emailVerified", community, "createdAt", "updatedAt")
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW(), NOW())
        RETURNING id, email, name, role`,
-      [email, hashedPassword, cleanName, safeRole, artistNameCheck.value || null, bioCheck.value || null, countryCheck.value || null, !needsVerification]
+      [email, hashedPassword, cleanName, safeRole, artistNameCheck.value || null, bioCheck.value || null, countryCheck.value || null, !needsVerification, ['ARTIST', 'BEATMAKER'].includes(safeRole) ? cleanCommunity(req.body?.community) : null]
     );
     const newUser = result.rows[0];
     await assignHandle(pool, { id: newUser.id, name: cleanName, artistName: artistNameCheck.value }).catch(() => {});
@@ -697,7 +698,7 @@ app.get('/api/songs/:id', optionalAuth, async (req, res) => {
 app.get('/api/artists', async (req, res) => {
   try {
     const result = await pool.query(`
-      SELECT id, name, "artistName", bio, country, "profilePic"
+      SELECT id, name, "artistName", bio, country, "profilePic", community
       FROM "User" WHERE role = 'ARTIST' AND "accountStatus" = 'ACTIVE' ORDER BY name
     `);
     res.json(result.rows);
@@ -1274,7 +1275,7 @@ app.listen(PORT, () => {
       .then(() => {
         console.log('🗄️ Base de données : ✅ connectée');
         return ensureSchema(pool)
-          .then(() => pool.query(FEATURES_SCHEMA_SQL + SUPPORT_SCHEMA_SQL + RELEASES_SCHEMA_SQL + LABEL_SCHEMA_SQL + ACCOUNTS_SCHEMA_SQL + SPACES_SCHEMA_SQL + ADMIN_SCHEMA_SQL + SECURITY_SCHEMA_SQL + KYC_SCHEMA_SQL + PAYMENTS_SCHEMA_SQL + BADGE_SCHEMA_SQL + PASSKEY_SCHEMA_SQL + NOTIFY_SCHEMA_SQL + CHAT_SCHEMA_SQL + IDENTITY_SCHEMA_SQL + PUBLISHING_SCHEMA_SQL + SOCIAL_SCHEMA_SQL + BEATS_SCHEMA_SQL + PROGRAM_SCHEMA_SQL + MONETIZE_SCHEMA_SQL + REFERRAL_SCHEMA_SQL + ASSISTANT_SCHEMA_SQL + RADIO_SCHEMA_SQL + BACKUP_SCHEMA_SQL + HEALTH_SCHEMA_SQL + POSTS_SCHEMA_SQL + MISSIONS_SCHEMA_SQL + COLLAB_SCHEMA_SQL + MAILING_SCHEMA_SQL + OFFICIAL_SCHEMA_SQL))
+          .then(() => pool.query(FEATURES_SCHEMA_SQL + SUPPORT_SCHEMA_SQL + RELEASES_SCHEMA_SQL + LABEL_SCHEMA_SQL + ACCOUNTS_SCHEMA_SQL + SPACES_SCHEMA_SQL + ADMIN_SCHEMA_SQL + SECURITY_SCHEMA_SQL + KYC_SCHEMA_SQL + PAYMENTS_SCHEMA_SQL + BADGE_SCHEMA_SQL + PASSKEY_SCHEMA_SQL + NOTIFY_SCHEMA_SQL + CHAT_SCHEMA_SQL + IDENTITY_SCHEMA_SQL + PUBLISHING_SCHEMA_SQL + SOCIAL_SCHEMA_SQL + BEATS_SCHEMA_SQL + PROGRAM_SCHEMA_SQL + MONETIZE_SCHEMA_SQL + REFERRAL_SCHEMA_SQL + ASSISTANT_SCHEMA_SQL + RADIO_SCHEMA_SQL + BACKUP_SCHEMA_SQL + HEALTH_SCHEMA_SQL + POSTS_SCHEMA_SQL + MISSIONS_SCHEMA_SQL + COLLAB_SCHEMA_SQL + MAILING_SCHEMA_SQL + OFFICIAL_SCHEMA_SQL + COMMUNITY_SCHEMA_SQL))
           .then(() => backfillHandles(pool))
           .then(() => console.log('🗄️ Schéma : ✅ tables vérifiées'))
           .catch((err) => console.error('🗄️ Schéma : ❌ échec de l\'initialisation -', err.code || err.message));

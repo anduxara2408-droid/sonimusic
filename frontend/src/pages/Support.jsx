@@ -13,7 +13,7 @@ const WAYS = [
   },
   {
     icon: Building2, title: 'Devenir partenaire', tone: 'from-sky-500/25 to-indigo-600/10',
-    text: 'Marques, opérateurs télécom, banques et portefeuilles mobiles, médias, festivals, salles et institutions : construisons ensemble des offres pour le public soninké et mauritanien.',
+    text: 'Marques, opérateurs télécom, banques et portefeuilles mobiles, médias, festivals, salles et institutions : construisons ensemble des offres pour le public mauritanien et ouest-africain.',
     points: ['Visibilité et campagnes sur le site et la radio', 'Événements, concerts et concours d’artistes', 'Intégration paiement mobile et forfaits data'],
   },
   {
@@ -25,16 +25,16 @@ const WAYS = [
 
 const IMPACT = [
   { icon: Mic2, title: 'Pour les artistes', text: 'Publier gratuitement, suivre ses vraies statistiques, vendre sa musique et toucher 60 % du net.' },
-  { icon: Headphones, title: 'Pour le public', text: 'Une écoute gratuite, une radio 24 h/24 et un catalogue soninké réuni au même endroit.' },
-  { icon: ShieldCheck, title: 'Pour la culture', text: 'Préserver et protéger le patrimoine musical soninké, avec des règles claires sur les droits d’auteur.' },
+  { icon: Headphones, title: 'Pour le public', text: 'Une écoute gratuite, une radio 24 h/24 et un catalogue de toutes nos communautés réuni au même endroit.' },
+  { icon: ShieldCheck, title: 'Pour la culture', text: 'Préserver et protéger le patrimoine musical de nos communautés, avec des règles claires sur les droits d’auteur.' },
 ];
 
 const Support = () => (
   <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
     <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-amber-600/30 via-orange-800/10 to-sky-800/30 px-6 py-12 sm:px-10">
       <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-amber-300"><Sparkles className="h-4 w-4" /> Soutenir DANBE MUSIC</p>
-      <h1 className="mt-3 max-w-3xl text-3xl font-black leading-tight text-white sm:text-5xl">Construisons ensemble la maison de la musique soninké</h1>
-      <p className="mt-4 max-w-2xl text-base text-gray-200">DANBE MUSIC est une plateforme indépendante, née en Mauritanie, pour faire découvrir, soutenir et protéger les artistes soninkés. Pour grandir, nous cherchons des financeurs et des partenaires qui croient en ce projet.</p>
+      <h1 className="mt-3 max-w-3xl text-3xl font-black leading-tight text-white sm:text-5xl">Construisons ensemble la maison de nos musiques</h1>
+      <p className="mt-4 max-w-2xl text-base text-gray-200">DANBE MUSIC est une plateforme indépendante, née en Mauritanie, pour faire découvrir, soutenir et protéger les artistes de nos communautés. Pour grandir, nous cherchons des financeurs et des partenaires qui croient en ce projet.</p>
       <div className="mt-7 flex flex-wrap gap-3">
         <Link to="/contact?type=partenariat" className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-black hover:bg-amber-400">Nous contacter <ChevronRight className="h-4 w-4" /></Link>
         <a href="#comment" className="inline-flex items-center gap-2 rounded-full border border-white/25 px-6 py-3 text-sm font-semibold text-white hover:bg-white/10">Comment aider</a>

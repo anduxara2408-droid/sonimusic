@@ -55,7 +55,7 @@ const Footer = () => {
       <div className="mx-auto grid max-w-6xl grid-cols-2 gap-8 sm:grid-cols-4">
         <div className="col-span-2 sm:col-span-1">
           <Link to="/" className="text-xl font-black tracking-tight text-white">DANBE <span className="text-amber-400">MUSIC</span></Link>
-          <p className="mt-3 text-sm text-gray-400">Les prochaines tendances de la musique africaine sont d'abord sur DANBE MUSIC.</p>
+          <p className="mt-3 text-sm text-gray-400">Ce qui nous lie prend voix.</p>
           <address className="mt-4 space-y-1.5 text-sm not-italic text-gray-400">
             <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-400" /><span>{ADDRESS.line1}<br />{ADDRESS.line2}</span></p>
             <a href={`mailto:${CONTACT_EMAIL}`} className="flex items-center gap-2 hover:text-white"><Mail className="h-4 w-4 flex-shrink-0 text-amber-400" /> {CONTACT_EMAIL}</a>

@@ -12,7 +12,7 @@ export const AuthShell = ({ title, subtitle, children, footer }) => (
         <div className="relative">
           <img src="/images/logo-mark-192.png" alt="" width="144" height="112" className="mb-6 h-28 w-auto opacity-95" />
           <h2 className="text-3xl font-black leading-tight text-white">La musique d'Afrique de l'Ouest, d'abord ici.</h2>
-          <p className="mt-3 max-w-sm text-sm text-gray-300">Écoute, découvre et soutiens les artistes soninké, mauritaniens et africains.</p>
+          <p className="mt-3 max-w-sm text-sm text-gray-300">Écoute, découvre et soutiens les artistes de toutes nos communautés, de Mauritanie et d’Afrique.</p>
         </div>
         <ul className="relative space-y-3 text-sm text-gray-200">
           <li className="flex items-center gap-3"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10"><Headphones className="h-4 w-4 text-amber-400" /></span> Écoute gratuite, radio 24h/24</li>

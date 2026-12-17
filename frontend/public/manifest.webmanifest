@@ -1,7 +1,7 @@
 {
   "name": "DANBE MUSIC",
   "short_name": "DANBE MUSIC",
-  "description": "Écoute, découvre et achète la musique soninké et africaine, et soutiens les artistes.",
+  "description": "Ce qui nous lie prend voix. Écoute, découvre et achète les musiques d’Afrique de l’Ouest, et soutiens les artistes.",
   "lang": "fr",
   "start_url": "/?source=pwa",
   "scope": "/",

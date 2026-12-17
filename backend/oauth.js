@@ -3,6 +3,7 @@
 //  Google   : GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
 //  Facebook : FACEBOOK_APP_ID, FACEBOOK_APP_SECRET
 // Adresse publique du serveur : PUBLIC_API_URL (par défaut https://api.sonimusic.online).
+import { cleanCommunity } from './community.js';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 
@@ -87,7 +88,8 @@ export function registerOAuthRoutes(app, deps) {
     const role = ['LISTENER', ...CREATOR_ROLES].includes(String(req.query.role)) ? String(req.query.role) : '';
     const an = String(req.query.artistName || '').trim().slice(0, 100);
     const ct = String(req.query.country || '').trim().slice(0, 100);
-    const payload = Buffer.from(JSON.stringify({ p, n: nonce, r: ref, ro: role, an, ct, e: Date.now() + 10 * 60 * 1000 })).toString('base64url');
+    const cm = cleanCommunity(req.query.community) || '';
+    const payload = Buffer.from(JSON.stringify({ p, n: nonce, r: ref, ro: role, an, ct, cm, e: Date.now() + 10 * 60 * 1000 })).toString('base64url');
     const state = `${payload}.${sign(payload)}`;
     res.setHeader('Set-Cookie', `${COOKIE}=${nonce}; Max-Age=600; Path=/api/auth/oauth; HttpOnly; Secure; SameSite=Lax`);
     const q = new URLSearchParams({ client_id: PROVIDERS[p].id(), redirect_uri: redirectUri(p), response_type: 'code', state, ...PROVIDERS[p].extra });
@@ -121,9 +123,9 @@ export function registerOAuthRoutes(app, deps) {
         const an = String(st.an || '').trim(); const ct = String(st.ct || '').trim();
         const wanted = CREATOR_ROLES.includes(st.ro) && an.length >= 2 && (st.ro !== 'LABEL' || ct) ? st.ro : 'LISTENER';
         user = (await pool.query(
-          `INSERT INTO "User" (email, password, name, role, "artistName", country, "emailVerified", "passwordSet", "createdAt", "updatedAt")
-           VALUES ($1, $2, $3, $4, $5, $6, true, false, NOW(), NOW()) RETURNING *`,
-          [email, hash, name.length >= 2 ? name : email.split('@')[0], wanted, wanted === 'LISTENER' ? null : an, ct || null],
+          `INSERT INTO "User" (email, password, name, role, "artistName", country, "emailVerified", "passwordSet", community, "createdAt", "updatedAt")
+           VALUES ($1, $2, $3, $4, $5, $6, true, false, $7, NOW(), NOW()) RETURNING *`,
+          [email, hash, name.length >= 2 ? name : email.split('@')[0], wanted, wanted === 'LISTENER' ? null : an, ct || null, ['ARTIST', 'BEATMAKER'].includes(wanted) ? cleanCommunity(st.cm) : null],
         )).rows[0];
         askType = wanted === 'LISTENER' && st.ro !== 'LISTENER'; // type non choisi ou incomplet : on le demande juste après
         await assignHandle(pool, { id: user.id, name: user.name, artistName: wanted === 'LISTENER' ? null : an }).catch(() => {});

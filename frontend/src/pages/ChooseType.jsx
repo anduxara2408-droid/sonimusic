@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { PASSWORD_HINT, passwordProblem } from '../lib/password';
 import PasswordInput from '../components/PasswordInput';
 import { Alert, AuthShell, Field, inputClass, SubmitButton } from '../components/AuthShell';
+import CommunitySelect from '../components/CommunitySelect';
 
 const roles = [
   { id: 'LISTENER', icon: Headphones, title: 'Auditeur', text: 'Écouter, aimer, suivre des artistes' },
@@ -26,6 +27,7 @@ const ChooseType = () => {
   const [role, setRole] = useState('LISTENER');
   const [artistName, setArtistName] = useState('');
   const [country, setCountry] = useState('');
+  const [community, setCommunity] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -37,7 +39,7 @@ const ChooseType = () => {
     if (password !== confirm) return setError('Les deux mots de passe ne sont pas identiques.');
     setLoading(true);
     try {
-      const { data } = await api.post('/api/account/choose-type', { role: onlyPassword ? 'LISTENER' : role, artistName, country, password });
+      const { data } = await api.post('/api/account/choose-type', { role: onlyPassword ? 'LISTENER' : role, artistName, country, password, community });
       if (data.token) setSessionToken(data.token);
       await refreshUser();
       navigate(HOME[data.user?.role || role] || '/', { replace: true });
@@ -65,6 +67,11 @@ const ChooseType = () => {
         {!onlyPassword && role !== 'LISTENER' && (
           <Field label={role === 'LABEL' ? 'Nom du label' : role === 'BEATMAKER' ? 'Nom de beatmaker' : 'Nom d’artiste'}>
             <input required minLength={2} maxLength={100} value={artistName} onChange={(e) => setArtistName(e.target.value)} className={inputClass} placeholder={role === 'LABEL' ? 'Ex. : Sahel Records' : 'Ton nom de scène'} />
+          </Field>
+        )}
+        {!onlyPassword && (role === 'ARTIST' || role === 'BEATMAKER') && (
+          <Field label="Ta communauté (facultatif)">
+            <CommunitySelect value={community} onChange={setCommunity} className={inputClass} />
           </Field>
         )}
         {!onlyPassword && role === 'LABEL' && (

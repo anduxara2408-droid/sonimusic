@@ -1,5 +1,6 @@
 // Compte utilisateur : profil complet, préférences, sécurité (e-mail, mot de passe),
 // désactivation / suppression avec délai et rappels, e-mails de nouveautés.
+import { cleanCommunity } from './community.js';
 import crypto from 'crypto';
 import { passwordProblem } from './password.js';
 import bcrypt from 'bcryptjs';
@@ -119,7 +120,7 @@ export function registerAccountRoutes(app, deps) {
   const getMe = async (id) => (await pool.query('SELECT * FROM "User" WHERE id = $1', [id])).rows[0];
 
   const publicUser = (u) => ({
-    id: u.id, email: u.email, name: u.name, role: u.role, artistName: u.artistName, bio: u.bio, country: u.country,
+    id: u.id, email: u.email, name: u.name, role: u.role, artistName: u.artistName, bio: u.bio, country: u.country, community: u.community || null,
     city: u.city, profilePic: u.profilePic, socials: u.socials || {}, whatsapp: u.whatsapp, whatsappPublic: u.whatsappPublic, contactEmail: u.contactEmail || '',
     website: u.website, pinnedSongIds: u.pinnedSongIds || [], emailNews: u.emailNews, emailVerified: u.emailVerified,
     pendingEmail: u.pendingEmail && u.pendingEmailExpiry > new Date() ? u.pendingEmail : null,
@@ -246,8 +247,8 @@ export function registerAccountRoutes(app, deps) {
     }
     const hash = await bcrypt.hash(req.body.password, 10);
     await pool.query(
-      `UPDATE "User" SET password = $1, "passwordSet" = true, role = $2, "artistName" = $3, country = COALESCE(NULLIF($4, ''), country), "tokenVersion" = "tokenVersion" + 1, "updatedAt" = NOW() WHERE id = $5`,
-      [hash, wantsCreator ? role : u.role, artistName, country, u.id],
+      `UPDATE "User" SET password = $1, "passwordSet" = true, role = $2, "artistName" = $3, country = COALESCE(NULLIF($4, ''), country), community = COALESCE(community, $6), "tokenVersion" = "tokenVersion" + 1, "updatedAt" = NOW() WHERE id = $5`,
+      [hash, wantsCreator ? role : u.role, artistName, country, u.id, ['ARTIST', 'BEATMAKER'].includes(role) ? cleanCommunity(req.body?.community) : null],
     );
     invalidateUserCache(u.id);
     const fresh = await getMe(u.id);
@@ -262,7 +263,7 @@ export function registerAccountRoutes(app, deps) {
     const artistName = String(req.body?.artistName || '').trim();
     if (artistName.length < 2 || artistName.length > 100) return res.status(400).json({ error: 'Nom d’artiste : entre 2 et 100 caractères.' });
     if (!req.body?.accept) return res.status(400).json({ error: 'Accepte la charte des artistes pour continuer.' });
-    await pool.query(`UPDATE "User" SET role = 'ARTIST', "artistName" = $1, "tokenVersion" = "tokenVersion" + 1, "updatedAt" = NOW() WHERE id = $2`, [artistName, u.id]);
+    await pool.query(`UPDATE "User" SET role = 'ARTIST', "artistName" = $1, community = COALESCE(community, $3), "tokenVersion" = "tokenVersion" + 1, "updatedAt" = NOW() WHERE id = $2`, [artistName, u.id, cleanCommunity(req.body?.community)]);
     invalidateUserCache(u.id);
     const fresh = await getMe(u.id);
     res.json({ success: true, token: deps.signToken(fresh, req.user.did), user: publicUser(fresh) });
@@ -276,7 +277,7 @@ export function registerAccountRoutes(app, deps) {
     const artistName = String(req.body?.artistName || '').trim();
     if (artistName.length < 2 || artistName.length > 100) return res.status(400).json({ error: 'Nom de beatmaker : entre 2 et 100 caractères.' });
     if (!req.body?.accept) return res.status(400).json({ error: 'Accepte les conditions de vente des beats pour continuer.' });
-    await pool.query(`UPDATE "User" SET role = 'BEATMAKER', "artistName" = $1, "tokenVersion" = "tokenVersion" + 1, "updatedAt" = NOW() WHERE id = $2`, [artistName, u.id]);
+    await pool.query(`UPDATE "User" SET role = 'BEATMAKER', "artistName" = $1, community = COALESCE(community, $3), "tokenVersion" = "tokenVersion" + 1, "updatedAt" = NOW() WHERE id = $2`, [artistName, u.id, cleanCommunity(req.body?.community)]);
     invalidateUserCache(u.id);
     const fresh = await getMe(u.id);
     res.json({ success: true, token: deps.signToken(fresh, req.user.did), user: publicUser(fresh) });
