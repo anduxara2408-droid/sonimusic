@@ -130,6 +130,8 @@ export const ArtistesLabels = () => (
     <p>Tu restes propriétaire de ta musique. Tu donnes seulement à DANBE MUSIC le droit de la diffuser et de la vendre sur la plateforme. Tu peux retirer un titre ou un projet à tout moment ; les achats déjà faits restent accessibles aux acheteurs.</p>
     <H>Tes engagements</H>
     <p>Tu garantis détenir les droits (texte, musique, samples, visuels) de ce que tu publies. Un contenu qui viole les droits d'un autre artiste est retiré et les revenus correspondants sont bloqués.</p>
+    <H>Contrat avec un label ou un distributeur</H>
+    <p>DANBE MUSIC n'est pas un distributeur : nous n'envoyons pas ta musique vers d'autres plateformes, et nous ne demandons pas l'exclusivité. Mais si tu as un contrat avec un label, un distributeur ou un éditeur, c'est à toi de vérifier qu'il t'autorise à publier ce titre ici. Si ce n'est pas le cas, demande-lui un accord écrit avant de publier. Une publication faite sans ce droit peut être retirée, et DANBE MUSIC ne peut pas être tenue responsable d'un désaccord entre toi et ton label. Nous ne sommes pas juristes : en cas de doute, relis ton contrat ou demande conseil.</p>
     <H>Statistiques</H>
     <p>Écoutes (comptées après 30 secondes, anti-triche), auditeurs uniques, j'aime, partages, abonnés, ventes et revenus, par jour, semaine et mois.</p>
     <p>Une question ? <Link to="/contact" className="text-amber-400">Contacte le service artistes</Link>.</p>
@@ -152,6 +154,7 @@ export const CguPage = () => (
     <H>2. Publier de la musique</H>
     <ul className="list-disc space-y-1 pl-5">
       <li>Tu publies seulement ce dont tu détiens les droits : texte, musique, samples, visuels et paroles.</li>
+      <li>Si tu as un contrat avec un label ou un distributeur, tu as vérifié qu'il t'autorise à publier ici.</li>
       <li>Chaque sortie est contrôlée automatiquement, puis vérifiée par l'équipe selon ton ancienneté et le type de sortie.</li>
       <li>Un contenu non conforme reçoit un avertissement, valable 90 jours. Un contenu qui viole les droits d'un autre est retiré et les revenus correspondants sont bloqués.</li>
     </ul>

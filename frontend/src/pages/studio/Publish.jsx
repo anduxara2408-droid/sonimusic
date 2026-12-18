@@ -418,7 +418,7 @@ const Publish = () => {
 
   const declarations = mode === 'SALE'
     ? [
-      ['rights', 'Je certifie détenir 100 % des droits sur ces enregistrements, ou disposer de toutes les autorisations écrites nécessaires.'],
+      ['rights', 'Je certifie détenir 100 % des droits sur ces enregistrements, ou disposer de toutes les autorisations écrites nécessaires, y compris l’accord de mon label ou de mon distributeur si j’en ai un.'],
       ['samples', 'Ces titres ne contiennent aucun sample, extrait ou reprise non autorisé.'],
       ['beat', 'La production (beat) est à moi ou ma licence autorise explicitement la vente. Je peux le prouver à la demande.'],
       ['accuracy', 'Les crédits et informations fournis sont exacts. Une fausse déclaration entraîne le retrait et un avertissement.'],
@@ -426,7 +426,7 @@ const Publish = () => {
       ['terms', 'J’accepte les conditions d’utilisation et la charte artistes.'],
     ]
     : [
-      ['rights', 'Je certifie détenir les droits sur ces enregistrements, ou disposer des autorisations nécessaires.'],
+      ['rights', 'Je certifie détenir les droits sur ces enregistrements, ou disposer des autorisations nécessaires, y compris l’accord de mon label ou de mon distributeur si j’en ai un.'],
       ['samples', 'Ces titres ne contiennent aucun sample, extrait ou reprise non autorisé.'],
       ['accuracy', 'Les crédits et informations fournis sont exacts. DANBE MUSIC peut retirer un titre signalé et donner un avertissement (3 avertissements = publication suspendue).'],
       ['terms', 'J’accepte les conditions d’utilisation et la charte artistes.'],
