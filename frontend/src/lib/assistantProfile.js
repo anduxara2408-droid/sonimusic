@@ -3,14 +3,14 @@ import api from './api';
 import { ASSISTANT_NAME } from './assistant';
 
 // Nom et avatar de l'assistant : définis dans l'administration, chargés une seule fois puis gardés en mémoire.
-let cache = { name: ASSISTANT_NAME, avatar: null, loaded: false };
+let cache = { name: ASSISTANT_NAME, custom: false, avatar: null, loaded: false };
 let pending = null;
 const listeners = new Set();
 
 const load = () => {
   if (!pending) {
     pending = api.get('/api/assistant/profile')
-      .then(({ data }) => { cache = { name: data.name || ASSISTANT_NAME, avatar: data.avatar || null, loaded: true }; listeners.forEach((f) => f(cache)); })
+      .then(({ data }) => { cache = { name: data.name || ASSISTANT_NAME, custom: Boolean(data.custom), avatar: data.avatar || null, loaded: true }; listeners.forEach((f) => f(cache)); })
       .catch(() => { pending = null; });
   }
   return pending;

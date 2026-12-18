@@ -139,7 +139,7 @@ const AssistantWidget = () => {
             {msgs.length === 0 && (
               <div className="pt-2 text-center">
                 <Avatar size={72} className="mx-auto" />
-                <p className="mt-3 font-semibold text-white">Salut {user?.name?.split(' ')[0] || ''} !</p>
+                <p className="mt-3 font-semibold text-white">Salut {user?.name?.split(' ')[0] || ''} !{profile.custom ? ` Moi, c’est ${profile.name}.` : ''}</p>
                 <p className="mt-1 text-sm text-gray-400">Pose-moi une question sur DANBE MUSIC, le rap ou la musique.</p>
                 <div className="mt-4 flex flex-col gap-2">
                   {SUGGESTIONS.map((s) => <button key={s} onClick={() => send(s)} className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-left text-sm text-gray-200 hover:bg-white/10">{s}</button>)}

@@ -11,6 +11,7 @@ const read = () => { try { return localStorage.getItem(USED_KEY) === '1'; } catc
 
 // Bouton de l'assistant dans l'en-tête. Toutes les 30 secondes, une bulle s'ouvre de gauche à droite
 // (« Assistant IA : pose-moi une question »), reste quelques secondes puis se referme.
+// Elle reste dans la barre d'en-tête, à gauche du bouton : elle ne passe jamais par-dessus le contenu de la page.
 // Une fois que la personne a utilisé l'assistant, la bulle ne revient plus sur cet appareil.
 const AssistantButton = () => {
   const { pathname } = useLocation();
@@ -40,9 +41,9 @@ const AssistantButton = () => {
         <Avatar size={32} />
       </button>
       {show && (
-        <button type="button" onClick={open} className="ai-pill absolute right-0 top-full z-50 mt-2 flex items-center gap-2 whitespace-nowrap rounded-full bg-amber-400 px-3.5 py-2 text-left text-xs font-bold text-black shadow-xl">
-          <Sparkles className="h-4 w-4 shrink-0" />
-          <span><span className="block leading-tight">Assistant IA</span><span className="block text-[11px] font-semibold leading-tight text-black/70">Pose-moi une question</span></span>
+        <button type="button" onClick={open} className="ai-pill absolute right-full top-1/2 z-50 mr-1.5 flex -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-amber-400 py-1.5 pl-2.5 pr-3 text-left text-xs font-bold text-black shadow-xl">
+          <Sparkles className="h-3.5 w-3.5 shrink-0" />
+          <span><span className="block leading-tight">Assistant IA</span><span className="block text-[10px] font-semibold leading-tight text-black/70">Pose-moi une question</span></span>
         </button>
       )}
     </div>
