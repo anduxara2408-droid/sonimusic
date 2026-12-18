@@ -1,4 +1,8 @@
+import crypto from 'node:crypto';
+import { Readable } from 'node:stream';
 import { certSql } from './badge.js';
+import { buckets, deleteObject, publicUrl, putStream, storageConfigured } from './s3.js';
+import { parseImageHeader } from './media.js';
 
 // Assistant IA de DANBE MUSIC : réservé aux comptes connectés, avec un quota par jour.
 // Moteur : Google Gemini (offre gratuite) ou Groq (gratuit), selon les clés présentes.
@@ -269,7 +273,7 @@ export const engines = () => [
   process.env.GROQ_API_KEY && ((s, m) => askGroq(process.env.GROQ_API_KEY, s, m)),
 ].filter(Boolean);
 
-export function registerAssistantRoutes(app, { pool, authenticateToken, rateLimit, requireAdmin }) {
+export function registerAssistantRoutes(app, { pool, authenticateToken, rateLimit, requireAdmin, rawImage }) {
   const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
   const limiter = rateLimit({ name: 'assistant', windowMs: 60 * 1000, max: 8 });
   const rateLimiter = rateLimit({ name: 'assistant-rate', windowMs: 60 * 1000, max: 20 });
@@ -311,6 +315,21 @@ export function registerAssistantRoutes(app, { pool, authenticateToken, rateLimi
       )).rows[0].id;
     } catch { return null; }
   };
+
+  // Profil de l'assistant (nom et avatar), modifiable à volonté dans l'administration.
+  const DEFAULT_PROFILE = { name: 'Assistant DANBE MUSIC', avatar: null };
+  let profileCache = { at: 0, value: DEFAULT_PROFILE };
+  const readProfile = async () => {
+    if (Date.now() - profileCache.at < 30000) return profileCache.value;
+    const row = (await pool.query(`SELECT value FROM "Setting" WHERE key = 'assistantProfile'`).catch(() => ({ rows: [] }))).rows[0];
+    const v = row?.value || {};
+    profileCache = { at: Date.now(), value: { name: String(v.name || DEFAULT_PROFILE.name).slice(0, 40), avatar: typeof v.avatar === 'string' && v.avatar ? v.avatar : null } };
+    return profileCache.value;
+  };
+  app.get('/api/assistant/profile', wrap(async (req, res) => {
+    res.setHeader('Cache-Control', 'public, max-age=60');
+    res.json(await readProfile());
+  }));
 
   app.get('/api/assistant/status', authenticateToken, wrap(async (req, res) => {
     res.json({ available: engines().length > 0, ...(await quota(req.user.id)) });
@@ -411,6 +430,40 @@ Règles :
 
   // Résumé pour l'administration : ce que les gens demandent le plus.
   if (requireAdmin) {
+    const audit = (req, details) => pool.query(
+      'INSERT INTO "AuditLog" ("adminId", action, "targetType", "targetId", details, ip) VALUES ($1,$2,$3,$4,$5,$6)',
+      [req.user.id, 'assistant.profile', 'Setting', 'assistantProfile', JSON.stringify(details), req.ip],
+    ).catch(() => {});
+
+    app.post('/api/admin/assistant/avatar', authenticateToken, requireAdmin, rawImage, wrap(async (req, res) => {
+      if (!storageConfigured()) return res.status(503).json({ error: 'Le stockage des images est indisponible pour le moment.' });
+      const buf = req.body;
+      const img = Buffer.isBuffer(buf) && buf.length > 100 ? parseImageHeader(buf) : null;
+      const MIME = { jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+      if (!img || !MIME[img.format]) return res.status(400).json({ error: 'Envoie une image JPG, PNG ou WebP.' });
+      if (img.width && img.height && Math.min(img.width, img.height) < 96) return res.status(400).json({ error: 'Image trop petite (96 × 96 pixels minimum).' });
+      const key = `assistant/${crypto.randomBytes(12).toString('hex')}.${img.format === 'jpeg' ? 'jpg' : img.format}`;
+      await putStream(buckets().public, key, Readable.from(buf), { contentType: MIME[img.format], contentLength: buf.length });
+      res.json({ success: true, url: publicUrl(key) });
+    }));
+
+    app.put('/api/admin/assistant/profile', authenticateToken, requireAdmin, wrap(async (req, res) => {
+      const name = String(req.body?.name ?? '').trim().slice(0, 40);
+      if (name.length < 2) return res.status(400).json({ error: 'Le nom doit faire au moins 2 caractères.' });
+      let avatar = req.body?.avatar ? String(req.body.avatar) : null;
+      // Seules nos propres images sont acceptées (pas d'adresse extérieure).
+      if (avatar && !(storageConfigured() && avatar.startsWith(publicUrl('assistant/')))) return res.status(400).json({ error: 'Image non valide : envoie-la depuis cette page.' });
+      const old = (await readProfile()).avatar;
+      await pool.query(
+        `INSERT INTO "Setting" (key, value, "updatedAt") VALUES ('assistantProfile', $1, NOW()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, "updatedAt" = NOW()`,
+        [JSON.stringify({ name, avatar })],
+      );
+      profileCache = { at: 0, value: DEFAULT_PROFILE };
+      if (old && old !== avatar && storageConfigured() && old.startsWith(publicUrl('assistant/'))) deleteObject(buckets().public, decodeURIComponent(old.slice(publicUrl('').length))).catch(() => {});
+      audit(req, { name, avatar: Boolean(avatar) });
+      res.json({ success: true, name, avatar });
+    }));
+
     app.get('/api/admin/assistant/stats', authenticateToken, requireAdmin, wrap(async (req, res) => {
       const days = Math.min(90, Math.max(1, Number(req.query.days) || 30));
       const since = `(NOW() AT TIME ZONE 'UTC')::date - ${days - 1}`;

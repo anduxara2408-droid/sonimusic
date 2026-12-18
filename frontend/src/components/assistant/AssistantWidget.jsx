@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Loader, Trash2, X } from 'lucide-react';
 import api, { API_URL } from '../../lib/api';
 import { deviceId } from '../../lib/device';
-import { ASSISTANT_NAME } from '../../lib/assistant';
+import { useAssistantProfile } from '../../lib/assistantProfile';
 import { useAuth } from '../../context/AuthContext';
 import Avatar from './Avatar';
 
@@ -35,6 +35,7 @@ const AssistantWidget = () => {
   const loc = useLocation();
   const key = user ? `assistant:${user.id}` : '';
   const [open, setOpen] = useState(false);
+  const profile = useAssistantProfile();
   const [msgs, setMsgs] = useState([]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -128,7 +129,7 @@ const AssistantWidget = () => {
           <header className="flex items-center gap-3 border-b border-white/10 px-4 py-3">
             <Avatar size={40} />
             <div className="min-w-0 flex-1">
-              <p className="truncate font-bold text-white">{ASSISTANT_NAME}</p>
+              <p className="truncate font-bold text-white">{profile.name}</p>
               <p className="text-xs text-gray-400">{st ? `${st.left ?? '…'} question${st.left > 1 ? 's' : ''} restante${st.left > 1 ? 's' : ''} aujourd’hui` : 'Rap, musique et DANBE MUSIC'}</p>
             </div>
             {msgs.length > 0 && <button onClick={() => { if (window.confirm('Effacer la conversation ?')) setMsgs([]); }} aria-label="Effacer la conversation" className="rounded-full p-2 text-gray-400 hover:bg-white/10"><Trash2 className="h-4 w-4" /></button>}

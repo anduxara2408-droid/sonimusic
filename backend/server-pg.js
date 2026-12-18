@@ -1234,7 +1234,7 @@ registerBrandRoutes(app, { pool, authenticateToken, requireAdmin: adminApi.requi
 registerBeatRoutes(app, { pool, authenticateToken, optionalAuth, rateLimit, sendEmail, frontendUrl: FRONTEND_URL, requireAdmin: adminApi.requireAdmin });
 registerCallRoutes(app, { pool, authenticateToken, rateLimit });
 registerPasskeyRoutes(app, { pool, authenticateToken, rateLimit, signToken, securityApi, accountDeps, frontendUrl: FRONTEND_URL });
-registerAssistantRoutes(app, { pool, authenticateToken, rateLimit, requireAdmin: adminApi.requireAdmin });
+registerAssistantRoutes(app, { pool, authenticateToken, rateLimit, requireAdmin: adminApi.requireAdmin, rawImage: express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: 4 * 1024 * 1024 }) });
 registerOAuthRoutes(app, { pool, rateLimit, signToken, securityApi, accountDeps, assignHandle, recordSignup, linkReferral, normalizeEmail, frontendUrl: FRONTEND_URL, jwtSecret: JWT_SECRET });
 registerBackupRoutes(app, { pool, authenticateToken, requireAdmin: adminApi.requireAdmin, disableJobs: process.env.DISABLE_JOBS === '1' });
 app.get('/api/admin/newsletter', authenticateToken, adminApi.requireAdmin, async (req, res) => {

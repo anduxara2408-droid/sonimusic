@@ -1,18 +1,51 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { Sparkles } from 'lucide-react';
 import Avatar from './Avatar';
-import { ASSISTANT_NAME } from '../../lib/assistant';
+import { useAssistantProfile } from '../../lib/assistantProfile';
 
-// Bouton de l'assistant, rangé dans l'en-tête à côté des messages et des notifications.
-// Il n'est plus collé en bas de l'écran : il ne gêne plus aucune page.
+const USED_KEY = 'dm-assistant-used';
+const SHOW_MS = 5200;
+const EVERY_MS = 30000;
+const read = () => { try { return localStorage.getItem(USED_KEY) === '1'; } catch { return false; } };
+
+// Bouton de l'assistant dans l'en-tête. Toutes les 30 secondes, une bulle s'ouvre de gauche à droite
+// (« Assistant IA : pose-moi une question »), reste quelques secondes puis se referme.
+// Une fois que la personne a utilisé l'assistant, la bulle ne revient plus sur cet appareil.
 const AssistantButton = () => {
   const { pathname } = useLocation();
-  if (pathname.startsWith('/messages') || pathname.startsWith('/call')) return null;
+  const { name } = useAssistantProfile();
+  const [show, setShow] = useState(false);
+  const [used, setUsed] = useState(read);
+  const hidden = pathname.startsWith('/messages') || pathname.startsWith('/call');
+
+  useEffect(() => {
+    if (used || hidden) return undefined;
+    let hideTimer;
+    const pop = () => { setShow(true); hideTimer = setTimeout(() => setShow(false), SHOW_MS); };
+    const first = setTimeout(pop, 4000);
+    const loop = setInterval(pop, EVERY_MS);
+    return () => { clearTimeout(first); clearInterval(loop); clearTimeout(hideTimer); setShow(false); };
+  }, [used, hidden]);
+
+  if (hidden) return null;
+  const open = () => {
+    try { localStorage.setItem(USED_KEY, '1'); } catch { /* stockage indisponible */ }
+    setUsed(true); setShow(false);
+    window.dispatchEvent(new Event('assistant:toggle'));
+  };
   return (
-    <button type="button" onClick={() => window.dispatchEvent(new Event('assistant:toggle'))} aria-label={`Ouvrir ${ASSISTANT_NAME}`} title={ASSISTANT_NAME}
-      className="rounded-full p-0.5 transition hover:scale-105 hover:bg-white/10">
-      <Avatar size={32} />
-    </button>
+    <div className="relative">
+      <button type="button" onClick={open} aria-label={`Ouvrir ${name}`} title={name} className={`rounded-full p-0.5 transition hover:scale-105 hover:bg-white/10 ${show ? 'ai-ring' : ''}`}>
+        <Avatar size={32} />
+      </button>
+      {show && (
+        <button type="button" onClick={open} className="ai-pill absolute right-0 top-full z-50 mt-2 flex items-center gap-2 whitespace-nowrap rounded-full bg-amber-400 px-3.5 py-2 text-left text-xs font-bold text-black shadow-xl">
+          <Sparkles className="h-4 w-4 shrink-0" />
+          <span><span className="block leading-tight">Assistant IA</span><span className="block text-[11px] font-semibold leading-tight text-black/70">Pose-moi une question</span></span>
+        </button>
+      )}
+    </div>
   );
 };
 
