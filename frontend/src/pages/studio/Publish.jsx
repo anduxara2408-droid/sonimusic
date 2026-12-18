@@ -12,6 +12,7 @@ import NameList from '../../components/studio/NameList';
 import { errorMessage, uploadFile } from '../../lib/upload';
 import { artistNet, conversions, formatMRU, PAYOUT_MIN, useRates } from '../../lib/money';
 
+import ThemePicker from '../../components/ThemePicker';
 const GENRES = ['Afrobeat', 'Rap / Hip-hop', 'R&B / Soul', 'Mbalax', 'Pop', 'Reggae', 'Dancehall', 'Coupé-décalé', 'Zouk / Kompa', 'Gospel', 'Musique traditionnelle', 'Électro', 'Jazz', 'Rock', 'Instrumental / Beat', 'Autre'];
 const LANGUAGES = ['Français', 'Anglais', 'Hassaniya', 'Arabe', 'Wolof', 'Pulaar', 'Soninké', 'Bambara', 'Instrumental', 'Autre'];
 const KINDS = {
@@ -106,7 +107,7 @@ const Publish = () => {
   const [tracks, setTracks] = useState([]);
   const [cover, setCover] = useState(null);
   const [info, setInfo] = useState({
-    title: '', primaryArtist: user?.artistName || user?.name || '', featuring: [], genre: '', language: 'Français',
+    title: '', primaryArtist: user?.artistName || user?.name || '', featuring: [], genre: '', language: 'Français', themes: [],
     label: null, labelAccess: 'STATS', downloadAt: '',
     releaseDate: new Date().toISOString().slice(0, 10), preorder: false, description: '', explicit: false, upc: '',
     price: '', beatSource: '', beatProducer: '', beatLicense: '',
@@ -754,6 +755,9 @@ const Publish = () => {
                   <select id="r-genre" className={input} value={info.genre} onChange={setI('genre')}><option value="">Choisir…</option>{GENRES.map((g) => <option key={g}>{g}</option>)}</select></div>
                 <div><label className={label} htmlFor="r-lang">Langue principale</label>
                   <select id="r-lang" className={input} value={info.language} onChange={setI('language')}>{LANGUAGES.map((g) => <option key={g}>{g}</option>)}</select></div>
+                <div className="sm:col-span-2"><span className={label}>Thèmes des paroles <span className="text-xs font-normal text-gray-500">(3 au plus, facultatif)</span></span>
+                  <ThemePicker value={info.themes} onChange={(themes) => setInfo((s) => ({ ...s, themes }))} />
+                  <p className="mt-1 text-xs text-gray-500">Cela aide les auditeurs à te trouver, par exemple « chansons d’amour en soninké ».</p></div>
                 <div><label className={label} htmlFor="r-date">Date de sortie</label><input id="r-date" type="date" className={input} value={info.releaseDate} min={info.preorder ? new Date(Date.now() + 86400000).toISOString().slice(0, 10) : undefined} max={info.preorder ? new Date(Date.now() + 60 * 86400000).toISOString().slice(0, 10) : undefined} onChange={setI('releaseDate')} /></div>
                 {mode === 'SALE' && (
                   <label className="flex items-start gap-3 rounded-xl border border-sky-500/30 bg-sky-500/5 p-3 text-sm text-gray-200 sm:col-span-2">

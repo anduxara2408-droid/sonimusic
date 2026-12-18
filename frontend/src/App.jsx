@@ -55,6 +55,7 @@ const Top = lazy(() => import('./pages/Top'));
 const Cgu = lazy(() => import('./pages/Cgu'));
 const Mentions = lazy(() => import('./pages/Mentions'));
 const Artists = lazy(() => import('./pages/Artists'));
+const Atlas = lazy(() => import('./pages/Atlas'));
 const Contact = lazy(() => import('./pages/Contact'));
 const XaraMotionLabel = lazy(() => import('./pages/XaraMotionLabel'));
 const Beats = lazy(() => import('./pages/beats/Beats'));
@@ -194,6 +195,7 @@ function App() {
             <Route path="/cgu" element={<Layout><Cgu /></Layout>} />
             <Route path="/mentions" element={<Layout><Mentions /></Layout>} />
             <Route path="/artists" element={<Layout><Artists /></Layout>} />
+            <Route path="/carte" element={<Layout><Atlas /></Layout>} />
             <Route path="/auth/callback" element={<Layout><OAuthCallback /></Layout>} />
             <Route path="/securite/alerte" element={<Layout><SecurityAlert /></Layout>} />
             <Route path="/soutenir" element={<Layout><Support /></Layout>} />

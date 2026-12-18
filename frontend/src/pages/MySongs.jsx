@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Disc3, Plus, RefreshCw, CheckCircle2, Clock, XCircle, AlertCircle, Building2, Trash2 } from 'lucide-react';
 import api from '../lib/api';
 import FixReleaseButton from '../components/studio/FixReleaseButton';
+import ThemePicker from '../components/ThemePicker';
 
 // Titres gratuits : l'artiste choisit s'ils passent à la radio.
 const RadioControl = ({ r, onChange }) => {
@@ -20,6 +21,38 @@ const RadioControl = ({ r, onChange }) => {
         <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${on ? 'left-[18px]' : 'left-0.5'}`} />
       </button>
       Diffuser sur la radio DANBE MUSIC
+    </div>
+  );
+};
+
+// Thèmes d'une sortie en ligne : modifiables à tout moment, sans nouvelle vérification.
+const ThemesControl = ({ r, onChange }) => {
+  const [open, setOpen] = useState(false);
+  const [val, setVal] = useState(r.themes || []);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  if (r.status !== 'PUBLISHED' && r.status !== 'PREORDER') return null;
+  const stop = (e) => { e.preventDefault(); e.stopPropagation(); };
+  const save = async (e) => {
+    stop(e); setBusy(true); setErr('');
+    try { await api.put(`/api/releases/${r.id}/themes`, { themes: val }); setOpen(false); onChange(); } catch { setErr('Enregistrement impossible. Réessaie.'); } finally { setBusy(false); }
+  };
+  return (
+    <div className="mt-2 text-xs text-gray-400" onClick={(e) => { if (open) stop(e); }}>
+      {!open ? (
+        <button type="button" onClick={(e) => { stop(e); setVal(r.themes || []); setOpen(true); }} className="underline hover:text-white">
+          {(r.themes || []).length ? `Thèmes : ${r.themes.join(', ')}` : 'Ajouter des thèmes (amour, nostalgie…)'}
+        </button>
+      ) : (
+        <div className="space-y-2">
+          <ThemePicker value={val} onChange={setVal} />
+          {err && <p className="text-red-400">{err}</p>}
+          <div className="flex gap-2">
+            <button type="button" disabled={busy} onClick={save} className="rounded-full bg-amber-500 px-3 py-1 font-bold text-black disabled:opacity-50">Enregistrer</button>
+            <button type="button" onClick={(e) => { stop(e); setOpen(false); }} className="rounded-full bg-white/10 px-3 py-1">Annuler</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
@@ -168,6 +201,7 @@ export default function MySongs() {
                       {r.downloadAt && new Date(r.downloadAt) > new Date() && <p className="text-xs text-gray-400">Téléchargement des acheteurs à partir du {new Date(r.downloadAt).toLocaleDateString('fr-FR')}</p>}
                       <LabelControl r={r} onChange={load} />
                       <RadioControl r={r} onChange={load} />
+                      <ThemesControl r={r} onChange={load} />
                       {r.rejectionReason && <p className="mt-1 text-xs text-red-300">Motif : {r.rejectionReason}</p>}
                       <FixReleaseButton release={r} />
                     </div>

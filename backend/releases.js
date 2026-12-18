@@ -16,6 +16,7 @@ import {
   parseAudioHeader, auditAudio, parseImageHeader, auditCover, isValidGtin, isValidIsrc, normalizeIsrc,
 } from './media.js';
 import { everyAligned } from './jobs.js';
+import { cleanThemes } from './themes.js';
 import { PrintIndex, decodePacked, MAX_TRACKS as PRINT_MAX } from './fingerprint.js';
 
 export const RELEASES_SCHEMA_SQL = `
@@ -746,6 +747,8 @@ export function registerReleaseRoutes(app, deps) {
             status, JSON.stringify(reviewReasons), req.ip, publishNow ? new Date() : null],
         );
         release = r.rows[0];
+        const themes = cleanThemes(b.themes);
+        if (themes.length) { await client.query('UPDATE "Release" SET themes = $1 WHERE id = $2', [themes, release.id]); release.themes = themes; }
         const ref = `SM-${new Date().getFullYear()}-${String(release.id).padStart(6, '0')}`;
         await client.query(
           'UPDATE "Release" SET ref = $1, "featuringIds" = $2, "labelId" = $3, "labelAccess" = $4, "labelStatus" = $5, "downloadAt" = $6, preorder = $8 WHERE id = $7',
@@ -834,7 +837,7 @@ export function registerReleaseRoutes(app, deps) {
     try {
       const { rows } = await pool.query(
         `SELECT r.id, r.ref, r.mode, r.kind, r.title, r.status, r."coverUrl", r.price, r."rejectionReason", r."createdAt", r."reviewedAt",
-                r.genre, r.featuring, r."downloadAt", r."labelId", r."labelAccess", r."labelStatus", r."rejectionParts",
+                r.genre, r.themes, r.featuring, r."downloadAt", r."labelId", r."labelAccess", r."labelStatus", r."rejectionParts",
                 (r.status = 'REJECTED' AND r."draftData" IS NOT NULL) AS "canFix",
                 (SELECT COALESCE("artistName", name) FROM "User" WHERE id = r."labelId") AS "labelName",
                 (SELECT COUNT(*)::int FROM "ReleaseTrack" t WHERE t."releaseId" = r.id) AS tracks,

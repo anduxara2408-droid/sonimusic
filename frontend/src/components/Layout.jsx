@@ -2,7 +2,7 @@ import React, { Suspense, useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Home, Rss, Search, Library, Radio, Trophy, Users, Disc3, Heart, ListMusic, Upload,
-  LayoutDashboard, Shield, LogOut, LogIn, UserPlus, Menu, X, Headset, User, Building2, CreditCard, Settings, Sparkles, Album, TrendingUp, MessageCircle, Music, BadgeCheck, Share2,
+  LayoutDashboard, Shield, LogOut, LogIn, UserPlus, Menu, X, Headset, User, Building2, CreditCard, Settings, Sparkles, Album, TrendingUp, MessageCircle, Music, BadgeCheck, Share2, Globe2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { isOfficialAccount } from '../lib/official';
@@ -93,6 +93,7 @@ const SiteLayout = ({ children }) => {
     { to: '/top', icon: Trophy, label: 'Classements' },
     { to: '/radio', icon: Radio, label: 'Radio 24h/24' },
     { to: '/artists', icon: Users, label: 'Artistes' },
+    { to: '/carte', icon: Globe2, label: 'DanbeMap' },
     { to: '/boutique', icon: Disc3, label: 'Albums & projets' },
     { to: '/boutique', icon: CreditCard, label: 'Boutique' },
     { to: '/beats', icon: Music, label: 'Beats' },

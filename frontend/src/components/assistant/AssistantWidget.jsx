@@ -8,7 +8,7 @@ import { useAuth } from '../../context/AuthContext';
 import Avatar from './Avatar';
 
 const Send = ({ className }) => <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z" /></svg>;
-const SUGGESTIONS = ['Comment publier ma première sortie ?', 'Explique-moi la certification', 'Qui a inventé le hip-hop ?', 'Comment améliorer mon flow ?'];
+const SUGGESTIONS = ['Trouve-moi des chansons soninké qui parlent d’amour et de nostalgie.', 'Quels artistes chantent en pulaar ?', 'Comment publier ma première sortie ?', 'Qui a inventé le hip-hop ?'];
 
 // Affichage sûr : gras **x**, chemins du site cliquables, retours à la ligne. Aucun HTML brut.
 const PATHS = '(?:song|user|certification|parrainage|studio\\/publish|rejoindre|contact|library|settings|dashboard|revenus|messages|register)(?:\\/\\d+)?';

@@ -48,6 +48,8 @@ import { verifyEmailTpl, welcomeTpl, resetPasswordTpl } from './emails.js';
 import { registerVerifyReminders, VERIFY_REMINDERS_SCHEMA_SQL } from './verifyReminders.js';
 import { registerRoleRequests, ROLE_REQUEST_SCHEMA_SQL, saveDraft } from './roleRequests.js';
 import { cleanPhone, PHONE_SCHEMA_SQL } from './phone.js';
+import { THEMES_SCHEMA_SQL, registerThemeRoutes } from './themes.js';
+import { registerAtlasRoutes } from './atlas.js';
 const { Pool } = pkg;
 
 const app = express();
@@ -1227,6 +1229,8 @@ registerIdentityRoutes(app, { pool, authenticateToken, rateLimit, requireAdmin: 
 registerPublishingRoutes(app, { pool, authenticateToken, rateLimit, sendEmail, frontendUrl: FRONTEND_URL });
 registerSocialRoutes(app, { pool, authenticateToken, optionalAuth, rateLimit });
 registerProgramRoutes(app, { pool, authenticateToken, requireAdmin: adminApi.requireAdmin });
+registerThemeRoutes(app, { pool, authenticateToken });
+registerAtlasRoutes(app, { pool, rateLimit });
 registerRoleRequests(app, { pool, authenticateToken, requireAdmin: adminApi.requireAdmin, rateLimit, sendEmail, invalidateUserCache, frontendUrl: FRONTEND_URL, secret: JWT_SECRET, rawImage: express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: 8 * 1024 * 1024 }) });
 registerShareRoutes(app, { pool, rateLimit, frontendUrl: FRONTEND_URL, publicApiUrl: (process.env.PUBLIC_API_URL || 'https://sonimusic-1.onrender.com').replace(/\/+$/, '') });
 registerMonetizeRoutes(app, { pool, authenticateToken, requireAdmin: adminApi.requireAdmin, rateLimit });
@@ -1296,7 +1300,7 @@ app.listen(PORT, () => {
       .then(() => {
         console.log('🗄️ Base de données : ✅ connectée');
         return ensureSchema(pool)
-          .then(() => pool.query(FEATURES_SCHEMA_SQL + SUPPORT_SCHEMA_SQL + RELEASES_SCHEMA_SQL + LABEL_SCHEMA_SQL + ACCOUNTS_SCHEMA_SQL + SPACES_SCHEMA_SQL + ADMIN_SCHEMA_SQL + SECURITY_SCHEMA_SQL + KYC_SCHEMA_SQL + PAYMENTS_SCHEMA_SQL + BADGE_SCHEMA_SQL + PASSKEY_SCHEMA_SQL + NOTIFY_SCHEMA_SQL + CHAT_SCHEMA_SQL + IDENTITY_SCHEMA_SQL + PUBLISHING_SCHEMA_SQL + SOCIAL_SCHEMA_SQL + BEATS_SCHEMA_SQL + PROGRAM_SCHEMA_SQL + MONETIZE_SCHEMA_SQL + REFERRAL_SCHEMA_SQL + ASSISTANT_SCHEMA_SQL + RADIO_SCHEMA_SQL + BACKUP_SCHEMA_SQL + HEALTH_SCHEMA_SQL + POSTS_SCHEMA_SQL + MISSIONS_SCHEMA_SQL + COLLAB_SCHEMA_SQL + MAILING_SCHEMA_SQL + OFFICIAL_SCHEMA_SQL + COMMUNITY_SCHEMA_SQL + VERIFY_REMINDERS_SCHEMA_SQL + ROLE_REQUEST_SCHEMA_SQL + PHONE_SCHEMA_SQL))
+          .then(() => pool.query(FEATURES_SCHEMA_SQL + SUPPORT_SCHEMA_SQL + RELEASES_SCHEMA_SQL + LABEL_SCHEMA_SQL + ACCOUNTS_SCHEMA_SQL + SPACES_SCHEMA_SQL + ADMIN_SCHEMA_SQL + SECURITY_SCHEMA_SQL + KYC_SCHEMA_SQL + PAYMENTS_SCHEMA_SQL + BADGE_SCHEMA_SQL + PASSKEY_SCHEMA_SQL + NOTIFY_SCHEMA_SQL + CHAT_SCHEMA_SQL + IDENTITY_SCHEMA_SQL + PUBLISHING_SCHEMA_SQL + SOCIAL_SCHEMA_SQL + BEATS_SCHEMA_SQL + PROGRAM_SCHEMA_SQL + MONETIZE_SCHEMA_SQL + REFERRAL_SCHEMA_SQL + ASSISTANT_SCHEMA_SQL + RADIO_SCHEMA_SQL + BACKUP_SCHEMA_SQL + HEALTH_SCHEMA_SQL + POSTS_SCHEMA_SQL + MISSIONS_SCHEMA_SQL + COLLAB_SCHEMA_SQL + MAILING_SCHEMA_SQL + OFFICIAL_SCHEMA_SQL + COMMUNITY_SCHEMA_SQL + VERIFY_REMINDERS_SCHEMA_SQL + ROLE_REQUEST_SCHEMA_SQL + PHONE_SCHEMA_SQL + THEMES_SCHEMA_SQL))
           .then(() => backfillHandles(pool))
           .then(() => console.log('🗄️ Schéma : ✅ tables vérifiées'))
           .catch((err) => console.error('🗄️ Schéma : ❌ échec de l\'initialisation -', err.code || err.message));
