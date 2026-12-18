@@ -303,7 +303,11 @@ export function registerAssistantRoutes(app, { pool, authenticateToken, rateLimi
     const me = (await pool.query('SELECT role, COALESCE("artistName", name) AS who FROM "User" WHERE id = $1', [req.user.id])).rows[0] || {};
     const question = msgs[msgs.length - 1].content;
     const context = await publicContext(pool, question).catch(() => '');
-    const system = `${KNOWLEDGE}\n${PLATFORM}\n# Données publiques de DANBE MUSIC (à l'instant)\n${context}\n\n# Personne connectée\nNom affiché : ${me.who || 'inconnu'} ; rôle : ${me.role || '?'}.`;
+    const prof = await readProfile().catch(() => null);
+    const nameRule = prof?.custom
+      ? `\n# Ton nom\nTon nom est « ${prof.name.replace(/[«»"\n]/g, ' ')} » (choisi par l'équipe). Quand on te demande comment tu t'appelles, qui tu es, ou de te présenter, ou quand tu te présentes au début d'une conversation, dis que tu t'appelles ${prof.name.replace(/[«»"\n]/g, ' ')}. Utilise toujours ce nom, même si la conversation en mentionne un autre plus ancien. Tu restes l'assistant officiel de DANBE MUSIC.\n`
+      : '\n# Ton nom\nTu n\'as pas de prénom pour l\'instant : présente-toi simplement comme l\'assistant de DANBE MUSIC.\n';
+    const system = `${KNOWLEDGE}${nameRule}\n${PLATFORM}\n# Données publiques de DANBE MUSIC (à l'instant)\n${context}\n\n# Personne connectée\nNom affiché : ${me.who || 'inconnu'} ; rôle : ${me.role || '?'}.`;
     return { msgs, system, question, role: me.role, q, left: Math.max(0, q.limit - got.rows[0].count) };
   };
   const logQuestion = async (ctx, answered, ms) => {
@@ -318,12 +322,14 @@ export function registerAssistantRoutes(app, { pool, authenticateToken, rateLimi
 
   // Profil de l'assistant (nom et avatar), modifiable à volonté dans l'administration.
   const DEFAULT_PROFILE = { name: 'Assistant DANBE MUSIC', avatar: null };
-  let profileCache = { at: 0, value: DEFAULT_PROFILE };
+  let profileCache = { at: 0, value: { ...DEFAULT_PROFILE, custom: false } };
   const readProfile = async () => {
     if (Date.now() - profileCache.at < 30000) return profileCache.value;
     const row = (await pool.query(`SELECT value FROM "Setting" WHERE key = 'assistantProfile'`).catch(() => ({ rows: [] }))).rows[0];
     const v = row?.value || {};
-    profileCache = { at: Date.now(), value: { name: String(v.name || DEFAULT_PROFILE.name).slice(0, 40), avatar: typeof v.avatar === 'string' && v.avatar ? v.avatar : null } };
+    const name = String(v.name || DEFAULT_PROFILE.name).replace(/\s+/g, ' ').trim().slice(0, 40) || DEFAULT_PROFILE.name;
+    // « custom » : l'équipe a donné un vrai nom à l'assistant (différent du nom par défaut).
+    profileCache = { at: Date.now(), value: { name, custom: name !== DEFAULT_PROFILE.name, avatar: typeof v.avatar === 'string' && v.avatar ? v.avatar : null } };
     return profileCache.value;
   };
   app.get('/api/assistant/profile', wrap(async (req, res) => {
@@ -458,7 +464,7 @@ Règles :
         `INSERT INTO "Setting" (key, value, "updatedAt") VALUES ('assistantProfile', $1, NOW()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, "updatedAt" = NOW()`,
         [JSON.stringify({ name, avatar })],
       );
-      profileCache = { at: 0, value: DEFAULT_PROFILE };
+      profileCache = { at: 0, value: { ...DEFAULT_PROFILE, custom: false } };
       if (old && old !== avatar && storageConfigured() && old.startsWith(publicUrl('assistant/'))) deleteObject(buckets().public, decodeURIComponent(old.slice(publicUrl('').length))).catch(() => {});
       audit(req, { name, avatar: Boolean(avatar) });
       res.json({ success: true, name, avatar });

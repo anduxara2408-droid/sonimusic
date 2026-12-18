@@ -33,7 +33,7 @@ const ProfileCard = () => {
     setMsg(null); setBusy(true);
     try {
       const { data } = await api.put('/api/admin/assistant/profile', { name, avatar: shown || null });
-      setAssistantProfile({ name: data.name, avatar: data.avatar });
+      setAssistantProfile({ name: data.name, custom: data.name !== 'Assistant DANBE MUSIC', avatar: data.avatar });
       setAvatar(undefined);
       setMsg({ ok: true, text: 'Profil enregistré. Il est visible tout de suite sur le site.' });
     } catch (x) { setMsg({ ok: false, text: x.response?.data?.error || 'Enregistrement impossible' }); }
@@ -42,7 +42,7 @@ const ProfileCard = () => {
   return (
     <section className="mb-6 rounded-2xl border border-white/10 bg-white/5 p-4">
       <h2 className="font-bold text-white">Profil de l’assistant</h2>
-      <p className="mb-3 text-sm text-gray-400">Son nom et son image, comme les gens les voient. Tu peux les changer autant de fois que tu veux.</p>
+      <p className="mb-3 text-sm text-gray-400">Son nom et son image, comme les gens les voient. Tu peux les changer autant de fois que tu veux : l’assistant connaît son nouveau nom tout de suite et l’utilise pour se présenter. Tant que tu n’as pas choisi de nom, il se présente simplement comme l’assistant de DANBE MUSIC.</p>
       <div className="flex flex-wrap items-center gap-4">
         <div className="flex items-center gap-3">
           <Avatar size={72} src={shown || null} />
