@@ -9,6 +9,7 @@ import PhoneField from '../components/PhoneField';
 import NameCheck from '../components/identity/NameCheck';
 import SocialButtons from '../components/SocialButtons';
 import { Alert, AuthShell, Field, inputClass, SubmitButton } from '../components/AuthShell';
+import { COUNTRY_SUGGESTIONS } from '../lib/themes';
 
 const roles = [
   { id: 'LISTENER', icon: Headphones, title: 'Auditeur', text: 'Écouter, aimer, suivre des artistes' },
@@ -169,7 +170,8 @@ const Register = () => {
           {!form.password && <span className="mt-1 block text-xs text-gray-500">10 caractères minimum, avec une majuscule, une minuscule et un chiffre.</span>}
         </Field>
         <Field label={form.role === 'LABEL' ? 'Pays du label' : 'Pays (facultatif)'}>
-          <input required={form.role === 'LABEL'} maxLength={100} value={form.country} onChange={set('country')} className={inputClass} placeholder="Mauritanie, Sénégal, Mali…" />
+          <input required={form.role === 'LABEL'} maxLength={100} value={form.country} onChange={set('country')} className={inputClass} placeholder="Mauritanie, Sénégal, Mali…" list="reg-country-list" autoComplete="country-name" />
+          <datalist id="reg-country-list">{COUNTRY_SUGGESTIONS.map((c) => <option key={c} value={c} />)}</datalist>
         </Field>
 
         <Field label="Numéro de téléphone (facultatif)">

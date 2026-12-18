@@ -28,6 +28,7 @@ export const Confidentialite = () => (
       <li><b>Preuve pour un compte artiste, beatmaker ou label :</b> le lien de ta chaîne ou de ta page, envoyé pour prouver que c'est bien toi, avec un code que tu y écris. Pour un label, nous demandons aussi le nom d'un artiste partenaire et des captures d'écran, gardées dans un espace privé, vues seulement par l'administration, et effacées avec le compte. Ces éléments servent uniquement à vérifier ta demande.</li>
       <li><b>Messagerie :</b> les messages privés sont chiffrés de bout en bout. Nous ne pouvons pas les lire.</li>
       <li><b>Assistant et rédacteur (IA) :</b> les questions que tu leur poses sont traitées par des services d'intelligence artificielle tiers, et nous les gardons pour améliorer les réponses. N'y écris jamais de mot de passe ni d'information personnelle sensible.</li>
+      <li><b>Recommandations :</b> quand tu demandes des chansons à l'assistant, il peut s'appuyer sur ce que tu as déjà écouté, aimé ou suivi (langues, styles, artistes) pour te proposer de la musique. Il ne reçoit pas ton nom, ton e-mail ni ton téléphone.</li>
     </ul>
     <H>2. Données publiques et privées</H>
     <p>Sont <b>publics</b> : ton nom affiché, ta photo, tes commentaires et, pour les artistes, la biographie, les titres, les statistiques d'écoute et les moyens de contact qu'ils choisissent d'afficher. Restent <b>privés</b> : ton e-mail, ton numéro de téléphone, tes achats, tes messages privés et ton historique d'écoute détaillé.</p>

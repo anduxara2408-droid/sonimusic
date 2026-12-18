@@ -15,6 +15,7 @@ import SecurityPanel from '../components/security/SecurityPanel';
 import ChatSettings from '../components/chat/ChatSettings';
 import PhoneField from '../components/PhoneField';
 import { PHONE_COUNTRIES } from '../lib/phoneCountries';
+import { COUNTRY_SUGGESTIONS } from '../lib/themes';
 
 const input = 'w-full rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-white placeholder-gray-500 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500';
 const label = 'mb-1 block text-sm font-medium text-gray-300';
@@ -124,7 +125,8 @@ const ProfileTab = ({ data, onSaved }) => {
         </div>
         <div>
           <label className={label} htmlFor="s-country">Pays</label>
-          <input id="s-country" className={input} value={f.country} onChange={set('country')} maxLength={100} placeholder="Mauritanie" />
+          <input id="s-country" className={input} value={f.country} onChange={set('country')} maxLength={100} placeholder="Mauritanie" list="s-country-list" autoComplete="country-name" />
+          <datalist id="s-country-list">{COUNTRY_SUGGESTIONS.map((c) => <option key={c} value={c} />)}</datalist>
         </div>
         {(u.role === 'ARTIST' || u.role === 'BEATMAKER') && (
           <div className="sm:col-span-2">
