@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Album, ChevronRight, Clock, Loader, Music, Pause, Play, Upload } from 'lucide-react';
 import api, { formatDuration } from '../../lib/api';
 import { Cover } from '../../components/SongItems';
+import StatementButton from '../../components/StatementButton';
 
 const STATUS = {
   PENDING: ['En attente de paiement', 'text-amber-300'],
@@ -128,6 +129,13 @@ const Purchases = () => {
       ) : (
         <div className="mt-6 space-y-3">{d.owned.map((p) => <Owned key={p.releaseId} p={p} />)}</div>
       )}
+
+      <section className="mt-10 rounded-2xl border border-amber-500/20 bg-amber-500/[0.05] p-4">
+        <h2 className="font-bold text-white">Relevé de mes achats (PDF)</h2>
+        <p className="mt-1 text-sm text-gray-300">Un document officiel avec le logo DANBE MUSIC, la date et l’heure du téléchargement, tes informations de compte et la liste de tes achats. Joins-le à ta réclamation si tu as un problème.</p>
+        <StatementButton className="mt-3" path="/api/me/statements/purchases" label="Télécharger mon relevé (PDF)" />
+        <p className="mt-3 text-xs text-gray-500">Chaque relevé a un numéro unique, vérifiable sur <Link to="/verifier" className="text-amber-300 underline">la page de vérification</Link>.</p>
+      </section>
 
       {open.length > 0 && (
         <section className="mt-10">

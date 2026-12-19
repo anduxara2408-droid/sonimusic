@@ -5,7 +5,7 @@ import api from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 
 // Pages qui restent ouvertes pendant la maintenance : l'admin doit pouvoir se connecter.
-const OPEN = /^\/(login|forgot-password|reset-password|auth\/callback|cgu|confidentialite|mentions|cookies|contact)/;
+const OPEN = /^\/(login|forgot-password|reset-password|auth\/callback|cgu|confidentialite|mentions|cookies|contact|verifier)/;
 
 const fmt = (iso) => {
   try { return new Date(iso).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); } catch { return ''; }
