@@ -194,6 +194,7 @@ export const AdminReleaseDetail = () => {
   const [action, setAction] = useState(null);
   const [reason, setReason] = useState('');
   const [strike, setStrike] = useState(false);
+  const [revoke, setRevoke] = useState(true);
   const [parts, setParts] = useState({ cover: false, info: false, proofs: false, tracks: [] });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -206,8 +207,9 @@ export const AdminReleaseDetail = () => {
   const decide = async (kind) => {
     setBusy(true); setMsg('');
     try {
-      await api.post(`/api/admin/releases/${id}/${kind}`, { reason, strike, ...(kind === 'reject' ? { parts } : {}) });
+      const { data } = await api.post(`/api/admin/releases/${id}/${kind}`, { reason, strike, ...(kind === 'takedown' ? { revokeBuyers: revoke } : {}), ...(kind === 'reject' ? { parts } : {}) });
       setMsg(kind === 'approve' ? 'Sortie validée : l’artiste a été prévenu.' : kind === 'reject' ? 'Sortie refusée : l’artiste a reçu la raison par e-mail et peut corriger sans tout recommencer.' : 'Sortie retirée.');
+      if (kind === 'takedown' && data.revoked) setMsg(`Sortie retirée. ${data.revoked.buyers} acheteur(s) prévenu(s), ${data.revoked.reversed} vente(s) annulée(s) dans les gains. Rembourse-les via le service client.`);
       setAction(null); setReason(''); setStrike(false); setParts({ cover: false, info: false, proofs: false, tracks: [] });
       load();
     } catch (e) {
@@ -325,6 +327,15 @@ export const AdminReleaseDetail = () => {
                 {['PENDING_REVIEW', 'TAKEN_DOWN'].includes(r.status) && <button onClick={() => decide('approve')} disabled={busy} className="rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-black hover:bg-emerald-400 disabled:opacity-50">{r.status === 'TAKEN_DOWN' ? 'Remettre en ligne' : 'Valider et publier'}</button>}
                 {r.status === 'PENDING_REVIEW' && <button onClick={() => setAction('reject')} className="rounded-xl border border-red-500/50 px-4 py-3 text-sm font-bold text-red-300 hover:bg-red-500/10">Refuser</button>}
                 {(r.status === 'PUBLISHED' || r.status === 'PREORDER') && <button onClick={() => setAction('takedown')} className="rounded-xl border border-red-500/50 px-4 py-3 text-sm font-bold text-red-300 hover:bg-red-500/10">Retirer du site</button>}
+                {r.status === 'TAKEN_DOWN' && (
+                  <button type="button" disabled={busy} onClick={async () => {
+                    if (!window.confirm('Retirer l’accès aux acheteurs de cette sortie et annuler les gains de ces ventes ? Les acheteurs seront prévenus. Le remboursement se fait ensuite via le service client.')) return;
+                    setBusy(true); setMsg('');
+                    try { const { data } = await api.post(`/api/admin/releases/${id}/revoke-buyers`); setMsg(`${data.buyers} acheteur(s) prévenu(s), ${data.reversed} vente(s) annulée(s) dans les gains.`); }
+                    catch (e) { setMsg(e.response?.data?.error || 'Action impossible'); }
+                    setBusy(false);
+                  }} className="rounded-xl border border-red-500/50 px-4 py-3 text-sm font-bold text-red-300 hover:bg-red-500/10 disabled:opacity-50">Retirer l’accès aux acheteurs et annuler les gains</button>
+                )}
                 {r.status === 'REJECTED' && <p className="text-sm text-gray-400">Sortie refusée le {fmtDate(r.reviewedAt)}. L’artiste peut corriger et la renvoyer.</p>}
               </div>
             )}
@@ -352,6 +363,12 @@ export const AdminReleaseDetail = () => {
                       ))}
                     </div>
                   </div>
+                )}
+                {action === 'takedown' && r.status === 'PUBLISHED' && (
+                  <label className="mt-3 flex items-start gap-2 text-sm text-gray-300">
+                    <input type="checkbox" checked={revoke} onChange={(e) => setRevoke(e.target.checked)} className="mt-0.5 h-4 w-4 accent-red-500" />
+                    <span>Retirer aussi l’accès aux acheteurs et annuler les gains de ces ventes (ils sont prévenus, le service client les rembourse).</span>
+                  </label>
                 )}
                 <label className="mt-3 flex items-start gap-2 text-sm text-gray-300">
                   <input type="checkbox" checked={strike} onChange={(e) => setStrike(e.target.checked)} className="mt-0.5 h-4 w-4 accent-red-500" />

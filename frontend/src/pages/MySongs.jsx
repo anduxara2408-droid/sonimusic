@@ -124,6 +124,7 @@ export default function MySongs() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState('all');
+  const [seenStrikes, setSeenStrikes] = useState(() => { try { return Number(localStorage.getItem('dm-strikes-seen') || 0); } catch { return 0; } });
 
   const load = () => {
     setError('');
@@ -133,7 +134,14 @@ export default function MySongs() {
   };
   useEffect(load, []);
 
-  const releases = (data?.releases || []).filter((r) => filter === 'all' || r.status === filter || (filter === 'REJECTED' && r.status === 'TAKEN_DOWN'));
+  const all = data?.releases || [];
+  const hiddenCount = all.filter((r) => r.ownerHidden).length;
+  const releases = all.filter((r) => (filter === 'hidden' ? r.ownerHidden : !r.ownerHidden && (filter === 'all' || r.status === filter || (filter === 'REJECTED' && r.status === 'TAKEN_DOWN'))));
+  const setHidden = async (id, hidden) => {
+    try { await api.put(`/api/releases/${id}/hidden`, { hidden }); load(); } catch { setError('Action impossible pour le moment. Réessaie.'); }
+  };
+  const strikeCount = data?.strikes?.length || 0;
+  const dismissStrikes = () => { try { localStorage.setItem('dm-strikes-seen', String(strikeCount)); } catch { /* ignore */ } setSeenStrikes(strikeCount); };
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
@@ -154,9 +162,10 @@ export default function MySongs() {
         </div>
       )}
 
-      {data?.strikes?.length > 0 && (
-        <div className="mt-6 rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-100">
-          <b>Avertissements : {data.strikes.length}/{data.maxStrikes}.</b> Chaque avertissement expire après 90 jours.
+      {strikeCount > 0 && strikeCount !== seenStrikes && (
+        <div className="mt-6 flex items-start justify-between gap-3 rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-100">
+          <span><b>Avertissements : {strikeCount}/{data.maxStrikes}.</b> Chaque avertissement expire après 90 jours.</span>
+          <button type="button" onClick={dismissStrikes} className="flex-shrink-0 text-xs font-semibold underline hover:text-white" title="Masque l'affichage seulement : l'avertissement reste enregistré jusqu'à son expiration">Masquer</button>
         </div>
       )}
 
@@ -167,7 +176,7 @@ export default function MySongs() {
       {data && (
         <>
           <div className="mt-6 flex gap-2 overflow-x-auto pb-1">
-            {FILTERS.map(([k, label]) => (
+            {[...FILTERS, ...(hiddenCount ? [['hidden', `Masquées (${hiddenCount})`]] : [])].map(([k, label]) => (
               <button key={k} type="button" onClick={() => setFilter(k)}
                 className={`whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold ${filter === k ? 'bg-white text-black' : 'bg-white/5 text-gray-300 hover:bg-white/10'}`}>{label}</button>
             ))}
@@ -204,6 +213,11 @@ export default function MySongs() {
                       <ThemesControl r={r} onChange={load} />
                       {r.rejectionReason && <p className="mt-1 text-xs text-red-300">Motif : {r.rejectionReason}</p>}
                       <FixReleaseButton release={r} />
+                      {(r.status === 'REJECTED' || r.status === 'TAKEN_DOWN') && (
+                        <button type="button" onClick={() => setHidden(r.id, !r.ownerHidden)} className="mt-2 text-xs text-gray-400 underline hover:text-white" title="Rien n'est supprimé : tu peux la réafficher dans « Masquées »">
+                          {r.ownerHidden ? 'Réafficher' : 'Masquer de ma liste'}
+                        </button>
+                      )}
                     </div>
                   </div>
                 );

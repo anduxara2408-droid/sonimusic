@@ -130,6 +130,7 @@ CREATE INDEX IF NOT EXISTS "Strike_user_idx" ON "Strike" ("userId");
 ALTER TABLE "Song" ADD COLUMN IF NOT EXISTS "releaseId" INTEGER;
 ALTER TABLE "Song" ADD COLUMN IF NOT EXISTS "isForSale" BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE "Song" ADD COLUMN IF NOT EXISTS price INTEGER;
+ALTER TABLE "Release" ADD COLUMN IF NOT EXISTS "ownerHidden" BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE "Song" ADD COLUMN IF NOT EXISTS explicit BOOLEAN NOT NULL DEFAULT false;
 `;
 
@@ -836,7 +837,7 @@ export function registerReleaseRoutes(app, deps) {
   app.get('/api/releases/mine', authenticateToken, async (req, res) => {
     try {
       const { rows } = await pool.query(
-        `SELECT r.id, r.ref, r.mode, r.kind, r.title, r.status, r."coverUrl", r.price, r."rejectionReason", r."createdAt", r."reviewedAt",
+        `SELECT r.id, r.ref, r.mode, r.kind, r.title, r.status, r."coverUrl", r.price, r."rejectionReason", r."ownerHidden", r."createdAt", r."reviewedAt",
                 r.genre, r.themes, r.featuring, r."downloadAt", r."labelId", r."labelAccess", r."labelStatus", r."rejectionParts",
                 (r.status = 'REJECTED' AND r."draftData" IS NOT NULL) AS "canFix",
                 (SELECT COALESCE("artistName", name) FROM "User" WHERE id = r."labelId") AS "labelName",
@@ -1259,11 +1260,13 @@ export function registerReleaseRoutes(app, deps) {
         mail.body = `<p>Bonjour ${escapeHtml(r.who)},</p><p>« <b>${t}</b> » (réf. ${r.ref}) est validée : la <b>précommande est ouverte</b>. Les fans peuvent l'acheter dès maintenant. Les titres seront publiés automatiquement le <b>${when}</b>, et tes ventes seront ajoutées à ton solde à cette date.</p>`;
       }
       if (action === 'takedown' && r.status === 'PREORDER') await cancelPreorder(id, r);
+      let revoked = null;
+      if (action === 'takedown' && r.status === 'PUBLISHED' && req.body?.revokeBuyers === true) revoked = await revokeBuyers(id, r);
       sendEmail({ to: r.email, subject: mail.subject, html: emailLayout(mail.title, mail.body) }).catch(() => {});
       notify(r.artistId, mail.title, toPreorder ? `Précommande ouverte : « ${r.title} » sort le ${frenchDate(r.releaseDate)}.` : action === 'approve' ? `« ${r.title} » est en ligne.` : `« ${r.title} » : ${reason.slice(0, 180)}`);
       if (action === 'approve' && !toPreorder) announceCredits(pool, id, { sendEmail, frontendUrl, published: true }).catch(() => {});
       if (action === 'approve') notifyFollowers(pool, r.artistId, { title: toPreorder ? 'Précommande ouverte' : 'Nouvelle sortie', message: toPreorder ? `${r.who} ouvre la précommande de « ${r.title} » (sortie le ${frenchDate(r.releaseDate)}).` : `${r.who} a publié « ${r.title} ».`, link: `/release/${id}`, dedupeKey: `release:${id}` });
-      res.json({ success: true, status: newStatus, strikes });
+      res.json({ success: true, status: newStatus, strikes, revoked });
     } catch (e) {
       console.error('Erreur décision sortie:', e.message);
       res.status(500).json({ error: 'Erreur serveur' });
@@ -1281,6 +1284,26 @@ export function registerReleaseRoutes(app, deps) {
     for (const b of buyers) {
       pushNotify(pool, b.buyerId, { type: 'purchase', title: 'Précommande annulée', message: `« ${r.title} » ne sortira pas. Tu seras remboursé(e) : écris au service client avec la référence ${b.ref}.`, link: '/contact?type=paiement', dedupeKey: `preorder-cancel:${releaseId}:${b.buyerId}` }).catch(() => {});
     }
+  };
+
+  // Sortie retirée pour un problème de droits : les acheteurs perdent l'accès, sont prévenus, et les gains de ces ventes sont annulés.
+  // Le remboursement lui-même est fait par l'équipe (service client), avec la référence de la commande.
+  const revokeBuyers = async (releaseId, r) => {
+    const buyers = (await pool.query(
+      `SELECT DISTINCT o."buyerId", o.ref FROM "Order" o WHERE o."releaseId" = $1 AND o.status = 'PAID' AND o."buyerId" IS NOT NULL`, [releaseId],
+    )).rows;
+    await pool.query('DELETE FROM "Entitlement" WHERE "releaseId" = $1', [releaseId]);
+    const rev = await pool.query(
+      `INSERT INTO "LedgerEntry" ("artistId", "orderId", type, amount, note)
+       SELECT l."artistId", l."orderId", 'REVERSAL', -l.amount, 'Vente annulée (sortie retirée) : ' || o.title
+         FROM "LedgerEntry" l JOIN "Order" o ON o.id = l."orderId"
+        WHERE o."releaseId" = $1 AND l.type = 'SALE'
+       ON CONFLICT DO NOTHING`, [releaseId],
+    );
+    for (const b of buyers) {
+      pushNotify(pool, b.buyerId, { type: 'purchase', title: 'Achat annulé', message: `« ${r.title} » a été retirée de DANBE MUSIC (problème de droits). Tu n'y as plus accès et tu seras remboursé(e) : écris au service client avec la référence ${b.ref}.`, link: '/contact?type=paiement' }).catch(() => {});
+    }
+    return { buyers: buyers.length, reversed: rev.rowCount || 0 };
   };
 
   // Anciens titres sans empreinte fine : le navigateur de l'admin les lit un par un et envoie l'empreinte.
@@ -1414,7 +1437,34 @@ export function registerReleaseRoutes(app, deps) {
 
   app.post('/api/admin/releases/:id/approve', authenticateToken, requireAdmin, (req, res) => decide(req, res, 'approve'));
   app.post('/api/admin/releases/:id/reject', authenticateToken, requireAdmin, (req, res) => decide(req, res, 'reject'));
+  // L'artiste masque dans sa liste une sortie refusée ou retirée. Rien n'est supprimé : l'équipe la voit toujours et elle peut être réaffichée.
+  app.put('/api/releases/:id/hidden', authenticateToken, async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      const hidden = req.body?.hidden === true;
+      const r = (await pool.query('SELECT status FROM "Release" WHERE id = $1 AND "artistId" = $2', [id, req.user.id])).rows[0];
+      if (!r) return res.status(404).json({ error: 'Sortie introuvable' });
+      if (hidden && !['REJECTED', 'TAKEN_DOWN'].includes(r.status)) return res.status(409).json({ error: 'Seule une sortie refusée ou retirée peut être masquée.' });
+      await pool.query('UPDATE "Release" SET "ownerHidden" = $1 WHERE id = $2', [hidden, id]);
+      res.json({ success: true, hidden });
+    } catch (e) { res.status(500).json({ error: 'Erreur serveur' }); }
+  });
   app.post('/api/admin/releases/:id/takedown', authenticateToken, requireAdmin, (req, res) => decide(req, res, 'takedown'));
+  app.post('/api/admin/releases/:id/revoke-buyers', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      const r = (await pool.query('SELECT id, title, status FROM "Release" WHERE id = $1', [id])).rows[0];
+      if (!r) return res.status(404).json({ error: 'Sortie introuvable' });
+      if (r.status !== 'TAKEN_DOWN') return res.status(409).json({ error: 'Seule une sortie déjà retirée peut être traitée ainsi.' });
+      const out = await revokeBuyers(id, r);
+      await pool.query(
+        `INSERT INTO "AuditLog" ("adminId", action, "targetType", "targetId", details, ip) VALUES ($1,$2,$3,$4,$5,$6)`,
+        [req.admin?.id || req.user?.id || null, 'release.revoke_buyers', 'Release', String(id), JSON.stringify(out), req.ip || null],
+      ).catch(() => {});
+      res.json({ success: true, ...out });
+    } catch (e) { console.error('revoke-buyers:', e.message); res.status(500).json({ error: 'Erreur serveur' }); }
+  });
+
 
   // ------------------------------------------------------------
   // 6. Nettoyage : fichiers envoyés mais jamais utilisés (plus de 24 h).
