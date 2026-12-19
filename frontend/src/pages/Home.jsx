@@ -103,7 +103,7 @@ const Home = () => {
 
       {/* En vente */}
       {forSale.length > 0 && (
-        <CoverRail title="En vente" subtitle="Écoute l'extrait gratuit, puis achète le titre complet pour soutenir l'artiste" to="/boutique">
+        <CoverRail title="En vente" subtitle="Écoute l'extrait quand il existe, puis achète le titre complet pour soutenir l'artiste" to="/boutique">
           {forSale.slice(0, 12).map((s) => <SongCard key={s.id} song={s} list={forSale} />)}
         </CoverRail>
       )}

@@ -14,7 +14,7 @@ export const SaleBadge = ({ song, className = '' }) => {
   if (!song?.isForSale) return null;
   const to = song.releaseId ? `/release/${song.releaseId}` : `/song/${song.id}`;
   return (
-    <Link to={to} onClick={(e) => e.stopPropagation()} title="Extrait gratuit : achète le titre complet"
+    <Link to={to} onClick={(e) => e.stopPropagation()} title={song.previewSeconds === 0 ? 'Écoute réservée aux acheteurs' : 'Extrait gratuit : achète le titre complet'}
       className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-black hover:bg-amber-400 ${className}`}>
       À vendre{song.price ? ` · ${Number(song.price).toLocaleString('fr-FR')} MRU` : ''}
     </Link>

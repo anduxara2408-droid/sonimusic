@@ -362,7 +362,7 @@ export function registerLabelRoutes(app, deps) {
       const id = toInt(req.params.id);
       const r = (await pool.query(
         `SELECT r.id, r.mode, r.kind, r.title, r."primaryArtist", r.featuring, r.genre, r.language, r."releaseDate", r.description,
-                r.explicit, r."coverUrl", r.price, r.status, r."artistId", r."downloadAt", r."featuringIds", u."profilePic" AS "artistPic",
+                r.explicit, r."coverUrl", r.price, r.status, r."artistId", r."downloadAt", r."previewSeconds", r."featuringIds", u."profilePic" AS "artistPic",
                 COALESCE(u."artistName", u.name) AS "artistName", u.handle AS "artistHandle",
                 CASE WHEN r."labelStatus" = 'CONFIRMED' THEN r."labelId" END AS "labelId",
                 CASE WHEN r."labelStatus" = 'CONFIRMED' THEN (SELECT COALESCE(l."artistName", l.name) FROM "User" l WHERE l.id = r."labelId") END AS "labelName"

@@ -160,7 +160,8 @@ const isValidProfilePicUrl = (value) => {
 const SONG_SELECT = `
   SELECT s.*, u.name as "artistName", u.id as "artistId",
          u."artistName" as "artistDisplayName", u."profilePic" as "artistProfilePic",
-         (SELECT r.kind FROM "Release" r WHERE r.id = s."releaseId") AS "releaseKind"
+         (SELECT r.kind FROM "Release" r WHERE r.id = s."releaseId") AS "releaseKind",
+         (SELECT r."previewSeconds" FROM "Release" r WHERE r.id = s."releaseId") AS "previewSeconds"
   FROM "Song" s LEFT JOIN "User" u ON s."artistId" = u.id`;
 
 const withArtist = (row) => {

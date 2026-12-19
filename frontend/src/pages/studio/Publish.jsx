@@ -110,7 +110,7 @@ const Publish = () => {
     title: '', primaryArtist: user?.artistName || user?.name || '', featuring: [], genre: '', language: 'Français', themes: [],
     label: null, labelAccess: 'STATS', downloadAt: '',
     releaseDate: new Date().toISOString().slice(0, 10), preorder: false, description: '', explicit: false, upc: '',
-    price: '', beatSource: '', beatProducer: '', beatLicense: '',
+    previewSeconds: 30, price: '', beatSource: '', beatProducer: '', beatLicense: '',
   });
   const [proofs, setProofs] = useState([]);
   const [note, setNote] = useState('');
@@ -445,16 +445,18 @@ const Publish = () => {
   const buildPreviews = async () => {
     for (let i = 0; i < tracks.length; i += 1) {
       const t = tracks[i];
-      if (t.previewId && t.previewBuiltFrom === t.previewStart) continue;
-      if (!t.buffer && !t.file) throw new Error(`Titre ${i + 1} : pour préparer l’extrait de 45 s, retire ce titre à l’étape « Audio » et renvoie le fichier (brouillon repris sur un autre appareil ou après fermeture de la page).`);
+      if (info.previewSeconds === 0) continue;
+      const builtKey = `${t.previewStart}:${info.previewSeconds}`;
+      if (t.previewId && t.previewBuiltFrom === builtKey) continue;
+      if (!t.buffer && !t.file) throw new Error(`Titre ${i + 1} : pour préparer l’extrait, retire ce titre à l’étape « Audio » et renvoie le fichier (brouillon repris sur un autre appareil ou après fermeture de la page).`);
       if (!t.buffer) throw new Error(`Titre ${i + 1} : fichier trop lourd pour préparer l’extrait dans le navigateur. Envoie une version MP3 320 kbit/s.`);
       setBusyText(`Préparation de l’extrait ${i + 1}/${tracks.length}…`);
       // eslint-disable-next-line no-await-in-loop
-      const file = await makePreview(t.buffer, t.previewStart || 0, 45);
+      const file = await makePreview(t.buffer, t.previewStart || 0, info.previewSeconds);
       // eslint-disable-next-line no-await-in-loop
       const res = await uploadFile(file, 'preview');
       if (!res.ok) throw new Error(res.errors?.[0] || 'Extrait refusé.');
-      updateTrack(t.id, { previewId: res.uploadId, previewBuiltFrom: t.previewStart });
+      updateTrack(t.id, { previewId: res.uploadId, previewBuiltFrom: builtKey });
     }
   };
 
@@ -476,12 +478,12 @@ const Publish = () => {
         mode, kind, ...info, preorder: mode === 'SALE' && info.preorder === true, label: undefined, labelId: info.label?.id || null, labelAccess: info.labelAccess,
         featuring: info.featuring.map((f) => ({ id: f.id, name: f.name })),
         downloadAt: mode === 'SALE' && info.downloadAt ? new Date(info.downloadAt).toISOString() : null, draftId: draft?.id,
-        price: mode === 'SALE' ? Number(info.price) : undefined, upc: info.upc.replace(/\s/g, ''),
+        price: mode === 'SALE' ? Number(info.price) : undefined, previewSeconds: mode === 'SALE' ? info.previewSeconds : undefined, upc: info.upc.replace(/\s/g, ''),
         coverUploadId: cover.uploadId, noteToTeam: note,
         proofUploadIds: proofs.filter((p) => p.state === 'ok').map((p) => p.uploadId),
         declarations: Object.fromEntries(declarations.map(([k]) => [k, true])),
         tracks: tracks.map((t) => ({
-          audioUploadId: t.uploadId, previewUploadId: t.previewId || undefined, title: t.title, featuring: t.featuring,
+          audioUploadId: t.uploadId, previewUploadId: mode === 'SALE' && info.previewSeconds === 0 ? undefined : t.previewId || undefined, title: t.title, featuring: t.featuring,
           isrc: t.isrc, explicit: t.explicit,
           credits: { composer: t.composer, lyricist: t.lyricist, producer: t.producer, performers: t.performers },
         })),
@@ -607,7 +609,7 @@ const Publish = () => {
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
               {[
                 { id: 'FREE', icon: Music, title: 'Gratuit', text: 'Écoute libre pour tous. En ligne dès que les contrôles automatiques sont validés.' },
-                { id: 'SALE', icon: CreditCard, title: 'À vendre', text: 'Les auditeurs entendent un extrait et achètent le titre. Vérification complète par l’équipe.' },
+                { id: 'SALE', icon: CreditCard, title: 'À vendre', text: 'Les auditeurs écoutent un court extrait que tu choisis (ou rien du tout), puis achètent. Vérification complète par l’équipe.' },
               ].map((m) => (
                 <button key={m.id} type="button" onClick={() => setMode(m.id)} aria-pressed={mode === m.id}
                   className={`rounded-2xl border p-5 text-left transition ${mode === m.id ? 'border-amber-500 bg-amber-500/10' : 'border-white/10 bg-white/[0.03] hover:border-white/25'}`}>
@@ -651,6 +653,19 @@ const Publish = () => {
                 <p className="mt-1 text-xs text-gray-500">{tracks.length}/{KINDS[kind].max} titres · minimum {KINDS[kind].min}</p>
               </Dropzone>
             </div>
+            {mode === 'SALE' && (
+              <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                <p className="font-semibold text-white">Écoute gratuite avant l’achat</p>
+                <p className="mt-1 text-xs text-gray-400">C’est toi qui décides combien de temps les auditeurs peuvent écouter chaque titre. Le reste du titre n’est jamais accessible sans achat.</p>
+                <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Durée de l’extrait">
+                  {[[0, 'Aucune écoute'], [10, '10 secondes'], [20, '20 secondes'], [30, '30 secondes'], [60, '1 minute']].map(([v, l]) => (
+                    <button key={v} type="button" role="radio" aria-checked={info.previewSeconds === v} onClick={() => setInfo((s) => ({ ...s, previewSeconds: v }))}
+                      className={`rounded-full px-4 py-2 text-sm font-semibold transition ${info.previewSeconds === v ? 'bg-amber-500 text-black' : 'bg-white/10 text-gray-200 hover:bg-white/15'}`}>{l}</button>
+                  ))}
+                </div>
+                {info.previewSeconds === 0 && <p className="mt-2 text-xs text-amber-300">Sans extrait, les auditeurs ne peuvent pas écouter avant d’acheter. Ils verront seulement la pochette, le titre et le prix.</p>}
+              </div>
+            )}
             <ul className="mt-5 space-y-3">
               {tracks.map((t, i) => (
                 <li key={t.id} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
@@ -679,12 +694,12 @@ const Publish = () => {
                       {t.state === 'converting' && <Notice text={t.notice || AUDIO_NOTICE} />}
                       {t.converted && t.state !== 'converting' && <Converted text="Ce son a été converti automatiquement pour respecter les normes du site." />}
                       <Issues errors={t.errors} warnings={t.warnings} />
-                      {mode === 'SALE' && t.duration > 0 && ['ok', 'warn'].includes(t.state) && (
+                      {mode === 'SALE' && info.previewSeconds > 0 && t.duration > 0 && ['ok', 'warn'].includes(t.state) && (
                         <div className="mt-4 rounded-xl bg-black/30 p-3">
-                          <p className="text-xs font-semibold text-gray-300">Extrait public de 45 s : début à {fmtTime(t.previewStart)}</p>
+                          <p className="text-xs font-semibold text-gray-300">Passage écouté gratuitement ({info.previewSeconds} s) : début à {fmtTime(t.previewStart)}</p>
                           {t.buffer ? (
                             <div className="mt-2 flex items-center gap-3">
-                              <input type="range" min={0} max={Math.max(0, Math.floor(t.duration - 45))} value={t.previewStart || 0}
+                              <input type="range" min={0} max={Math.max(0, Math.floor(t.duration - info.previewSeconds))} value={t.previewStart || 0}
                                 onChange={(e) => updateTrack(t.id, { previewStart: Number(e.target.value) })} className="player-range flex-1" aria-label="Début de l'extrait" />
                               <button type="button" onClick={() => togglePlay(t, t.previewStart || 0)} className="text-xs font-semibold text-amber-400 hover:underline">Tester</button>
                             </div>

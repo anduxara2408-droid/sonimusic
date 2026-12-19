@@ -131,6 +131,8 @@ ALTER TABLE "Song" ADD COLUMN IF NOT EXISTS "releaseId" INTEGER;
 ALTER TABLE "Song" ADD COLUMN IF NOT EXISTS "isForSale" BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE "Song" ADD COLUMN IF NOT EXISTS price INTEGER;
 ALTER TABLE "Release" ADD COLUMN IF NOT EXISTS "ownerHidden" BOOLEAN NOT NULL DEFAULT false;
+-- Durée de l'extrait gratuit d'une sortie à vendre : 0 = aucune écoute avant achat, NULL = anciennes sorties (environ 45 s).
+ALTER TABLE "Release" ADD COLUMN IF NOT EXISTS "previewSeconds" INTEGER;
 ALTER TABLE "Song" ADD COLUMN IF NOT EXISTS explicit BOOLEAN NOT NULL DEFAULT false;
 `;
 
@@ -390,8 +392,8 @@ export function registerReleaseRoutes(app, deps) {
           if (c.silent === true) errors.push('Le fichier ne contient que du silence.');
         } else if (!meta) {
           errors.push("L'extrait n'est pas un fichier audio valide.");
-        } else if (meta.duration && (meta.duration < 15 || meta.duration > 65)) {
-          errors.push("L'extrait doit durer entre 15 et 60 secondes.");
+        } else if (meta.duration && (meta.duration < 8 || meta.duration > 65)) {
+          errors.push("L'extrait doit durer entre 10 et 60 secondes.");
         }
       } else if (up.kind === 'cover') {
         meta = parseImageHeader(header);
@@ -619,6 +621,9 @@ export function registerReleaseRoutes(app, deps) {
       if (missing.length) return res.status(400).json({ error: 'Coche toutes les déclarations obligatoires avant de publier.' });
 
       // Champs propres à la vente.
+      // Extrait gratuit avant achat : 0 (aucune écoute), 10, 20, 30, 45 ou 60 secondes. Absent = 45 s (anciennes versions du site).
+      const previewSeconds = mode === 'SALE' ? (b.previewSeconds === undefined ? 45 : Number(b.previewSeconds)) : null;
+      if (mode === 'SALE' && ![0, 10, 20, 30, 45, 60].includes(previewSeconds)) return res.status(400).json({ error: "Durée de l'extrait invalide." });
       let price = null; let beatSource = null; let beatProducer = ''; let beatLicense = '';
       if (mode === 'SALE') {
         price = Number(b.price);
@@ -668,7 +673,7 @@ export function registerReleaseRoutes(app, deps) {
         const isrc = t.isrc ? normalizeIsrc(t.isrc) : '';
         if (isrc && !isValidIsrc(isrc)) return res.status(400).json({ error: `Titre ${i + 1} : code ISRC invalide (format CC-XXX-AA-NNNNN).` });
         let preview = null;
-        if (mode === 'SALE') {
+        if (mode === 'SALE' && previewSeconds > 0) {
           preview = usable(toInt(t.previewUploadId), 'preview');
           if (!preview) return res.status(400).json({ error: `Titre ${i + 1} : l'extrait d'écoute n'a pas été préparé.` });
         }
@@ -748,6 +753,7 @@ export function registerReleaseRoutes(app, deps) {
             status, JSON.stringify(reviewReasons), req.ip, publishNow ? new Date() : null],
         );
         release = r.rows[0];
+        if (previewSeconds !== null) await client.query('UPDATE "Release" SET "previewSeconds" = $1 WHERE id = $2', [previewSeconds, release.id]);
         const themes = cleanThemes(b.themes);
         if (themes.length) { await client.query('UPDATE "Release" SET themes = $1 WHERE id = $2', [themes, release.id]); release.themes = themes; }
         const ref = `SM-${new Date().getFullYear()}-${String(release.id).padStart(6, '0')}`;
