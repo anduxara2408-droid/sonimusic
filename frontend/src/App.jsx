@@ -88,6 +88,7 @@ const Certification = lazy(() => import('./pages/Certification'));
 const Join = lazy(() => import('./pages/Join'));
 const Purchases = lazy(() => import('./pages/store/Purchases'));
 const Earnings = lazy(() => import('./pages/studio/Earnings'));
+const VerifyStatement = lazy(() => import('./pages/store/VerifyStatement'));
 const AdminPayments = lazy(() => import('./pages/admin/AdminPayments'));
 const Messages = lazy(() => import('./pages/Messages'));
 const PlaylistDetail = lazy(() => import('./pages/PlaylistDetail'));
@@ -194,6 +195,7 @@ function App() {
             <Route path="/radio" element={<Layout><Radio /></Layout>} />
             <Route path="/search" element={<Layout><Search /></Layout>} />
             <Route path="/top" element={<Layout><Top /></Layout>} />
+            <Route path="/verifier" element={<Layout><VerifyStatement /></Layout>} />
             <Route path="/cgu" element={<Layout><Cgu /></Layout>} />
             <Route path="/mentions" element={<Layout><Mentions /></Layout>} />
             <Route path="/artists" element={<Layout><Artists /></Layout>} />

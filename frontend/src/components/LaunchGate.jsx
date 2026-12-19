@@ -77,7 +77,7 @@ const LaunchGate = ({ children }) => {
   const view = gateView({ gate, loading, isAuthenticated, role: user?.role, pathname, creators, officialId });
   if (view === 'wait') return <div className="min-h-screen bg-[#0d0d0e]" />;
   if (view === 'open') return children;
-  if (isAuthenticated && officialId && user?.hasPassword !== false && !/^\/(choisir-type|verify|confirm-email-change|auth\/callback|reset-password|cgu|confidentialite|mentions|cookies|contact)/.test(pathname)) return <Navigate to={`/label/${officialId}`} replace />;
+  if (isAuthenticated && officialId && user?.hasPassword !== false && !/^\/(choisir-type|verify|confirm-email-change|auth\/callback|reset-password|cgu|confidentialite|mentions|cookies|contact|verifier)/.test(pathname)) return <Navigate to={`/label/${officialId}`} replace />;
   return <Soon listener={isAuthenticated} logout={logout} />;
 };
 
