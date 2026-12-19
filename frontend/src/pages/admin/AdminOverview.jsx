@@ -170,6 +170,41 @@ const LaunchGateCard = () => {
   );
 };
 
+const MaintenanceCard = () => {
+  const [st, setSt] = useState(null);
+  const [message, setMessage] = useState('');
+  const [until, setUntil] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const toLocal = (iso) => { if (!iso) return ''; const d = new Date(iso); const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+  useEffect(() => { api.get('/api/admin/site/maintenance').then(({ data }) => { setSt(data); setMessage(data.message || ''); setUntil(toLocal(data.until)); }).catch(() => {}); }, []);
+  if (!st) return null;
+  const save = async (enabled) => {
+    if (enabled && !window.confirm('Activer la maintenance ? Tous les visiteurs, artistes et auditeurs verront « Nous revenons bientôt ». Seuls les admins verront le site.')) return;
+    setBusy(true); setMsg('');
+    try {
+      const { data } = await api.put('/api/admin/site/maintenance', { enabled, message, until: until ? new Date(until).toISOString() : null });
+      setSt(data); setMsg(enabled ? 'Maintenance activée.' : data.enabled ? '' : 'Site rouvert à tout le monde.');
+    } catch { setMsg('Changement impossible pour l’instant.'); }
+    setBusy(false);
+  };
+  return (
+    <section className={`mb-6 rounded-2xl border p-4 ${st.enabled ? 'border-red-500/50 bg-red-500/10' : 'border-white/10 bg-white/[0.03]'}`}>
+      <h2 className="font-bold">{st.enabled ? 'Maintenance activée' : 'Mode maintenance'}</h2>
+      <p className="mt-1 text-xs text-gray-400">{st.enabled ? 'Tout le monde voit « Nous revenons bientôt », sauf toi. La page se rouvre toute seule dès que tu désactives.' : 'Utile avant une opération risquée : changement de domaine, de base de données. C’est un écran d’affichage : il n’arrête pas le serveur.'}</p>
+      <label className="mt-3 block text-xs text-gray-400" htmlFor="mt-msg">Message affiché (facultatif, 280 caractères)</label>
+      <textarea id="mt-msg" rows={2} maxLength={280} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Nous améliorons DANBE MUSIC. Retour très bientôt." className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm text-white" />
+      <label className="mt-2 block text-xs text-gray-400" htmlFor="mt-until">Retour prévu (facultatif)</label>
+      <input id="mt-until" type="datetime-local" value={until} onChange={(e) => setUntil(e.target.value)} className="mt-1 rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm text-white" />
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <button onClick={() => save(!st.enabled)} disabled={busy} className={`rounded-lg px-4 py-2 text-sm font-bold disabled:opacity-50 ${st.enabled ? 'bg-emerald-500 text-black hover:bg-emerald-400' : 'bg-red-600 text-white hover:bg-red-500'}`}>{busy ? '…' : st.enabled ? 'Rouvrir le site' : 'Activer la maintenance'}</button>
+        {st.enabled && <button onClick={() => save(true)} disabled={busy} className="rounded-lg bg-white/10 px-4 py-2 text-sm font-semibold text-white hover:bg-white/15 disabled:opacity-50">Enregistrer le message</button>}
+        {msg && <span className="text-sm text-gray-300">{msg}</span>}
+      </div>
+    </section>
+  );
+};
+
 const StatsReset = ({ since, onDone }) => {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -250,6 +285,7 @@ const AdminOverview = () => {
 
       <TwoFactorWarning />
       <LaunchGateCard />
+      <MaintenanceCard />
       <StatsReset since={d.statsSince} onDone={load} />
       <Health />
 

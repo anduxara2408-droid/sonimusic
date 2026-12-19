@@ -68,6 +68,38 @@ export function registerBrandRoutes(app, { pool, authenticateToken, requireAdmin
     res.json({ enabled, creators });
   }));
 
+  // Mode maintenance : remplace le site par une page « nous revenons bientôt » pour tout le monde sauf l'admin.
+  // enabled : actif. message : texte affiché (280 caractères au plus). until : retour prévu (date), facultatif.
+  const maintState = async () => {
+    const r = await pool.query(`SELECT value FROM "Setting" WHERE key = 'maintenance'`).catch(() => ({ rows: [] }));
+    const v = r.rows[0]?.value || {};
+    const until = v.until && !Number.isNaN(Date.parse(v.until)) ? new Date(v.until).toISOString() : null;
+    return { enabled: v.enabled === true, message: String(v.message || '').slice(0, 280), until };
+  };
+  app.get('/api/site/maintenance', wrap(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json(await maintState());
+  }));
+  app.get('/api/admin/site/maintenance', ...A, wrap(async (req, res) => res.json(await maintState())));
+  app.put('/api/admin/site/maintenance', ...A, wrap(async (req, res) => {
+    const cur = await maintState();
+    const b = req.body || {};
+    const enabled = typeof b.enabled === 'boolean' ? b.enabled : cur.enabled;
+    const message = typeof b.message === 'string' ? b.message.trim().slice(0, 280) : cur.message;
+    let until = cur.until;
+    if ('until' in b) {
+      if (!b.until) until = null;
+      else if (Number.isNaN(Date.parse(b.until))) return res.status(400).json({ error: 'Date de retour invalide.' });
+      else until = new Date(b.until).toISOString();
+    }
+    await pool.query(`INSERT INTO "Setting" (key, value, "updatedAt") VALUES ('maintenance', $1, NOW()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, "updatedAt" = NOW()`, [JSON.stringify({ enabled, message, until })]);
+    await pool.query(
+      `INSERT INTO "AuditLog" ("adminId", action, "targetType", "targetId", details, ip) VALUES ($1,$2,$3,$4,$5,$6)`,
+      [req.user?.id || null, 'site.maintenance', 'Setting', 'maintenance', JSON.stringify({ enabled, until }), req.ip || null],
+    ).catch(() => {});
+    res.json({ enabled, message, until });
+  }));
+
   app.get('/api/admin/social', ...A, wrap(async (req, res) => res.json({ links: await load(), networks: Object.fromEntries(Object.entries(BRAND_NETWORKS).map(([k, n]) => [k, n.label])) })));
   app.put('/api/admin/social', ...A, wrap(async (req, res) => {
     const b = req.body?.links || {};
