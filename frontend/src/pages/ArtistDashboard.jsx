@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { Cover } from '../components/SongItems';
 import { Audience, MyReleases, ProfileCompleteness, QuickActions, RevenueCard } from '../components/studio/StudioWidgets';
 import Missions from '../components/studio/Missions';
+import TodoCard from '../components/studio/TodoCard';
 
 const statusLabel = {
   ACCEPTED: { text: 'En ligne', cls: 'bg-emerald-500/15 text-emerald-400', icon: CheckCircle2 },
@@ -27,7 +28,7 @@ const MyLabel = () => {
     load();
   };
   return (
-    <section className="mt-8 rounded-2xl border border-sky-500/25 bg-sky-500/5 p-5">
+    <section id="mon-label" className="mt-8 scroll-mt-20 rounded-2xl border border-sky-500/25 bg-sky-500/5 p-5">
       <h2 className="font-bold text-white">Label</h2>
       {d.current && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
@@ -109,16 +110,25 @@ const ArtistDashboard = () => {
         </Link>
       </div>
 
+      <div className="mt-6"><TodoCard user={user} /></div>
+
       <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi icon={Headphones} label="Écoutes totales" value={totals.plays} hint={`${formatCount(totals.plays30)} ces 30 jours · ${trend(totals.plays30, totals.playsPrev30)}`} />
         <Kpi icon={Users} label="Auditeurs (30 j)" value={totals.listeners30} hint={`Personnes différentes · ${trend(totals.listeners30, totals.listenersPrev30)}`} />
         <Kpi icon={Users} label="Abonnés" value={totals.followers} hint={`+${totals.newFollowers30} ce mois-ci`} />
-        <Kpi icon={Heart} label="J'aime" value={totals.likes} />
-        <Kpi icon={MessageCircle} label="Commentaires" value={totals.comments} />
-        <Kpi icon={Share2} label="Partages" value={totals.shares} />
         <Kpi icon={Music2} label="Titres en ligne" value={totals.published} hint={topSong && topSong.plays30 > 0 ? `Titre du mois : ${topSong.title}` : `${totals.songs} au total`} />
-        <Kpi icon={Clock} label="En vérification" value={totals.pending} />
       </div>
+      <details className="group mt-3 rounded-2xl border border-white/10 bg-white/[0.02]">
+        <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-semibold text-gray-300 hover:text-white">
+          Plus de chiffres <ChevronRight className="h-4 w-4 transition-transform group-open:rotate-90" aria-hidden="true" />
+        </summary>
+        <div className="grid grid-cols-2 gap-3 px-4 pb-4 lg:grid-cols-4">
+          <Kpi icon={Heart} label="J'aime" value={totals.likes} />
+          <Kpi icon={MessageCircle} label="Commentaires" value={totals.comments} />
+          <Kpi icon={Share2} label="Partages" value={totals.shares} />
+          <Kpi icon={Clock} label="En vérification" value={totals.pending} />
+        </div>
+      </details>
 
       <section className="mt-8 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
         <div className="flex items-center gap-2"><BarChart3 className="h-5 w-5 text-amber-400" /><h2 className="text-lg font-bold text-white">Écoutes des 30 derniers jours</h2></div>
@@ -141,22 +151,12 @@ const ArtistDashboard = () => {
       <div className="mt-6"><QuickActions publicUrl={`/artist/${user?.id}`} /></div>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        <ProfileCompleteness user={user} kind="artist" />
         <RevenueCard />
+        <ProfileCompleteness user={user} kind="artist" />
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <Missions />
-        <Link to="/collaborations" className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-5 hover:bg-white/[0.06]">
-          <span><b className="block text-white">Collaborations</b><span className="text-sm text-gray-400">Demandes de feat, de beat ou de mixage reçues et envoyées.</span></span>
-          <ChevronRight className="h-5 w-5 flex-shrink-0 text-gray-500" />
-        </Link>
-      </div>
-
-      <div className="mt-8"><Audience /></div>
-
-      <MyLabel />
       <div className="mt-8 space-y-8"><MyReleases /></div>
+      <MyLabel />
 
       <section className="mt-8">
         <h2 className="text-lg font-bold text-white">Mes titres</h2>
@@ -189,6 +189,16 @@ const ArtistDashboard = () => {
           </div>
         )}
       </section>
+
+      <div className="mt-10 grid gap-4 lg:grid-cols-2">
+        <Missions />
+        <Link to="/collaborations" className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-5 hover:bg-white/[0.06]">
+          <span><b className="block text-white">Collaborations</b><span className="text-sm text-gray-400">Demandes de feat, de beat ou de mixage reçues et envoyées.</span></span>
+          <ChevronRight className="h-5 w-5 flex-shrink-0 text-gray-500" />
+        </Link>
+      </div>
+
+      <div className="mt-8"><Audience /></div>
     </div>
   );
 };
