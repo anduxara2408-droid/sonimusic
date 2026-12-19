@@ -9,7 +9,7 @@ import { API_URL } from './lib/api'
 applyDesktopMode()
 
 // Réveille le serveur dès l'ouverture du site, pour qu'il soit prêt quand la personne se connecte.
-try { fetch(`${API_URL}/api/health`, { mode: 'no-cors', cache: 'no-store' }).catch(() => {}); } catch { /* ignore */ }
+try { fetch(`${API_URL}/api/ping`, { mode: 'no-cors', cache: 'no-store' }).catch(() => {}); } catch { /* ignore */ }
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
