@@ -60,6 +60,7 @@ CREATE TABLE IF NOT EXISTS "LedgerEntry" (
 );
 CREATE INDEX IF NOT EXISTS "LedgerEntry_artist_idx" ON "LedgerEntry" ("artistId", "createdAt" DESC);
 CREATE UNIQUE INDEX IF NOT EXISTS "LedgerEntry_order_sale" ON "LedgerEntry" ("orderId") WHERE type = 'SALE';
+CREATE UNIQUE INDEX IF NOT EXISTS "LedgerEntry_order_reversal" ON "LedgerEntry" ("orderId") WHERE type = 'REVERSAL';
 CREATE TABLE IF NOT EXISTS "Payout" (
   id          SERIAL PRIMARY KEY,
   "artistId"  INTEGER NOT NULL REFERENCES "User"(id) ON DELETE CASCADE,
