@@ -42,7 +42,7 @@ DANBE MUSIC (sonimusic.online) est une plateforme de streaming et de vente de mu
 - Rôles : Auditeur, Artiste, Beatmaker, Label. Inscription gratuite sur /register. Confirmation par e-mail obligatoire.
 - Connexion par e-mail et mot de passe, ou clé d'accès (passkey) pour les comptes certifiés.
 ## Publier de la musique (artistes, labels, beatmakers)
-- Page « Publier une sortie » (/studio/publish), en 5 étapes, enregistrée automatiquement (on peut quitter et reprendre). Formats : Single (1 à 3 titres), EP (2 à 7), Mixtape (3 à 40), Album (6 à 30), avec pochette, titres, crédits, déclarations de droits. Modes : Gratuit (écoute libre, en ligne dès que les contrôles sont validés) ou À vendre (les auditeurs entendent un extrait puis achètent ; vérification complète par l'équipe).
+- Page « Publier une sortie » (/studio/publish), en 5 étapes, enregistrée automatiquement (on peut quitter et reprendre). Formats : Single (1 à 3 titres), EP (2 à 7), Mixtape (3 à 40), Album (6 à 30), avec pochette, titres, crédits, déclarations de droits. Modes : Gratuit (écoute libre, en ligne dès que les contrôles sont validés) ou À vendre (l'artiste choisit la durée de l'extrait gratuit : 10, 20, 30 secondes ou 1 minute, ou aucune écoute avant l'achat ; un seul prix pour toute la sortie ; vérification complète par l'équipe).
 - Les nouveaux comptes sont vérifiés par l'équipe avant mise en ligne ; après 3 sorties validées, 14 jours d'ancienneté et zéro avertissement, la publication devient directe.
 - Avertissements (strikes) valables 90 jours en cas de contenu non conforme.
 - Les paroles (avec confirmation des droits) s'ajoutent sur la page de chaque titre.

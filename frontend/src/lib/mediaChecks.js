@@ -139,9 +139,11 @@ export const makePreview = async (audioBuffer, startSec, lengthSec = 45) => {
   const src = off.createBufferSource();
   src.buffer = audioBuffer;
   const gain = off.createGain();
+  const fadeIn = Math.min(1.5, len * 0.15);
+  const fadeOut = Math.min(2.5, len * 0.25);
   gain.gain.setValueAtTime(0, 0);
-  gain.gain.linearRampToValueAtTime(1, 1.5);
-  gain.gain.setValueAtTime(1, Math.max(1.5, len - 2.5));
+  gain.gain.linearRampToValueAtTime(1, fadeIn);
+  gain.gain.setValueAtTime(1, Math.max(fadeIn, len - fadeOut));
   gain.gain.linearRampToValueAtTime(0, len);
   src.connect(gain).connect(off.destination);
   src.start(0, start, len);

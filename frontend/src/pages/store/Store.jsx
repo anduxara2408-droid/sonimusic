@@ -41,7 +41,7 @@ const Store = () => {
         <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/15"><CreditCard className="h-6 w-6 text-amber-400" /></span>
         <div>
           <h1 className="text-3xl font-black text-white">Boutique</h1>
-          <p className="text-sm text-gray-400">Singles, EP et albums à acheter. Écoute l'extrait, achète, télécharge.</p>
+          <p className="text-sm text-gray-400">Singles, EP et albums à acheter. Écoute l'extrait quand l'artiste en propose un, achète, télécharge.</p>
         </div>
       </div>
 

@@ -68,6 +68,8 @@ const ReleasePage = () => {
   const listLen = pre ? preTracks.length : tracks.length;
   const when = r.releaseDate ? new Date(r.releaseDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
   const forSale = r.mode === 'SALE';
+  const noPreview = forSale && r.previewSeconds === 0;
+  const previewLabel = r.previewSeconds > 0 ? `${r.previewSeconds >= 60 ? `${r.previewSeconds / 60} minute` : `${r.previewSeconds} secondes`}` : 'environ 45 secondes';
   const total = (pre ? preTracks : tracks).reduce((n, t) => n + (Number(t.duration) || 0), 0);
   const playing = tracks.some((t) => t.id === current?.id) && isPlaying;
 
@@ -105,7 +107,7 @@ const ReleasePage = () => {
           </p>
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
-            {tracks.length > 0 && (
+            {tracks.length > 0 && !noPreview && (
               <button onClick={() => playSong(tracks[0], tracks)} className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-bold text-black hover:bg-amber-400">
                 {playing ? <Pause className="h-4 w-4" fill="currentColor" /> : <Play className="h-4 w-4" fill="currentColor" />}
                 {forSale ? 'Écouter les extraits' : 'Écouter'}
@@ -155,7 +157,7 @@ const ReleasePage = () => {
       <section className="mt-8">
         <h2 className="text-lg font-bold text-white">Titres</h2>
         {pre && <p className="mt-1 text-xs text-gray-500">Les titres seront écoutables le {when}. Précommande ouverte maintenant.</p>}
-        {forSale && !pre && <p className="mt-1 text-xs text-gray-500">Chaque titre se découvre par un extrait gratuit d'environ 45 secondes.</p>}
+        {forSale && !pre && <p className="mt-1 text-xs text-gray-500">{noPreview ? 'L’artiste réserve l’écoute aux acheteurs : pas d’extrait avant l’achat.' : `Chaque titre se découvre par un extrait gratuit de ${previewLabel}.`}</p>}
         {pre && (
           <ol className="mt-3 divide-y divide-white/5 rounded-2xl border border-white/10 bg-white/[0.02]">
             {preTracks.map((t, i) => (
@@ -175,7 +177,7 @@ const ReleasePage = () => {
                 <span className="w-6 text-center text-sm tabular-nums text-gray-500">{active && isPlaying ? <Pause className="mx-auto h-4 w-4 text-amber-400" fill="currentColor" /> : i + 1}</span>
                 <span className="min-w-0 flex-1">
                   <span className={`block truncate text-sm font-semibold ${active ? 'text-amber-400' : 'text-white'}`}>{t.title}</span>
-                  {forSale && <span className="text-[11px] font-semibold uppercase text-amber-500/80">Extrait</span>}
+                  {forSale && <span className="text-[11px] font-semibold uppercase text-amber-500/80">{noPreview ? 'Écoute après achat' : 'Extrait'}</span>}
                 </span>
                 {t.duration ? <span className="flex items-center gap-1 text-xs tabular-nums text-gray-500"><Clock className="h-3 w-3" />{formatDuration(t.duration)}</span> : null}
               </button>

@@ -154,7 +154,12 @@ export const PlayerProvider = ({ children }) => {
   }, [countPlay, pickNext, goTo, restart]);
 
   const playSong = useCallback((song, list) => {
-    const newQueue = Array.isArray(list) && list.length ? list : [song];
+    // Titre à vendre sans extrait : pas d'écoute avant l'achat. On le dit à la personne au lieu d'échouer en silence.
+    if (song?.isForSale && song.previewSeconds === 0) {
+      window.dispatchEvent(new CustomEvent('dm-locked-song', { detail: { id: song.id, title: song.title, releaseId: song.releaseId } }));
+      return;
+    }
+    const newQueue = (Array.isArray(list) && list.length ? list : [song]).filter((x) => !(x?.isForSale && x.previewSeconds === 0));
     const i = Math.max(0, newQueue.findIndex((s) => s.id === song.id));
     if (current && current.id === song.id) {
       const audio = audioRef.current;

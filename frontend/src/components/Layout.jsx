@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { isOfficialAccount } from '../lib/official';
 import PlayerBar from './PlayerBar';
 import AssistantWidget from './assistant/AssistantWidget';
+import LockedSongNotice from './LockedSongNotice';
 import AssistantButton from './assistant/AssistantButton';
 import Footer from './Footer';
 import CookieConsent from './CookieConsent';
@@ -290,6 +291,7 @@ const SiteLayout = ({ children }) => {
       )}
 
       <AssistantWidget />
+      <LockedSongNotice />
       <div className={chatMode ? 'hidden md:block' : ''}><PlayerBar /></div>
 
       {/* Onglets du bas (téléphone) */}
