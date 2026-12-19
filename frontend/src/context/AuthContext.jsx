@@ -6,6 +6,9 @@ import { API_URL } from '../lib/api';
 import { deviceHeaders } from '../lib/device';
 import { forgetCurrentKey } from '../lib/e2e';
 
+// Le serveur gratuit s'endort sans visite : le premier appel peut échouer pendant son réveil (environ une minute).
+const SLEEP_MSG = 'Le serveur se réveille, cela prend environ une minute. Patiente un instant puis réessaie.';
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(localStorage.getItem('token') || null);
@@ -86,7 +89,7 @@ export const AuthProvider = ({ children }) => {
       if (response.data.success) return openSession(response.data);
       return { success: false, error: 'Erreur de connexion' };
     } catch (error) {
-      return { success: false, error: error.response?.data?.error || 'Erreur de connexion' };
+      return { success: false, error: error.response?.data?.error || SLEEP_MSG };
     }
   };
 
@@ -115,7 +118,7 @@ export const AuthProvider = ({ children }) => {
       }
       return { success: false, error: 'Erreur d\'inscription' };
     } catch (error) {
-      return { success: false, error: error.response?.data?.error || 'Erreur d\'inscription' };
+      return { success: false, error: error.response?.data?.error || SLEEP_MSG };
     }
   };
 
