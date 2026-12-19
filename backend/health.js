@@ -84,6 +84,9 @@ export async function computeHealth(pool) {
   }
   if (c.err1 >= 10) alerts.push({ level: c.err1 >= 50 ? 'red' : 'amber', key: 'errors', text: `${c.err1} erreurs serveur aujourd’hui.` });
   if (fake >= 20) alerts.push({ level: 'amber', key: 'fakeplays', text: `${fake} écoutes suspectes refusées ces dernières 24 h. Voir « Écoutes suspectes » sur le tableau de bord.` });
+  const dbBackup = (await pool.query(`SELECT "finishedAt" FROM "DbBackupRun" WHERE "finishedAt" IS NOT NULL AND "failed" = 0 AND "error" IS NULL ORDER BY id DESC LIMIT 1`).catch(() => ({ rows: [] }))).rows[0] || null;
+  if (dbBackup && Date.now() - new Date(dbBackup.finishedAt).getTime() > 36 * 3600 * 1000) alerts.push({ level: 'red', key: 'dbbackup', text: 'La dernière sauvegarde de la base de données date de plus de 36 heures.' });
+  else if (!dbBackup) alerts.push({ level: 'amber', key: 'dbbackup', text: 'Aucune sauvegarde de la base de données terminée pour l’instant.' });
   if (!backup) alerts.push({ level: 'amber', key: 'backup', text: 'Aucune sauvegarde terminée pour l’instant.' });
   else if (Date.now() - new Date(backup.finishedAt).getTime() > 36 * 3600 * 1000) alerts.push({ level: 'red', key: 'backup', text: 'La dernière sauvegarde date de plus de 36 heures.' });
   else if (backup.failed > 0) alerts.push({ level: 'amber', key: 'backup', text: `${backup.failed} fichier(s) n’ont pas pu être sauvegardés.` });

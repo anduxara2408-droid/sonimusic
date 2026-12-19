@@ -22,6 +22,7 @@ import { registerCallRoutes } from './calls.js';
 import { registerPasskeyRoutes, PASSKEY_SCHEMA_SQL } from './passkeys.js';
 import { registerOAuthRoutes } from './oauth.js';
 import { registerBackupRoutes, BACKUP_SCHEMA_SQL } from './backup.js';
+import { registerDbBackupRoutes, DBBACKUP_SCHEMA_SQL } from './dbbackup.js';
 import { registerHealthRoutes, HEALTH_SCHEMA_SQL, bump } from './health.js';
 import { registerPostRoutes, POSTS_SCHEMA_SQL } from './posts.js';
 import { registerMissionRoutes, MISSIONS_SCHEMA_SQL } from './missions.js';
@@ -1241,6 +1242,7 @@ registerPasskeyRoutes(app, { pool, authenticateToken, rateLimit, signToken, secu
 registerAssistantRoutes(app, { pool, authenticateToken, rateLimit, requireAdmin: adminApi.requireAdmin, rawImage: express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: 4 * 1024 * 1024 }) });
 registerOAuthRoutes(app, { pool, rateLimit, signToken, securityApi, accountDeps, assignHandle, recordSignup, linkReferral, normalizeEmail, frontendUrl: FRONTEND_URL, jwtSecret: JWT_SECRET });
 registerBackupRoutes(app, { pool, authenticateToken, requireAdmin: adminApi.requireAdmin, disableJobs: process.env.DISABLE_JOBS === '1' });
+registerDbBackupRoutes(app, { pool, authenticateToken, requireAdmin: adminApi.requireAdmin, disableJobs: process.env.DISABLE_JOBS === '1' });
 app.get('/api/admin/newsletter', authenticateToken, adminApi.requireAdmin, async (req, res) => {
   try { res.json(await accountApi.newsStats()); } catch (e) { console.error('Newsletter:', e.message); res.status(500).json({ error: 'Erreur serveur' }); }
 });
@@ -1300,7 +1302,7 @@ app.listen(PORT, () => {
       .then(() => {
         console.log('🗄️ Base de données : ✅ connectée');
         return ensureSchema(pool)
-          .then(() => pool.query(FEATURES_SCHEMA_SQL + SUPPORT_SCHEMA_SQL + RELEASES_SCHEMA_SQL + LABEL_SCHEMA_SQL + ACCOUNTS_SCHEMA_SQL + SPACES_SCHEMA_SQL + ADMIN_SCHEMA_SQL + SECURITY_SCHEMA_SQL + KYC_SCHEMA_SQL + PAYMENTS_SCHEMA_SQL + BADGE_SCHEMA_SQL + PASSKEY_SCHEMA_SQL + NOTIFY_SCHEMA_SQL + CHAT_SCHEMA_SQL + IDENTITY_SCHEMA_SQL + PUBLISHING_SCHEMA_SQL + SOCIAL_SCHEMA_SQL + BEATS_SCHEMA_SQL + PROGRAM_SCHEMA_SQL + MONETIZE_SCHEMA_SQL + REFERRAL_SCHEMA_SQL + ASSISTANT_SCHEMA_SQL + RADIO_SCHEMA_SQL + BACKUP_SCHEMA_SQL + HEALTH_SCHEMA_SQL + POSTS_SCHEMA_SQL + MISSIONS_SCHEMA_SQL + COLLAB_SCHEMA_SQL + MAILING_SCHEMA_SQL + OFFICIAL_SCHEMA_SQL + COMMUNITY_SCHEMA_SQL + VERIFY_REMINDERS_SCHEMA_SQL + ROLE_REQUEST_SCHEMA_SQL + PHONE_SCHEMA_SQL + THEMES_SCHEMA_SQL))
+          .then(() => pool.query(FEATURES_SCHEMA_SQL + SUPPORT_SCHEMA_SQL + RELEASES_SCHEMA_SQL + LABEL_SCHEMA_SQL + ACCOUNTS_SCHEMA_SQL + SPACES_SCHEMA_SQL + ADMIN_SCHEMA_SQL + SECURITY_SCHEMA_SQL + KYC_SCHEMA_SQL + PAYMENTS_SCHEMA_SQL + BADGE_SCHEMA_SQL + PASSKEY_SCHEMA_SQL + NOTIFY_SCHEMA_SQL + CHAT_SCHEMA_SQL + IDENTITY_SCHEMA_SQL + PUBLISHING_SCHEMA_SQL + SOCIAL_SCHEMA_SQL + BEATS_SCHEMA_SQL + PROGRAM_SCHEMA_SQL + MONETIZE_SCHEMA_SQL + REFERRAL_SCHEMA_SQL + ASSISTANT_SCHEMA_SQL + RADIO_SCHEMA_SQL + BACKUP_SCHEMA_SQL + HEALTH_SCHEMA_SQL + POSTS_SCHEMA_SQL + MISSIONS_SCHEMA_SQL + COLLAB_SCHEMA_SQL + MAILING_SCHEMA_SQL + OFFICIAL_SCHEMA_SQL + COMMUNITY_SCHEMA_SQL + VERIFY_REMINDERS_SCHEMA_SQL + ROLE_REQUEST_SCHEMA_SQL + PHONE_SCHEMA_SQL + THEMES_SCHEMA_SQL + DBBACKUP_SCHEMA_SQL))
           .then(() => backfillHandles(pool))
           .then(() => console.log('🗄️ Schéma : ✅ tables vérifiées'))
           .catch((err) => console.error('🗄️ Schéma : ❌ échec de l\'initialisation -', err.code || err.message));
