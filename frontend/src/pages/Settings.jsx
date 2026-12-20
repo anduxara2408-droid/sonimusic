@@ -494,7 +494,7 @@ const SecurityTab = ({ data }) => {
       <form onSubmit={changeEmail} className={`${card} space-y-4`}>
         <div>
           <h3 className="flex items-center gap-2 font-bold text-white"><Mail className="h-5 w-5 text-amber-400" /> Adresse e-mail</h3>
-          <p className="text-sm text-gray-400">Adresse actuelle : <b className="text-gray-200">{data.user.email}</b></p>
+          <p className="break-words text-sm text-gray-400">Adresse actuelle : <b className="text-gray-200">{data.user.email}</b></p>
           {data.user.pendingEmail && <p className="mt-1 text-xs text-amber-300">En attente de confirmation : {data.user.pendingEmail}</p>}
         </div>
         <div className="grid gap-3 sm:grid-cols-2">

@@ -44,7 +44,7 @@ const LabelVerifications = () => {
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <p className="font-bold text-white">{v.labelName} <span className="ml-1 rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-gray-300">{v.role || 'LABEL'}</span></p>
-                  <p className="text-xs text-gray-400">{v.email} · {v.country || 'pays non indiqué'} · compte créé le {fmtDateTime(v.accountCreatedAt)}</p>
+                  <p className="break-words text-xs text-gray-400">{v.email} · {v.country || 'pays non indiqué'} · compte créé le {fmtDateTime(v.accountCreatedAt)}</p>
                   <p className="mt-1 text-sm text-gray-300">Responsable : <b>{v.ownerName}</b> · {v.idType}</p>
                   <p className="text-xs text-gray-500">Envoyé le {fmtDateTime(v.submittedAt)}{v.decidedAt ? ` · décidé le ${fmtDateTime(v.decidedAt)}` : ''}</p>
                   {v.reason && <p className="mt-1 text-xs text-red-300">Motif : {v.reason}</p>}

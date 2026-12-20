@@ -74,7 +74,7 @@ const Login = () => {
           <div className="flex items-start gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3 text-sm text-emerald-100">
             <ShieldCheck className="mt-0.5 h-5 w-5 flex-shrink-0 text-emerald-400" />
             <p>{challenge.method === 'email'
-              ? <>Nous avons envoyé un code à 6 chiffres à <b>{challenge.email}</b>. Il est valable 10 minutes.</>
+              ? <>Nous avons envoyé un code à 6 chiffres à <b className="break-all">{challenge.email}</b>. Il est valable 10 minutes.</>
               : <>Ouvre ton appli d’authentification (Google Authenticator, Microsoft Authenticator…) et saisis le code à 6 chiffres DANBE MUSIC.</>}</p>
           </div>
           {error && <Alert>{error}</Alert>}
