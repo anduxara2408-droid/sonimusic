@@ -257,7 +257,7 @@ const Comments = ({ songId }) => {
           )}
           <div className="flex gap-3">
             <Avatar src={user?.profilePic} name={user?.artistName || user?.name} size={40} />
-            <div className="flex flex-1 gap-2">
+            <div className="flex min-w-0 flex-1 gap-2">
               <input
                 ref={inputRef}
                 type="text"
@@ -268,7 +268,7 @@ const Comments = ({ songId }) => {
                 className="min-w-0 flex-1 rounded-full bg-white/[0.06] px-4 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
                 disabled={submitting}
               />
-              <button type="submit" disabled={!newComment.trim() || submitting} className="rounded-full bg-amber-500 px-4 py-2 text-sm font-bold text-black transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-50">
+              <button type="submit" disabled={!newComment.trim() || submitting} className="flex-shrink-0 rounded-full bg-amber-500 px-4 py-2 text-sm font-bold text-black transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-50">
                 {submitting ? '…' : 'Envoyer'}
               </button>
             </div>

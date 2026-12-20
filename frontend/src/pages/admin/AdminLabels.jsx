@@ -50,7 +50,7 @@ const AdminLabels = () => {
               {labels?.map((l) => (
                 <tr key={l.id} className="text-gray-200">
                   <td className="p-3 font-semibold"><a href={`/label/${l.id}`} className="hover:text-amber-400">{l.labelName || l.name}</a></td>
-                  <td className="p-3 text-xs">{l.name}<br /><span className="text-gray-500">{l.email}</span></td>
+                  <td className="p-3 text-xs">{l.name}<br /><span className="break-all text-gray-500">{l.email}</span></td>
                   <td className="p-3">{l.country || '—'}</td>
                   <td className="p-3">{l.artists}</td>
                   <td className="p-3 text-xs">{new Date(l.createdAt).toLocaleDateString('fr-FR')}</td>

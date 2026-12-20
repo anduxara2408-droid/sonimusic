@@ -123,7 +123,7 @@ export default function BeatmakerDashboard() {
         <>
           <div className="mt-5 grid grid-cols-3 gap-3 text-center">
             {[[d.beats.length, 'Beats'], [d.totals.sales, 'Ventes'], [mru(d.totals.revenue), 'Prix cumulés']].map(([v, l]) => (
-              <div key={l} className="rounded-2xl bg-white/5 px-3 py-4"><p className="text-xl font-extrabold text-white">{v}</p><p className="text-[11px] text-gray-400">{l}</p></div>
+              <div key={l} className="min-w-0 rounded-2xl bg-white/5 px-2 py-4"><p className="break-words text-base font-extrabold text-white sm:text-xl">{v}</p><p className="text-[11px] text-gray-400">{l}</p></div>
             ))}
           </div>
           <p className="mt-2 text-xs text-gray-500">Tu reçois 60 % du prix de chaque vente. <Link to="/revenus" className="font-semibold text-violet-300 hover:underline">Voir mon solde et demander un versement</Link></p>

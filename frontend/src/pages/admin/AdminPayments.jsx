@@ -107,7 +107,7 @@ const Payouts = () => {
             <div key={p.id} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
               <div className="flex flex-wrap justify-between gap-2">
                 <div>
-                  <p className="font-bold text-white">{p.artistName} <span className="text-xs font-normal text-gray-400">({p.email})</span></p>
+                  <p className="break-words font-bold text-white">{p.artistName} <span className="text-xs font-normal text-gray-400">({p.email})</span></p>
                   <p className="text-sm text-gray-300">{NAMES[p.method]} · <b>{p.phone}</b> · titulaire : {p.holderName}</p>
                   <p className="text-xs text-gray-500">Demandé {fmtDateTime(p.createdAt)} · solde actuel {fmt(p.balance)}{p.reference ? ` · réf. ${p.reference}` : ''}</p>
                   {p.note && <p className="text-xs text-red-300">{p.note}</p>}

@@ -53,7 +53,7 @@ const AdminRoleRequests = () => {
                 {r.community && <Badge tone="gray">{r.community}</Badge>}
                 {r.country && <Badge tone="gray">{r.country}</Badge>}
               </div>
-              <p className="mt-1 text-sm text-gray-300">{r.name} · {r.email} {r.emailVerified ? '' : '(e-mail non confirmé)'}</p>
+              <p className="mt-1 break-words text-sm text-gray-300">{r.name} · {r.email} {r.emailVerified ? '' : '(e-mail non confirmé)'}</p>
               <p className="text-xs text-gray-500">Demandé le {fmtDateTime(r.createdAt)} · compte créé le {fmtDateTime(r.userCreatedAt)}</p>
               {r.channelUrl && (
                 <div className="mt-2 rounded-xl bg-black/30 p-3 text-sm">

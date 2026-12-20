@@ -147,7 +147,7 @@ const AdminMailing = () => {
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm">
                 <div>
                   <p className="font-semibold text-white">{target.artistName || target.name} <span className="font-normal text-gray-400">· {ROLE_ONE[target.role] || target.role} · #{target.id}</span></p>
-                  <p className="text-xs text-gray-400">{target.email}{target.welcomeSent ? ' · bienvenue déjà envoyée depuis cette page' : ''}</p>
+                  <p className="break-words text-xs text-gray-400">{target.email}{target.welcomeSent ? ' · bienvenue déjà envoyée depuis cette page' : ''}</p>
                   {!target.emailVerified && <p className="text-xs text-red-300">Adresse non confirmée : l’envoi sera refusé.</p>}
                 </div>
                 <button type="button" onClick={() => setTarget(null)} className="text-xs text-gray-400 underline hover:text-white">Changer</button>
@@ -163,7 +163,7 @@ const AdminMailing = () => {
                     {found.map((u) => (
                       <li key={u.id}>
                         <button type="button" onClick={() => { setTarget(u); setPreviewRole(u.role); setQ(''); setFound([]); }} className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-white/5">
-                          <span className="text-white">{u.artistName || u.name} <span className="text-xs text-gray-500">#{u.id} · {u.email}</span></span>
+                          <span className="break-words text-white">{u.artistName || u.name} <span className="text-xs text-gray-500">#{u.id} · {u.email}</span></span>
                           <Badge tone="gray">{ROLE_ONE[u.role] || u.role}</Badge>
                         </button>
                       </li>

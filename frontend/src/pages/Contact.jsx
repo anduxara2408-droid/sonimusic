@@ -73,7 +73,7 @@ const Contact = () => {
               <h2 className="mt-4 text-2xl font-black text-white">Demande envoyée</h2>
               <p className="mt-2 text-gray-300">Ton numéro de suivi :</p>
               <p className="mt-1 text-2xl font-black tracking-wider text-amber-400">{ref}</p>
-              <p className="mt-4 text-sm text-gray-400">Une confirmation a été envoyée à {form.email}. Garde ce numéro pour toute relance.</p>
+              <p className="mt-4 break-words text-sm text-gray-400">Une confirmation a été envoyée à {form.email}. Garde ce numéro pour toute relance.</p>
               <button onClick={() => { setRef(''); setForm((f) => ({ ...f, subject: '', message: '', orderRef: '' })); }} className="mt-6 rounded-xl border border-white/15 px-5 py-3 text-sm font-semibold text-white hover:bg-white/5">Nouvelle demande</button>
             </div>
           ) : (
