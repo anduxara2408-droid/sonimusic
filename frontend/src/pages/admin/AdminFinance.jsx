@@ -67,7 +67,7 @@ export default function AdminFinance() {
             </div>
           </section>
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
               <h2 className="font-bold text-white">Où est l’argent (estimation)</h2>
               <Row label="Reçu depuis le début" value={mru(d.estimate.received)} hint="ventes validées + revenus du site notés" />
@@ -87,7 +87,7 @@ export default function AdminFinance() {
             </section>
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
               <h2 className="font-bold text-white">Par moyen de paiement</h2>
               {d.byMethod.length === 0 ? <p className="mt-2 text-sm text-gray-500">Aucune vente ce mois-ci.</p> : d.byMethod.map((m) => (

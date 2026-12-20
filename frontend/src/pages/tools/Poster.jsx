@@ -57,19 +57,19 @@ const Poster = () => {
       <h1 className="mt-2 text-2xl font-black text-white">Créateur d’affiches</h1>
       <p className="mt-1 text-sm text-gray-400">Crée l’affiche de ta sortie en une minute, puis partage-la sur WhatsApp, Facebook ou TikTok. Gratuit.</p>
 
-      <div className="mt-5 grid gap-6 md:grid-cols-[1fr_340px]">
+      <div className="mt-5 grid grid-cols-1 gap-6 md:grid-cols-[1fr_340px]">
         <div className="order-2 space-y-3 md:order-1">
           <div>
             <label className={lab} htmlFor="p-cover">Pochette (image de ton téléphone)</label>
             <input id="p-cover" type="file" accept="image/*" onChange={pick} className="block w-full text-sm text-gray-300 file:mr-3 file:rounded-full file:border-0 file:bg-amber-500 file:px-4 file:py-2 file:text-sm file:font-bold file:text-black" />
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div><label className={lab} htmlFor="p-tag">Étiquette en haut</label><input id="p-tag" className={field} value={o.tag} onChange={set('tag')} maxLength={28} placeholder="Nouveau son" /></div>
             <div><label className={lab} htmlFor="p-title">Titre</label><input id="p-title" className={field} value={o.title} onChange={set('title')} maxLength={80} placeholder="Titre de ta sortie" /></div>
             <div><label className={lab} htmlFor="p-artist">Artiste</label><input id="p-artist" className={field} value={o.artist} onChange={set('artist')} maxLength={60} /></div>
             <div><label className={lab} htmlFor="p-line">Date ou message</label><input id="p-line" className={field} value={o.line} onChange={set('line')} maxLength={80} placeholder="Disponible le 20 décembre" /></div>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className={lab} htmlFor="p-format">Format</label>
               <select id="p-format" className={field} value={o.format} onChange={set('format')}>{Object.entries(FORMATS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select>

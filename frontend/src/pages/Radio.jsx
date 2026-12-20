@@ -126,7 +126,7 @@ const Radio = () => {
         ) : !state.live ? (
           <p className="mt-8 rounded-3xl border border-white/10 bg-white/[0.04] p-8 text-center text-gray-300">La radio démarre dès que des titres sont publiés.</p>
         ) : (
-          <section className="mt-3 grid items-center gap-3 sm:mt-8 sm:gap-8 md:grid-cols-[minmax(0,420px)_1fr]">
+          <section className="mt-3 grid grid-cols-1 items-center gap-3 sm:mt-8 sm:gap-8 md:grid-cols-[minmax(0,420px)_1fr]">
             <div className="mx-auto w-[min(80vw,30dvh)] max-w-[420px] md:w-full"><AnimatedCover src={cover} alt={current.title} playing={on} /></div>
 
             <div className="min-w-0 text-center md:text-left">

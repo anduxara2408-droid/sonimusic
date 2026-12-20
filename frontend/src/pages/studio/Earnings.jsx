@@ -162,13 +162,13 @@ const Earnings = () => {
       </div>
       <p className="mt-2 text-xs text-gray-500">Total gagné : {formatMRU(d.earned)} · déjà versé : {formatMRU(d.paid)}{d.reserved ? ` · en cours de versement : ${formatMRU(d.reserved)}` : ''}</p>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <section className="min-w-0 rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.05] p-5">
           <h2 className="flex items-center gap-2 font-bold text-white"><CreditCard className="h-5 w-5 flex-shrink-0 text-emerald-400" /> Demander un versement</h2>
           {pending ? <p className="mt-2 text-sm text-gray-300">Ta demande est en cours de traitement (en général sous 72 heures ouvrées).</p>
             : d.available < d.min ? <p className="mt-2 text-sm text-gray-300">Il te faut au moins {formatMRU(d.min)} disponibles pour demander un versement.</p>
             : (
-              <form onSubmit={ask} className="mt-3 grid gap-3">
+              <form onSubmit={ask} className="mt-3 grid grid-cols-1 gap-3">
                 <label className="text-sm text-gray-300">Montant (MRU)
                   <input type="number" min={d.min} max={d.available} value={form.amount} onChange={set('amount')} placeholder={`${d.min} à ${d.available}`} className={`${input} mt-1`} required />
                 </label>

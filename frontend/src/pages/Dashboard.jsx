@@ -103,7 +103,7 @@ const Dashboard = () => {
             </section>
           )}
 
-          <div className="mt-10 grid gap-8 lg:grid-cols-2">
+          <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-2">
             <section>
               <SectionTitle title="Mes titres les plus écoutés" />
               {d.topSongs.length ? d.topSongs.map((s, i) => <SongRow key={s.id} song={s} list={d.topSongs} rank={i + 1} />) : <p className="text-sm text-gray-500">Rien pour l'instant.</p>}
@@ -123,7 +123,7 @@ const Dashboard = () => {
             <Stat icon={Heart} value={d.totals.favorites} label="Titres aimés" accent="text-rose-400" />
           </div>
 
-          <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
+          <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
             <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
               <h2 className="font-bold text-white">Mon écoute sur 30 jours</h2>
               <div className="mt-4 flex h-28 items-end gap-[3px]">

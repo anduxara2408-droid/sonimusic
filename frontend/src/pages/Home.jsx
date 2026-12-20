@@ -111,7 +111,7 @@ const Home = () => {
       {/* Artistes du moment */}
       <section className="mt-10">
         <SectionTitle title="Artistes du moment" subtitle="Désignés automatiquement selon les écoutes, j'aime, partages et abonnés" />
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Highlight label="Artiste du jour" artist={highlights.day} icon={Flame} />
           <Highlight label="Artiste de la semaine" artist={highlights.week} icon={Sparkles} />
           <Highlight label="Artiste du mois" artist={highlights.month} icon={Crown} />
@@ -141,7 +141,7 @@ const Home = () => {
           <p className="text-sm text-gray-500">Aucun titre pour l'instant.</p>
         ) : (
           <>
-            <div className="grid gap-x-6 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-x-6 md:grid-cols-2">
               {top.map((s, i) => <SongRow key={s.id} song={s} list={top} rank={i + 1} />)}
             </div>
             <button onClick={() => playSong(top[0], top)} className="mt-4 inline-flex items-center gap-2 rounded-full bg-amber-500 px-5 py-2.5 text-sm font-bold text-black hover:bg-amber-400">
@@ -169,7 +169,7 @@ const Home = () => {
       </section>
 
       {/* Appels à l'action */}
-      <section className="mt-12 grid gap-4 md:grid-cols-3">
+      <section className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-3">
         <Link to="/radio" className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.04] p-6 hover:border-amber-500/50">
           <RadioIcon className="h-10 w-10 flex-shrink-0 text-amber-400" />
           <div><p className="font-bold text-white">Radio DANBE MUSIC 24h/24</p><p className="text-sm text-gray-400">Gratuite, en continu, sans inscription.</p></div>

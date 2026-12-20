@@ -25,7 +25,7 @@ const Services = ({ userId }) => {
       <p className="text-xs text-gray-500">Mixage, mastering, beat sur mesure, direction artistique… Affichés sur ton profil public.</p>
       <div className="mt-3 space-y-3">
         {list.map((s, i) => (
-          <div key={i} className="grid gap-2 rounded-xl border border-white/10 p-3 sm:grid-cols-[1fr_110px_90px_auto]">
+          <div key={i} className="grid grid-cols-1 gap-2 rounded-xl border border-white/10 p-3 sm:grid-cols-[1fr_110px_90px_auto]">
             <input className={input} placeholder="Service" maxLength={80} value={s.title} onChange={(e) => upd(i, 'title', e.target.value)} aria-label="Service" />
             <input className={input} placeholder="Dès (MRU)" inputMode="numeric" value={s.priceFrom} onChange={(e) => upd(i, 'priceFrom', e.target.value.replace(/\D/g, ''))} aria-label="Prix à partir de" />
             <input className={input} placeholder="Jours" inputMode="numeric" value={s.deliveryDays} onChange={(e) => upd(i, 'deliveryDays', e.target.value.replace(/\D/g, ''))} aria-label="Délai en jours" />

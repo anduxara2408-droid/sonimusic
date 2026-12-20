@@ -24,7 +24,7 @@ export default function ProgramCard() {
           ? `Atteins ${formatCount(p.followers)} abonnés et ${formatCount(p.plays)} écoutes sur ${p.days} jours pour être étudié par l’équipe.`
           : `Programme en préparation. Objectifs prévus : ${formatCount(p.followers)} abonnés et ${formatCount(p.plays)} écoutes sur ${p.days} jours.`}
       </p>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Bar label="Abonnés" now={p.followersNow} goal={p.followers} ok={p.followersOk} />
         <Bar label={`Écoutes (${p.days} jours)`} now={p.playsNow} goal={p.plays} ok={p.playsOk} />
       </div>

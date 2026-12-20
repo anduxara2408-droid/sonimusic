@@ -61,7 +61,7 @@ const ApplyForm = () => {
   const ready = f.name.trim().length >= 2 && f.artist.trim().length >= 2;
   const input = 'w-full rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-white placeholder-gray-500 outline-none focus:border-rose-400';
   return (
-    <form onSubmit={(e) => { e.preventDefault(); if (ready) window.open(wa(text), '_blank', 'noopener'); }} className="grid gap-3 sm:grid-cols-2">
+    <form onSubmit={(e) => { e.preventDefault(); if (ready) window.open(wa(text), '_blank', 'noopener'); }} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <input className={input} placeholder="Ton nom *" value={f.name} onChange={set('name')} maxLength={80} required aria-label="Nom" />
       <input className={input} placeholder="Nom d’artiste *" value={f.artist} onChange={set('artist')} maxLength={80} required aria-label="Nom d’artiste" />
       <input className={input} placeholder="Téléphone / WhatsApp" value={f.phone} onChange={set('phone')} maxLength={25} inputMode="tel" aria-label="Téléphone" />
@@ -97,7 +97,7 @@ export default function XaraMotionLabel() {
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
       <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-[#0d0d0d]">
         <div className={`partner-glow pointer-events-none absolute -inset-24 bg-gradient-to-br ${P.accent} blur-3xl`} />
-        <div className="relative grid md:grid-cols-[2fr_3fr]">
+        <div className="relative grid grid-cols-1 md:grid-cols-[2fr_3fr]">
           <div className="relative h-72 overflow-hidden md:h-auto md:min-h-[420px]">
             <img src={`/partners/${P.id}-800.webp`} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-2xl" />
             <picture>
@@ -133,7 +133,7 @@ export default function XaraMotionLabel() {
 
       <section className="mt-12">
         <h2 className="text-2xl font-black text-white">Ce que fait le label</h2>
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {SERVICES.map(({ icon: Icon, title, text }) => (
             <div key={title} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-rose-700 to-amber-500"><Icon className="h-5 w-5 text-white" /></span>
@@ -146,7 +146,7 @@ export default function XaraMotionLabel() {
 
       <section className="mt-12 rounded-3xl border border-white/10 bg-gradient-to-br from-rose-900/20 to-amber-700/10 p-6 sm:p-8">
         <h2 className="flex items-center gap-2 text-2xl font-black text-white"><TrendingUp className="h-6 w-6 text-amber-300" /> La monétisation, comment ça marche</h2>
-        <div className="mt-4 grid gap-4 text-sm text-gray-300 md:grid-cols-3">
+        <div className="mt-4 grid grid-cols-1 gap-4 text-sm text-gray-300 md:grid-cols-3">
           <p><b className="text-white">Les plateformes paient à l’écoute.</b> Spotify, YouTube, Deezer, Boomplay, Audiomack et les autres reversent une petite somme pour chaque écoute ou vue monétisée.</p>
           <p><b className="text-white">Le label collecte pour toi.</b> Il distribue tes titres, réclame tes revenus (y compris ceux des vidéos qui utilisent ta musique) et te les reverse selon le contrat.</p>
           <p><b className="text-white">Plus tu es écouté, plus tu gagnes.</b> Sorties régulières, clips et partages sur les réseaux font grandir tes revenus dans le temps.</p>
@@ -160,7 +160,7 @@ export default function XaraMotionLabel() {
 
       <section className="mt-12">
         <h2 className="text-2xl font-black text-white">Les étapes</h2>
-        <ol className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {STEPS.map(([t, d], i) => (
             <li key={t} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
               <span className="text-3xl font-black text-rose-400/80">{i + 1}</span>
@@ -191,7 +191,7 @@ export default function XaraMotionLabel() {
         </div>
       </section>
 
-      <section id="adherer" className="mt-12 scroll-mt-24 grid gap-6 rounded-3xl border border-rose-500/20 bg-[#121212] p-6 sm:p-8 lg:grid-cols-[3fr_2fr]">
+      <section id="adherer" className="mt-12 scroll-mt-24 grid grid-cols-1 gap-6 rounded-3xl border border-rose-500/20 bg-[#121212] p-6 sm:p-8 lg:grid-cols-[3fr_2fr]">
         <div>
           <h2 className="text-2xl font-black text-white">Adhérer au label</h2>
           <p className="mt-1 text-sm text-gray-400">Remplis ces quelques lignes : ta demande part directement vers le label.</p>

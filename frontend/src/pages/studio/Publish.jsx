@@ -606,7 +606,7 @@ const Publish = () => {
           <div>
             <h2 className="text-xl font-bold text-white">Comment veux-tu diffuser ce projet ?</h2>
             <p className="mt-1 text-sm text-gray-400">Le formulaire s’adapte à ton choix. Tout est enregistré automatiquement : tu peux quitter la page et reprendre plus tard.</p>
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
               {[
                 { id: 'FREE', icon: Music, title: 'Gratuit', text: 'Écoute libre pour tous. En ligne dès que les contrôles automatiques sont validés.' },
                 { id: 'SALE', icon: CreditCard, title: 'À vendre', text: 'Les auditeurs écoutent un court extrait que tu choisis (ou rien du tout), puis achètent. Vérification complète par l’équipe.' },
@@ -727,7 +727,7 @@ const Publish = () => {
           <div>
             <h2 className="flex flex-wrap items-center gap-2 text-xl font-bold text-white">Pochette {rejection && fixParts.cover && <FixTag />}</h2>
             <p className="mt-1 text-sm text-gray-400">Envoie ton image comme elle est : si elle n’est pas carrée, trop petite ou dans un autre format, DANBE MUSIC l’ajuste automatiquement, sans la couper. Idéal : 3000 × 3000 px. Pas de texte flou, de logo de marque, de lien web, de numéro de téléphone ni de contenu choquant.</p>
-            <div className="mt-5 grid gap-6 sm:grid-cols-[240px_1fr]">
+            <div className="mt-5 grid grid-cols-1 gap-6 sm:grid-cols-[240px_1fr]">
               <div className="aspect-square overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]">
                 {cover?.previewUrl ? <img src={cover.previewUrl} alt="Aperçu de la pochette" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center"><Image className="h-12 w-12 text-gray-600" /></div>}
               </div>
@@ -758,7 +758,7 @@ const Publish = () => {
           <div className="space-y-8">
             <section>
               <h2 className="flex flex-wrap items-center gap-2 text-xl font-bold text-white">Informations de la sortie {rejection && fixParts.info && <FixTag />}</h2>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="sm:col-span-2"><label className={label} htmlFor="r-title">Titre de la sortie</label><input id="r-title" className={input} maxLength={120} value={info.title} onChange={setI('title')} placeholder={kind === 'SINGLE' ? 'Souvent le nom du titre principal' : 'Nom du projet'} />
                   <p className="mt-1 text-xs text-gray-500">{kind === 'SINGLE' ? 'Pour un single, c’est le nom du titre.' : 'C’est le nom du projet entier (de l’EP, de l’album ou de la mixtape), pas le nom d’un titre. Les noms des titres se remplissent plus bas.'}</p></div>
                 <div><label className={label} htmlFor="r-artist">Artiste principal</label><input id="r-artist" className={input} maxLength={100} value={info.primaryArtist} onChange={setI('primaryArtist')} />
@@ -794,7 +794,7 @@ const Publish = () => {
               {info.label?.id && (
                 <div className="mt-4">
                   <p className={label}>Ce que le label peut voir (modifiable plus tard)</p>
-                  <div className="grid gap-2 sm:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                     {LABEL_ACCESS.map((a) => (
                       <button key={a.id} type="button" onClick={() => setInfo((s) => ({ ...s, labelAccess: a.id }))} aria-pressed={info.labelAccess === a.id}
                         className={`rounded-xl border p-3 text-left transition ${info.labelAccess === a.id ? 'border-amber-500 bg-amber-500/10' : 'border-white/10 hover:border-white/25'}`}>
@@ -810,7 +810,7 @@ const Publish = () => {
             {mode === 'SALE' && (
               <section className="rounded-2xl border border-amber-500/20 bg-amber-500/[0.04] p-5">
                 <h3 className="text-lg font-bold text-white">Vente et droits</h3>
-                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div><label className={label} htmlFor="r-price">Prix {kind === 'SINGLE' ? 'du single' : 'du projet'} (MRU, ouguiyas)</label><input id="r-price" inputMode="numeric" className={input} value={info.price} onChange={(e) => setInfo((s) => ({ ...s, price: e.target.value.replace(/\D/g, '').slice(0, 6) }))} placeholder={kind === 'SINGLE' ? 'Ex. 50' : 'Ex. 200'} />
                     {Number(info.price) >= 10 && (
                       <p className="mt-1 text-xs text-gray-400">
@@ -823,7 +823,7 @@ const Publish = () => {
                     <p className="mt-1 text-xs text-gray-400">Avant cette date, les acheteurs peuvent seulement écouter sur DANBE MUSIC, sans télécharger. Pratique si tu vends le projet avant sa sortie sur YouTube.</p></div>
                 </div>
                 <p className={`${label} mt-5`}>Origine de la production (beat)</p>
-                <div className="grid gap-2 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {BEAT_SOURCES.map((b) => (
                     <button key={b.id} type="button" onClick={() => setInfo((s) => ({ ...s, beatSource: b.id }))} aria-pressed={info.beatSource === b.id}
                       className={`rounded-xl border p-3 text-left transition ${info.beatSource === b.id ? 'border-amber-500 bg-amber-500/10' : 'border-white/10 hover:border-white/25'}`}>
@@ -832,7 +832,7 @@ const Publish = () => {
                   ))}
                 </div>
                 {info.beatSource && info.beatSource !== 'own' && (
-                  <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div><label className={label} htmlFor="r-bp">Beatmaker / producteur</label><input id="r-bp" className={input} maxLength={120} value={info.beatProducer} onChange={setI('beatProducer')} /></div>
                     <div><label className={label} htmlFor="r-bl">Détails de la licence</label><input id="r-bl" className={input} maxLength={500} value={info.beatLicense} onChange={setI('beatLicense')} placeholder="Plateforme, date, type de licence" /></div>
                     <p className="text-xs text-amber-200 sm:col-span-2">Tu devras joindre la preuve de licence à l’étape suivante.</p>
@@ -877,7 +877,7 @@ const Publish = () => {
                         <ChevronRight className="h-4 w-4 text-gray-500 transition group-open:rotate-90" />
                       </span>
                     </summary>
-                    <div className="grid gap-4 border-t border-white/5 p-4 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-4 border-t border-white/5 p-4 sm:grid-cols-2">
                       <div><label className={label}>Nom du titre</label><input className={input} maxLength={120} value={t.title} onChange={(e) => updateTrack(t.id, { title: e.target.value })} /></div>
                       <div className="sm:col-span-2"><label className={label}>Featuring sur ce titre</label><FeaturingPicker value={t.featuring} selfId={user?.id} onChange={(v) => updateTrack(t.id, { featuring: v })} /></div>
                       <div><label className={label}>Compositeur(s) *</label><NameList inputClass={input} value={t.composer} onChange={(v) => updateTrack(t.id, { composer: v })} placeholder="Nom réel ou de scène" /></div>

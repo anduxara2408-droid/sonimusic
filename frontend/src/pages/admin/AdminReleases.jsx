@@ -85,7 +85,7 @@ const Comparison = ({ track, match }) => {
         {match.otherWho ? ` (${match.otherWho})` : ''}{match.sameOwner ? ', même compte' : ', autre compte'}.
       </p>
       <p className="mt-1 text-xs text-gray-400">Le site compare les empreintes sonores. Une alerte peut venir d’une boucle courante : écoute pour décider.</p>
-      <div className="mt-3 grid gap-3 md:grid-cols-2">
+      <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
         <div>
           <p className="text-xs font-semibold text-gray-300">Nouveau titre : {track.title}</p>
           <audio ref={mine} controls preload="none" src={track.audioUrl} className="mt-1 w-full" />
@@ -250,7 +250,7 @@ export const AdminReleaseDetail = () => {
 
       {msg && <p className="mt-6 rounded-xl bg-white/5 p-3 text-sm text-white">{msg}</p>}
 
-      <div className="mt-8 grid gap-6 xl:grid-cols-[1fr_380px]">
+      <div className="mt-8 grid grid-cols-1 gap-6 xl:grid-cols-[1fr_380px]">
         <div className="space-y-6">
           <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
             <h2 className="font-bold text-white">Titres</h2>
@@ -323,7 +323,7 @@ export const AdminReleaseDetail = () => {
           <section className="sticky top-4 rounded-2xl border border-amber-500/30 bg-[#141414] p-5">
             <h2 className="flex items-center gap-2 font-bold text-white"><ShieldCheck className="h-5 w-5 text-amber-400" />Décision</h2>
             {!action && (
-              <div className="mt-4 grid gap-2">
+              <div className="mt-4 grid grid-cols-1 gap-2">
                 {['PENDING_REVIEW', 'TAKEN_DOWN'].includes(r.status) && <button onClick={() => decide('approve')} disabled={busy} className="rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-black hover:bg-emerald-400 disabled:opacity-50">{r.status === 'TAKEN_DOWN' ? 'Remettre en ligne' : 'Valider et publier'}</button>}
                 {r.status === 'PENDING_REVIEW' && <button onClick={() => setAction('reject')} className="rounded-xl border border-red-500/50 px-4 py-3 text-sm font-bold text-red-300 hover:bg-red-500/10">Refuser</button>}
                 {(r.status === 'PUBLISHED' || r.status === 'PREORDER') && <button onClick={() => setAction('takedown')} className="rounded-xl border border-red-500/50 px-4 py-3 text-sm font-bold text-red-300 hover:bg-red-500/10">Retirer du site</button>}
@@ -351,7 +351,7 @@ export const AdminReleaseDetail = () => {
                   <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] p-3">
                     <p className="text-sm font-semibold text-white">Qu’est-ce que l’artiste doit corriger ?</p>
                     <p className="mt-0.5 text-xs text-gray-400">Il retrouvera son projet déjà rempli et ne changera que les parties cochées.</p>
-                    <div className="mt-2 grid gap-1.5">
+                    <div className="mt-2 grid grid-cols-1 gap-1.5">
                       {[['cover', 'La pochette'], ['info', 'Les informations (nom, genre, crédits…)'], ...(r.mode === 'SALE' ? [['proofs', 'Les preuves de licence du beat']] : [])].map(([k, text]) => (
                         <label key={k} className="flex items-center gap-2 text-sm text-gray-300"><input type="checkbox" checked={parts[k]} onChange={(e) => setParts((p) => ({ ...p, [k]: e.target.checked }))} className="h-4 w-4 accent-amber-500" />{text}</label>
                       ))}

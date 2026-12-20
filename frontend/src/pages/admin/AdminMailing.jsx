@@ -120,11 +120,11 @@ const AdminMailing = () => {
             <p className="mt-1 text-xs text-gray-500">Le texte de bienvenue change tout seul selon le type de compte. Pour un label, il contient la charte, la certification, l’invitation des artistes et la demande de justificatif.</p>
           </div>
         ) : (
-          <div className="mt-4 grid gap-3">
+          <div className="mt-4 grid grid-cols-1 gap-3">
             <div><label className="mb-1 block text-xs text-gray-400" htmlFor="m-sub">Objet de l’e-mail</label><input id="m-sub" className={`${inputCls} w-full`} maxLength={150} value={f.subject} onChange={set('subject')} /></div>
             <div><label className="mb-1 block text-xs text-gray-400" htmlFor="m-title">Grand titre dans l’e-mail (facultatif, sinon l’objet)</label><input id="m-title" className={`${inputCls} w-full`} maxLength={120} value={f.title} onChange={set('title')} /></div>
             <div><label className="mb-1 block text-xs text-gray-400" htmlFor="m-msg">Message</label><textarea id="m-msg" rows={7} className={`${inputCls} w-full resize-y`} maxLength={6000} value={f.message} onChange={set('message')} placeholder="Une ligne vide sépare deux paragraphes." /></div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div><label className="mb-1 block text-xs text-gray-400" htmlFor="m-cl">Texte du bouton (facultatif)</label><input id="m-cl" className={`${inputCls} w-full`} maxLength={40} value={f.ctaLabel} onChange={set('ctaLabel')} /></div>
               <div><label className="mb-1 block text-xs text-gray-400" htmlFor="m-cu">Lien du bouton (https://…)</label><input id="m-cu" className={`${inputCls} w-full`} maxLength={400} value={f.ctaUrl} onChange={set('ctaUrl')} /></div>
             </div>

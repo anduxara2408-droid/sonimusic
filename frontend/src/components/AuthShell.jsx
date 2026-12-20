@@ -5,7 +5,7 @@ import { Headphones, ShieldCheck, Sparkles } from 'lucide-react';
 // ordinateur = panneau de marque à gauche + formulaire à droite ; téléphone = formulaire seul (le logo est déjà dans l’en-tête du site).
 export const AuthShell = ({ title, subtitle, children, footer }) => (
   <div className="mx-auto flex min-h-[calc(100vh-8rem)] w-full max-w-5xl items-center px-3 py-6 sm:px-6 sm:py-10">
-    <div className="grid w-full overflow-hidden rounded-3xl border border-white/10 bg-[#101010] shadow-2xl lg:grid-cols-[0.9fr_1.1fr]">
+    <div className="grid grid-cols-1 w-full overflow-hidden rounded-3xl border border-white/10 bg-[#101010] shadow-2xl lg:grid-cols-[0.9fr_1.1fr]">
       <div className="relative hidden min-h-[560px] flex-col justify-between overflow-hidden bg-[#0a0d0e] p-10 lg:flex">
         <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_0%_0%,rgba(63,169,178,0.28),transparent_60%),radial-gradient(90%_70%_at_100%_100%,rgba(212,175,99,0.20),transparent_60%)]" />
         <span />

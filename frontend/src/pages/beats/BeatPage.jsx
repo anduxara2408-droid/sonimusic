@@ -47,7 +47,7 @@ export default function BeatPage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6">
-      <section className="grid gap-6 rounded-3xl border border-white/10 bg-gradient-to-br from-amber-600/15 via-transparent to-fuchsia-800/15 p-5 sm:grid-cols-[220px_1fr] sm:p-8">
+      <section className="grid grid-cols-1 gap-6 rounded-3xl border border-white/10 bg-gradient-to-br from-amber-600/15 via-transparent to-fuchsia-800/15 p-5 sm:grid-cols-[220px_1fr] sm:p-8">
         <div className="relative mx-auto aspect-square w-full max-w-[220px] overflow-hidden rounded-2xl bg-white/5">
           {b.cover ? <img src={mediaUrl(b.cover)} alt="" className="h-full w-full object-cover" /> : <Disc3 className="absolute inset-0 m-auto h-16 w-16 text-white/40" />}
         </div>
@@ -87,7 +87,7 @@ export default function BeatPage() {
       {b.licenses.length > 0 && !b.owner && (
         <section className="mt-8">
           <h2 className="text-xl font-black text-white">Choisis ta licence</h2>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             {b.licenses.map((l) => {
               const t = meta?.tiers?.[l.tier];
               const lower = RANK.indexOf(l.tier) <= best;

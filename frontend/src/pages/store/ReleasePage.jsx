@@ -75,7 +75,7 @@ const ReleasePage = () => {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
-      <section className="grid gap-6 md:grid-cols-[300px_1fr] md:gap-10">
+      <section className="grid grid-cols-1 gap-6 md:grid-cols-[300px_1fr] md:gap-10">
         <Cover src={r.coverUrl} alt={r.title} className="aspect-square w-full max-w-[340px] rounded-2xl shadow-2xl md:max-w-none" />
         <div className="flex min-w-0 flex-col justify-end">
           <p className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-widest text-amber-400">
@@ -139,7 +139,7 @@ const ReleasePage = () => {
               <p className="mt-2 text-xs text-gray-400">Paiement par Bankily, Masrvi ou Wave.</p>
             </div>
           </div>
-          <ul className="mt-5 grid gap-2 text-xs text-gray-300 sm:grid-cols-3">
+          <ul className="mt-5 grid grid-cols-1 gap-2 text-xs text-gray-300 sm:grid-cols-3">
             <li className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-emerald-400" /> {pre ? `Disponible le ${when}, remboursé si la sortie est annulée` : 'Téléchargement en haute qualité'}</li>
             <li className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-emerald-400" /> 60 % du prix reversé à l'artiste</li>
             <li className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-emerald-400" /> Reçu et accès dans « Mes achats »</li>
