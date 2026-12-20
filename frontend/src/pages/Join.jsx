@@ -24,7 +24,7 @@ const Join = () => {
         <Link to={cta} className="mt-6 inline-block rounded-full bg-amber-500 px-8 py-3 font-bold text-black hover:bg-amber-400">{user ? 'Demander ma certification' : 'Créer mon compte gratuit'}</Link>
       </div>
 
-      <div className="mt-10 grid gap-4 sm:grid-cols-2">
+      <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Card title="Pour les artistes">
           <ul className="space-y-1.5">
             <Li>Un profil à ton nom, avec un lien à partager</Li>

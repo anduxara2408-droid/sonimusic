@@ -65,7 +65,7 @@ const Contact = () => {
         </div>
       </div>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_340px]">
+      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_340px]">
         <div className="rounded-3xl border border-white/10 bg-[#121212] p-5 sm:p-8">
           {ref ? (
             <div className="py-6 text-center">
@@ -92,7 +92,7 @@ const Contact = () => {
                 </div>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Nom"><input required minLength={2} maxLength={100} value={form.name} onChange={set('name')} className={inputClass} /></Field>
                 <Field label="E-mail de réponse"><input type="email" required value={form.email} onChange={set('email')} className={inputClass} /></Field>
               </div>

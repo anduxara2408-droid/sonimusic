@@ -150,7 +150,7 @@ const ArtistDashboard = () => {
 
       <div className="mt-6"><QuickActions publicUrl={`/artist/${user?.id}`} /></div>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <RevenueCard />
         <ProfileCompleteness user={user} kind="artist" />
       </div>
@@ -190,7 +190,7 @@ const ArtistDashboard = () => {
         )}
       </section>
 
-      <div className="mt-10 grid gap-4 lg:grid-cols-2">
+      <div className="mt-10 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Missions />
         <Link to="/collaborations" className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-5 hover:bg-white/[0.06]">
           <span><b className="block text-white">Collaborations</b><span className="text-sm text-gray-400">Demandes de feat, de beat ou de mixage reçues et envoyées.</span></span>

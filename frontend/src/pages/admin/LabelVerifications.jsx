@@ -42,7 +42,7 @@ const LabelVerifications = () => {
           {rows.map((v) => (
             <div key={v.id} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
+                <div className="min-w-0 max-w-full">
                   <p className="font-bold text-white">{v.labelName} <span className="ml-1 rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-gray-300">{v.role || 'LABEL'}</span></p>
                   <p className="break-words text-xs text-gray-400">{v.email} · {v.country || 'pays non indiqué'} · compte créé le {fmtDateTime(v.accountCreatedAt)}</p>
                   <p className="mt-1 text-sm text-gray-300">Responsable : <b>{v.ownerName}</b> · {v.idType}</p>
@@ -51,7 +51,7 @@ const LabelVerifications = () => {
                 </div>
               </div>
               {(v.idUrl || v.selfieUrl) && (
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {[['Pièce d’identité', v.idUrl, v.idDownloadUrl], ['Photo du visage', v.selfieUrl, v.selfieDownloadUrl]].map(([t, url, dl]) => (
                     <figure key={t}>
                       <figcaption className="mb-1 text-xs text-gray-400">{t}</figcaption>

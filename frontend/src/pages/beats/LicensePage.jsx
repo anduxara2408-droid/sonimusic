@@ -22,7 +22,7 @@ export default function LicensePage() {
         <p className="text-xs font-bold uppercase tracking-widest text-gray-500">DANBE MUSIC · Contrat de licence de beat</p>
         <h1 className="mt-1 text-2xl font-black">Licence {l.tierName}</h1>
         <p className="text-sm text-gray-600">N° {l.number} · {new Date(l.createdAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
-        <dl className="mt-6 grid gap-3 text-sm sm:grid-cols-2">
+        <dl className="mt-6 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
           <div><dt className="text-xs text-gray-500">Beat</dt><dd className="font-semibold">{l.beat.title}{l.beat.bpm ? ` · ${l.beat.bpm} BPM` : ''}{l.beat.key ? ` · ${l.beat.key}` : ''}</dd></div>
           <div><dt className="text-xs text-gray-500">Prix payé</dt><dd className="font-semibold">{mru(l.price)}</dd></div>
           <div><dt className="text-xs text-gray-500">Concédant (beatmaker)</dt><dd className="font-semibold">{l.beatmaker.name}</dd></div>

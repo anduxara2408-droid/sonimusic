@@ -115,7 +115,7 @@ const SyncEditor = ({ song, initial, onClose, onSaved }) => {
             Je suis l’auteur de ces paroles ou j’ai le droit de les publier.
           </label>
           {msg && <p className="mt-2 text-sm text-red-300">{msg}</p>}
-          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+          <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
             <button type="button" onClick={startSync} disabled={!text.trim()} className="rounded-full bg-amber-500 px-5 py-3 text-sm font-bold text-black hover:bg-amber-400 disabled:opacity-40">Synchroniser avec la voix →</button>
             <button type="button" onClick={() => send(false)} disabled={busy || !rights || !text.trim()} className="rounded-full bg-white/10 px-5 py-3 text-sm font-semibold hover:bg-white/15 disabled:opacity-40">
               {busy ? 'Envoi…' : 'Envoyer le texte seul'}

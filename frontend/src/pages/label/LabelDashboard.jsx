@@ -108,7 +108,7 @@ const LabelDashboard = () => {
 
       <div className="mt-8"><Audience scope="label" /></div>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <ProfileCompleteness user={user} kind="label" />
         <RevenueCard />
       </div>
@@ -122,7 +122,7 @@ const LabelDashboard = () => {
       )}
 
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_360px]">
+      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]">
         <section>
           <h2 className="text-lg font-bold text-white">Mes artistes</h2>
           {d.roster.length === 0 ? (

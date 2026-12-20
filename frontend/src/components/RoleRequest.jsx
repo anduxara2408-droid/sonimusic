@@ -118,7 +118,7 @@ const RoleRequest = () => {
       )}
 
       {!pending && !kind && (
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
           {Object.entries(KINDS).map(([k, v]) => (
             <button key={k} onClick={() => { setKind(k); setErr(''); }} className="rounded-2xl border border-white/10 bg-black/20 p-4 text-left transition hover:border-amber-500/50">
               <v.icon className="h-6 w-6 text-amber-400" />

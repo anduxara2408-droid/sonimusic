@@ -101,12 +101,12 @@ const AdminPosts = () => {
           )}
         </div>
 
-        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+        <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
           <input value={f.linkUrl} onChange={set('linkUrl')} placeholder="Lien (facultatif) : /song/12 ou https://…" autoCapitalize="none" className={inputCls} />
           <input value={f.linkLabel} onChange={set('linkLabel')} maxLength={40} placeholder="Texte du bouton (ex. Écouter)" className={inputCls} />
         </div>
 
-        <div className="mt-3 grid gap-2 text-sm text-gray-300 sm:grid-cols-2">
+        <div className="mt-3 grid grid-cols-1 gap-2 text-sm text-gray-300 sm:grid-cols-2">
           <label className="flex items-center gap-2"><input type="checkbox" checked={f.pinned} onChange={tick('pinned')} className="h-4 w-4 accent-amber-500" /> Épingler en haut du profil</label>
           <label className="flex items-center gap-2"><input type="checkbox" checked={f.commentsOn} onChange={tick('commentsOn')} className="h-4 w-4 accent-amber-500" /> Autoriser les commentaires</label>
         </div>

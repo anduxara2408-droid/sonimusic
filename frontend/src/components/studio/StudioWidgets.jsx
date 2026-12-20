@@ -114,7 +114,7 @@ export const Audience = ({ scope }) => {
   const maxH = Math.max(1, ...d.byHour.map((h) => h.plays));
   const peak = d.byHour.reduce((a, b) => (b.plays > a.plays ? b : a), d.byHour[0]);
   return (
-    <section className="grid gap-4 lg:grid-cols-3">
+    <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
       <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
         <h2 className="flex items-center gap-2 font-bold text-white"><MapPin className="h-5 w-5 text-amber-400" /> D’où on t’écoute</h2>
         <p className="text-xs text-gray-500">Auditeurs connectés, 90 derniers jours</p>
@@ -186,7 +186,7 @@ export const MyReleases = ({ title = 'Mes sorties' }) => {
       {d.releases.length > 0 && (
         <section>
           <h2 className="text-lg font-bold text-white">{title}</h2>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             {d.releases.map((r) => {
               const [text, cls] = releaseStatus[r.status] || releaseStatus.PENDING_REVIEW;
               return (

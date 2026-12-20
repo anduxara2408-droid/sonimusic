@@ -42,7 +42,7 @@ const Health = () => {
           {h.alerts.map((a) => <li key={a.key} className={`rounded-lg px-3 py-2 text-sm ${a.level === 'red' ? 'bg-red-500/15 text-red-200' : 'bg-amber-500/15 text-amber-200'}`}>{a.text}</li>)}
         </ul>
       )}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {h.meters.map((m) => (
           <div key={m.label} title={m.hint}>
             <div className="flex items-baseline justify-between text-sm"><span className="text-gray-300">{m.label}</span><b>{fmtN(m.used)} / {fmtN(m.limit)} {m.unit}</b></div>
@@ -306,13 +306,13 @@ const AdminOverview = () => {
         <Stat label="Service client" value={t.openTickets} hint="demandes ouvertes" tone={t.openTickets ? 'text-sky-300' : 'text-white'} />
       </div>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <MiniBars data={d.daily} valueKey="signups" label="Inscriptions par jour" color="bg-amber-500" />
         <MiniBars data={d.daily} valueKey="plays" label="Écoutes par jour" color="bg-emerald-500" />
         <MiniBars data={d.daily} valueKey="sales" label="Ventes par jour (MRU)" color="bg-sky-500" />
       </div>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
         <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 lg:col-span-1">
           <div className="mb-3 flex items-center justify-between"><h2 className="font-bold">Derniers inscrits</h2><Link to="/admin/users" className="text-xs text-amber-400 hover:underline">Tous les comptes</Link></div>
           <ul className="space-y-3">

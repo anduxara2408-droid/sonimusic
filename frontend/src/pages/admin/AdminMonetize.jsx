@@ -72,7 +72,7 @@ function Ads() {
 
       {f && (
         <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Nom du sponsor"><input className={`${inputCls} w-full`} value={f.advertiser} onChange={set('advertiser')} maxLength={80} /></Field>
             <Field label="Titre (facultatif si image)"><input className={`${inputCls} w-full`} value={f.title} onChange={set('title')} maxLength={120} /></Field>
             <Field label="Adresse du lien (https://…)" wide><input className={`${inputCls} w-full`} value={f.linkUrl} onChange={set('linkUrl')} placeholder="https://" /></Field>
@@ -148,7 +148,7 @@ function Announcements() {
 
       {f && (
         <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Titre" wide><input className={`${inputCls} w-full`} value={f.title} onChange={set('title')} maxLength={140} /></Field>
             <Field label="Texte (pour les actualités)" wide><textarea className={`${inputCls} w-full`} rows={5} value={f.body} onChange={set('body')} maxLength={4000} /></Field>
             <Field label="Type"><select className={`${inputCls} w-full`} value={f.kind} onChange={set('kind')}><option value="NEWS">Actualité</option><option value="BANNER">Bandeau en haut du site</option></select></Field>

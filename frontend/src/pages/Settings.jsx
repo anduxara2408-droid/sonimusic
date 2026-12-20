@@ -112,7 +112,7 @@ const ProfileTab = ({ data, onSaved }) => {
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {creator && (
           <div className="sm:col-span-2">
             <label className={label} htmlFor="s-artist">{u.role === 'LABEL' ? 'Nom du label' : 'Nom d’artiste (affiché partout)'}</label>
@@ -185,7 +185,7 @@ const SocialTab = ({ data, onSaved }) => {
     <form onSubmit={submit} className={`${card} space-y-6`}>
       <div>
         <h3 className="font-bold text-white">WhatsApp</h3>
-        <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-center">
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto] sm:items-center">
           <input className={input} inputMode="tel" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="+222 XX XX XX XX" maxLength={20} />
           <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-300">
             <input type="checkbox" checked={whatsappPublic} onChange={(e) => setWhatsappPublic(e.target.checked)} className="h-4 w-4 accent-amber-500" />
@@ -206,7 +206,7 @@ const SocialTab = ({ data, onSaved }) => {
       <div>
         <h3 className="font-bold text-white">Réseaux sociaux</h3>
         <p className="text-xs text-gray-500">Colle le lien de ta page ou ton identifiant. Ils s’affichent sur ton profil, cliquables.</p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {SOCIAL_NETWORKS.map((n) => (
             <div key={n.key} className="flex items-center gap-3">
               <span className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl text-white ${n.color}`}><SocialIcon name={n.key} className="h-5 w-5" /></span>
@@ -222,7 +222,7 @@ const SocialTab = ({ data, onSaved }) => {
       <div>
         <h3 className="font-bold text-white">Écouter ailleurs</h3>
         <p className="text-xs text-gray-500">Si tes titres sont aussi sur ces plateformes, ajoute le lien. Il apparaît en petit bouton sur ton profil.</p>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {STREAMING_PLATFORMS.map((n) => (
             <div key={n.key} className="flex items-center gap-3">
               <span className={`h-3 w-3 flex-shrink-0 rounded-full ${n.dot}`} />
@@ -497,7 +497,7 @@ const SecurityTab = ({ data }) => {
           <p className="break-words text-sm text-gray-400">Adresse actuelle : <b className="text-gray-200">{data.user.email}</b></p>
           {data.user.pendingEmail && <p className="mt-1 text-xs text-amber-300">En attente de confirmation : {data.user.pendingEmail}</p>}
         </div>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <input type="email" required className={input} placeholder="Nouvelle adresse e-mail" value={em.newEmail} onChange={(e) => setEm((s) => ({ ...s, newEmail: e.target.value }))} />
           {hasPw ? <PasswordInput required className={input} placeholder="Mot de passe actuel" autoComplete="current-password" value={em.password} onChange={(e) => setEm((s) => ({ ...s, password: e.target.value }))} /> : <p className="self-center text-xs text-gray-500">Aucun mot de passe demandé : ton compte vient de Google ou Facebook.</p>}
         </div>
@@ -513,7 +513,7 @@ const SecurityTab = ({ data }) => {
         ) : (
           <PasswordInput required className={input} placeholder="Mot de passe actuel" autoComplete="current-password" value={pw.currentPassword} onChange={(e) => setPw((s) => ({ ...s, currentPassword: e.target.value }))} />
         )}
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <PasswordInput required minLength={10} maxLength={72} className={input} placeholder="Nouveau mot de passe (10 caractères min.)" autoComplete="new-password" value={pw.newPassword} onChange={(e) => setPw((s) => ({ ...s, newPassword: e.target.value }))} />
           <PasswordInput required className={input} placeholder="Confirmer le nouveau mot de passe" autoComplete="new-password" value={pw.confirm} onChange={(e) => setPw((s) => ({ ...s, confirm: e.target.value }))} />
         </div>
@@ -592,7 +592,7 @@ const CloseTab = ({ data }) => {
       {step === 2 && (
         <>
           <h3 className="font-bold text-white">Que veux-tu faire ?</h3>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <button type="button" onClick={() => setMode('deactivate')} className={`rounded-2xl border p-4 text-left ${mode === 'deactivate' ? 'border-amber-500 bg-amber-500/10' : 'border-white/10 hover:border-white/25'}`}>
               <p className="font-bold text-white">Désactiver temporairement</p>
               <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-gray-300">
@@ -685,7 +685,7 @@ const Settings = () => {
       </div>
       {params.get('unsubscribed') === '1' && <div className="mt-4"><Notice>Tu ne recevras plus les e-mails de nouveautés.</Notice></div>}
 
-      <div className="mt-6 grid gap-6 md:grid-cols-[220px_1fr]">
+      <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-[220px_1fr]">
         <nav className="-mx-4 flex gap-1 overflow-x-auto px-4 md:mx-0 md:flex-col md:px-0" aria-label="Sections">
           {tabs.map((t) => (
             <button key={t.id} onClick={() => setParams({ tab: t.id })}

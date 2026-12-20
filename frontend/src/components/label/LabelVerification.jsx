@@ -83,7 +83,7 @@ const LabelVerification = ({ onVerified, base = '/api/label/verification', isLab
       {v?.status === 'REJECTED' && (
         <p className="mt-3 flex gap-2 rounded-xl bg-red-500/10 p-3 text-sm text-red-200"><XCircle className="h-4 w-4 flex-shrink-0" />Ta demande précédente a été refusée : {v.reason}. Tu peux en envoyer une nouvelle.</p>
       )}
-      <div className="mt-4 grid gap-3 md:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
         <PhotoSlot base={base} kind="id" done={draft?.hasId} onUploaded={load} title="1. Pièce d’identité"
           help="Recto de la carte d’identité, du passeport ou de la carte de séjour. Tout doit être lisible : photo, nom, numéro." />
         <PhotoSlot base={base} kind="selfie" both disabled={!draft?.hasId} done={draft?.hasSelfie} onUploaded={load} title="2. Photo de ton visage"
@@ -91,7 +91,7 @@ const LabelVerification = ({ onVerified, base = '/api/label/verification', isLab
       </div>
       <form onSubmit={submit} className="mt-4 space-y-3">
         <p className="text-xs text-gray-400">Nom légal : écris-le exactement comme sur ta pièce d’identité (même orthographe). Ton nom public (nom de scène ou de label) reste celui de ton profil.</p>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <input className={input} required placeholder="Nom légal complet (comme sur la pièce)" value={f.ownerName} onChange={(e) => setF((s) => ({ ...s, ownerName: e.target.value }))} />
           <select className={input} value={f.idType} onChange={(e) => setF((s) => ({ ...s, idType: e.target.value }))}>
             {Object.entries(d.idTypes || {}).map(([k, l]) => <option key={k} value={k}>{l}</option>)}

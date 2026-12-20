@@ -106,7 +106,7 @@ export default function BeatEditor() {
       <section className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
         <h2 className="font-bold text-white">Informations</h2>
         <input className={input} placeholder="Titre du beat *" required minLength={2} maxLength={100} value={f.title} onChange={set('title')} aria-label="Titre" />
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <select className={input} required value={f.genre} onChange={set('genre')} aria-label="Genre"><option value="">Genre *</option>{meta?.genres.map((g) => <option key={g}>{g}</option>)}</select>
           <input className={input} placeholder="BPM" inputMode="numeric" maxLength={3} value={f.bpm} onChange={(e) => setF((x) => ({ ...x, bpm: e.target.value.replace(/\D/g, '') }))} aria-label="BPM" />
           <select className={input} value={f.musicKey} onChange={set('musicKey')} aria-label="Tonalité"><option value="">Tonalité</option>{meta?.keys.map((k) => <option key={k}>{k}</option>)}</select>

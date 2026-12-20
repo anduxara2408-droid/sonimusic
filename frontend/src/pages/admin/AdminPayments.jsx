@@ -49,7 +49,7 @@ const Orders = ({ onCounts }) => {
                 </div>
               </div>
               {o.txRef && (
-                <div className="mt-3 grid gap-2 rounded-xl bg-black/30 p-3 text-sm sm:grid-cols-2">
+                <div className="mt-3 grid grid-cols-1 gap-2 rounded-xl bg-black/30 p-3 text-sm sm:grid-cols-2">
                   <p className="text-gray-300">Numéro payeur : <b className="text-white">{o.payerPhone}</b></p>
                   <p className="text-gray-300">Transaction : <b className="font-mono text-white">{o.txRef}</b></p>
                 </div>
@@ -151,7 +151,7 @@ const MethodSettings = () => {
       <p className="mb-4 text-sm text-gray-400">Les numéros sont enregistrés dans la base de données (jamais dans le code). Ils s’affichent seulement sur la page de paiement d’un client connecté qui a une commande en cours.</p>
       <div className="space-y-3">
         {d.methods.map((m) => (
-          <div key={m.id} className="grid items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-3 sm:grid-cols-[140px_1fr_1fr_auto]">
+          <div key={m.id} className="grid grid-cols-1 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-3 sm:grid-cols-[140px_1fr_1fr_auto]">
             <p className="font-bold text-white">{m.name} <span className="block text-xs font-normal text-gray-500">{m.country} · {m.currency === 'XOF' ? 'FCFA' : 'MRU'}</span></p>
             <input value={form[m.id]?.number || ''} onChange={(e) => set(m.id, 'number', e.target.value)} placeholder="Numéro marchand" className={inputCls} />
             <input value={form[m.id]?.holder || ''} onChange={(e) => set(m.id, 'holder', e.target.value)} placeholder="Nom affiché (facultatif)" className={inputCls} />

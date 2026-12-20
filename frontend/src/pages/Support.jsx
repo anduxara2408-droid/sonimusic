@@ -41,7 +41,7 @@ const Support = () => (
       </div>
     </section>
 
-    <section className="mt-10 grid gap-4 md:grid-cols-3">
+    <section className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-3">
       {IMPACT.map((i) => (
         <div key={i.title} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
           <i.icon className="h-7 w-7 text-amber-400" />
@@ -53,7 +53,7 @@ const Support = () => (
 
     <section id="comment" className="mt-12 scroll-mt-20">
       <h2 className="text-2xl font-black text-white">Trois façons d’aider</h2>
-      <div className="mt-6 grid gap-4 lg:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
         {WAYS.map((w) => (
           <div key={w.title} className={`flex flex-col rounded-3xl border border-white/10 bg-gradient-to-br ${w.tone} p-6`}>
             <w.icon className="h-8 w-8 text-white" />
@@ -69,7 +69,7 @@ const Support = () => (
 
     <section className="mt-12 rounded-3xl border border-white/10 bg-white/[0.03] p-6 sm:p-8">
       <h2 className="text-xl font-black text-white">Ce que votre soutien finance</h2>
-      <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
           [Disc3, 'Stockage et diffusion', 'Héberger des milliers de titres en haute qualité.'],
           [Smartphone, 'Paiement mobile', 'Bankily, Masrvi, Wave : acheter en un geste.'],
