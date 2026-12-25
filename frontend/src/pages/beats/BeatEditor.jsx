@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { CheckCircle2, Loader, Upload } from 'lucide-react';
+import { CheckCircle2, ChevronDown, Loader, Upload } from 'lucide-react';
 import api from '../../lib/api';
 import { uploadFile, errorMessage } from '../../lib/upload';
 import { AUDIO_ACCEPT } from '../../lib/autoFix';
+import { decodeFile, makePreview } from '../../lib/mediaChecks';
 import { TIER_NAME } from '../../components/beats/BeatCard';
 
 const TIERS = ['BASIC', 'PREMIUM', 'UNLIMITED', 'EXCLUSIVE'];
@@ -13,7 +14,7 @@ const HINT = {
 const input = 'w-full rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-white placeholder-gray-500 outline-none focus:border-violet-400';
 
 // Zone d'envoi d'un fichier (vérifié par le serveur).
-const FileSlot = ({ label, hint, kind, accept, value, onChange, optional }) => {
+const FileSlot = ({ label, hint, kind, accept, value, onChange, onFile, optional }) => {
   const [state, setState] = useState({ busy: false, pct: 0, err: '', name: '' });
   const ref = useRef(null);
   const pick = async (e) => {
@@ -21,6 +22,7 @@ const FileSlot = ({ label, hint, kind, accept, value, onChange, optional }) => {
     e.target.value = '';
     if (!f) return;
     setState({ busy: true, pct: 0, err: '', name: f.name, note: '' });
+    onFile?.(f);
     try {
       const r = await uploadFile(f, kind, {
         onNotice: () => setState((s) => ({ ...s, note: 'Conversion en cours : ce fichier n’est pas conforme, DANBE MUSIC le convertit automatiquement.' })),
@@ -35,7 +37,7 @@ const FileSlot = ({ label, hint, kind, accept, value, onChange, optional }) => {
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-white">{label}{optional && <span className="ml-1 font-normal text-gray-500">(facultatif)</span>}</p>
-          <p className="truncate text-xs text-gray-500">{state.busy ? (state.note && state.pct === 0 ? state.note : `Envoi… ${Math.round(state.pct * 100)} %`) : value ? <span className="text-emerald-400">✓ {state.name || 'Fichier enregistré'}</span> : hint}</p>
+          <p className="break-words text-xs text-gray-500">{state.busy ? (state.note && state.pct === 0 ? state.note : `Envoi… ${Math.round(state.pct * 100)} %`) : value ? <span className="text-emerald-400">✓ {state.name || 'Fichier enregistré'}</span> : hint}</p>
         </div>
         <div className="flex flex-shrink-0 gap-2">
           {value && optional && !state.busy && <button type="button" onClick={() => { onChange(null); setState({ busy: false, pct: 0, err: '', name: '' }); }} className="text-xs text-gray-400 hover:text-red-300">Retirer</button>}
@@ -58,8 +60,11 @@ export default function BeatEditor() {
   const [files, setFiles] = useState({ previewUploadId: null, masterUploadId: null, stemsUploadId: null, coverUploadId: null });
   const [lic, setLic] = useState({ BASIC: { enabled: true, price: '' }, PREMIUM: { enabled: false, price: '' }, UNLIMITED: { enabled: false, price: '' }, EXCLUSIVE: { enabled: false, price: '' } });
   const [loading, setLoading] = useState(Boolean(id));
+  const [advanced, setAdvanced] = useState(false);
+  const bufferRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [busyText, setBusyText] = useState('');
   const [ok, setOk] = useState(false);
 
   useEffect(() => {
@@ -69,6 +74,7 @@ export default function BeatEditor() {
       setF({ title: b.title, genre: b.genre || '', bpm: b.bpm || '', musicKey: b.musicKey || '', mood: b.mood || '', tags: (b.tags || []).join(', '), description: b.description || '', hidden: b.status === 'HIDDEN' });
       setFiles({ previewUploadId: b.previewUploadId, masterUploadId: b.masterUploadId, stemsUploadId: b.stemsUploadId, coverUploadId: b.coverUploadId });
       setLic((l) => Object.fromEntries(TIERS.map((t) => [t, b.licenses[t]?.enabled ? { enabled: true, price: b.licenses[t].price } : { ...l[t], enabled: false }])));
+      if (b.musicKey || b.mood || (b.tags || []).length || b.description || b.stemsUploadId || b.licenses?.PREMIUM?.enabled || b.licenses?.UNLIMITED?.enabled) setAdvanced(true);
     }).catch(() => setError('Beat introuvable.')).finally(() => setLoading(false));
   }, [id]);
 
@@ -80,11 +86,28 @@ export default function BeatEditor() {
     e.preventDefault();
     setError(''); setBusy(true);
     try {
-      const body = { ...f, ...files, licenses: lic };
+      const price = Number(lic.BASIC.price);
+      if (!lic.BASIC.enabled || !price) { setError('Indique le prix de ton beat.'); setBusy(false); return; }
+      if (!files.masterUploadId) { setError('Choisis le fichier de ton beat.'); setBusy(false); return; }
+      let previewUploadId = files.previewUploadId;
+      if (!previewUploadId) {
+        // Extrait d'écoute de 30 secondes, fabriqué ici à partir du beat : le public n'entend jamais le fichier complet.
+        let buf = bufferRef.current;
+        if (!buf && bufferRef.current !== false) { setBusyText('Préparation de l’extrait d’écoute…'); }
+        if (!buf) { setError('Impossible de fabriquer l’extrait d’écoute à partir de ce fichier. Ouvre « Options avancées » et ajoute ta propre version d’écoute (MP3 ou WAV).'); setBusy(false); setBusyText(''); return; }
+        setBusyText('Préparation de l’extrait d’écoute…');
+        const clip = await makePreview(buf, Math.max(0, Math.min(buf.duration * 0.15, buf.duration - 30)), 30);
+        const up = await uploadFile(clip, 'beatpreview');
+        if (!up.ok) { setError(up.errors?.[0] || 'Extrait refusé.'); setBusy(false); setBusyText(''); return; }
+        previewUploadId = up.uploadId;
+        setFiles((x) => ({ ...x, previewUploadId }));
+        setBusyText('');
+      }
+      const body = { ...f, ...files, previewUploadId, licenses: lic };
       if (id) await api.put(`/api/beatmaker/beats/${id}`, body); else await api.post('/api/beatmaker/beats', body);
       setOk(true);
       setTimeout(() => navigate('/beatmaker'), 900);
-    } catch (err) { setError(errorMessage(err, 'Enregistrement impossible.')); } finally { setBusy(false); }
+    } catch (err) { setError(errorMessage(err, 'Enregistrement impossible.')); } finally { setBusy(false); setBusyText(''); }
   };
 
   if (loading) return <div className="mx-auto max-w-2xl px-4 py-10 text-gray-400">Chargement…</div>;
@@ -96,47 +119,87 @@ export default function BeatEditor() {
       </div>
 
       <section className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-        <h2 className="font-bold text-white">Fichiers</h2>
-        <FileSlot label="Version d’écoute" hint="MP3 ou WAV, 30 Mo max. Avec ton tag vocal : c’est ce que le public écoute." kind="beatpreview" accept=".mp3,.wav" value={files.previewUploadId} onChange={setFile('previewUploadId')} />
-        <FileSlot label="Fichier principal" hint="Ton fichier sans tag, livré à l’acheteur après paiement. Tout format audio accepté, converti si besoin." kind="beat" accept={AUDIO_ACCEPT} value={files.masterUploadId} onChange={setFile('masterUploadId')} />
-        <FileSlot label="Stems (pistes séparées)" hint="Un fichier ZIP. Livré avec les licences Illimitée et Exclusive." kind="stems" accept=".zip" value={files.stemsUploadId} onChange={setFile('stemsUploadId')} optional />
-        <FileSlot label="Pochette" hint="Ton image : ajustée automatiquement si besoin." kind="cover" accept="image/*" value={files.coverUploadId} onChange={setFile('coverUploadId')} optional />
+        <h2 className="font-bold text-white">1. Ton beat</h2>
+        <FileSlot label="Fichier du beat" hint="Ton beat sans tag. L’acheteur le reçoit après paiement. Le public n’entend qu’un extrait de 30 secondes, fabriqué automatiquement." kind="beat" accept={AUDIO_ACCEPT} value={files.masterUploadId} onChange={setFile('masterUploadId')}
+          onFile={(file) => { bufferRef.current = null; decodeFile(file).then((b) => { bufferRef.current = b; }).catch(() => { bufferRef.current = false; }); }} />
+        <FileSlot label="Pochette" hint="Une image carrée si possible : elle est ajustée automatiquement." kind="cover" accept="image/*" value={files.coverUploadId} onChange={setFile('coverUploadId')} optional />
       </section>
 
       <section className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-        <h2 className="font-bold text-white">Informations</h2>
-        <input className={input} placeholder="Titre du beat *" required minLength={2} maxLength={100} value={f.title} onChange={set('title')} aria-label="Titre" />
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <select className={input} required value={f.genre} onChange={set('genre')} aria-label="Genre"><option value="">Genre *</option>{meta?.genres.map((g) => <option key={g}>{g}</option>)}</select>
-          <input className={input} placeholder="BPM" inputMode="numeric" maxLength={3} value={f.bpm} onChange={(e) => setF((x) => ({ ...x, bpm: e.target.value.replace(/\D/g, '') }))} aria-label="BPM" />
-          <select className={input} value={f.musicKey} onChange={set('musicKey')} aria-label="Tonalité"><option value="">Tonalité</option>{meta?.keys.map((k) => <option key={k}>{k}</option>)}</select>
+        <h2 className="font-bold text-white">2. Informations</h2>
+        <label className="block text-sm text-gray-300">Titre du beat
+          <input className={`${input} mt-1`} required minLength={2} maxLength={100} value={f.title} onChange={set('title')} />
+        </label>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label className="block text-sm text-gray-300">Genre
+            <select className={`${input} mt-1`} required value={f.genre} onChange={set('genre')}><option value="">Choisir…</option>{meta?.genres.map((g) => <option key={g}>{g}</option>)}</select>
+          </label>
+          <label className="block text-sm text-gray-300">BPM <span className="text-gray-500">(facultatif)</span>
+            <input className={`${input} mt-1`} inputMode="numeric" maxLength={3} value={f.bpm} onChange={(e) => setF((x) => ({ ...x, bpm: e.target.value.replace(/\D/g, '') }))} />
+          </label>
         </div>
-        <input className={input} placeholder="Ambiance (ex. sombre, festif, mélancolique)" maxLength={40} value={f.mood} onChange={set('mood')} aria-label="Ambiance" />
-        <input className={input} placeholder="Mots-clés séparés par des virgules" maxLength={200} value={f.tags} onChange={set('tags')} aria-label="Mots-clés" />
-        <textarea className={`${input} resize-y`} rows={3} placeholder="Description (facultatif)" maxLength={1000} value={f.description} onChange={set('description')} aria-label="Description" />
       </section>
 
       <section className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-        <div>
-          <h2 className="font-bold text-white">Licences et prix (MRU)</h2>
-          <p className="text-xs text-gray-500">Active les licences que tu proposes. Une licence supérieure ne peut pas coûter moins cher qu’une licence inférieure. Tu reçois 60 % du prix de chaque vente.</p>
-        </div>
-        {TIERS.map((t) => (
-          <div key={t} className={`flex flex-wrap items-center gap-3 rounded-xl border p-3 ${lic[t].enabled ? 'border-violet-400/40 bg-violet-400/5' : 'border-white/10'}`}>
-            <label className="flex min-w-[140px] flex-1 items-center gap-2.5">
-              <input type="checkbox" className="h-4 w-4 accent-violet-400" checked={lic[t].enabled} onChange={(e) => setL(t, { enabled: e.target.checked })} />
-              <span><span className="block text-sm font-bold text-white">{TIER_NAME[t]}</span><span className="block text-xs text-gray-500">{HINT[t]}</span></span>
+        <h2 className="font-bold text-white">3. Prix</h2>
+        <label className="block text-sm text-gray-300">Prix du beat (MRU)
+          <input className={`${input} mt-1`} inputMode="numeric" required placeholder="Ex. 500" value={lic.BASIC.price} onChange={(e) => setLic((l) => ({ ...l, BASIC: { enabled: true, price: e.target.value.replace(/\D/g, '').slice(0, 7) } }))} />
+        </label>
+        <p className="text-xs text-gray-500">L’acheteur reçoit le fichier MP3 et le droit de l’utiliser pour 1 clip et 10 000 écoutes. Tu reçois 60 % du prix de chaque vente.</p>
+        <label className={`flex flex-wrap items-center gap-3 rounded-xl border p-3 ${lic.EXCLUSIVE.enabled ? 'border-violet-400/40 bg-violet-400/5' : 'border-white/10'}`}>
+          <span className="flex min-w-0 flex-1 items-center gap-2.5">
+            <input type="checkbox" className="h-4 w-4 flex-shrink-0 accent-violet-400" checked={lic.EXCLUSIVE.enabled} onChange={(e) => setL('EXCLUSIVE', { enabled: e.target.checked })} />
+            <span className="min-w-0"><span className="block text-sm font-bold text-white">Proposer aussi l’exclusivité</span><span className="block text-xs text-gray-500">Vendu une seule fois : le beat est retiré du site après la vente.</span></span>
+          </span>
+          {lic.EXCLUSIVE.enabled && <input className={`${input} w-full sm:w-36`} inputMode="numeric" placeholder="Prix exclusif" value={lic.EXCLUSIVE.price} onChange={(e) => setL('EXCLUSIVE', { price: e.target.value.replace(/\D/g, '').slice(0, 7) })} aria-label="Prix exclusif" />}
+        </label>
+      </section>
+
+      <section className="rounded-2xl border border-white/10 bg-white/[0.03]">
+        <button type="button" onClick={() => setAdvanced((a) => !a)} aria-expanded={advanced} className="flex w-full items-center justify-between gap-3 p-4 text-left">
+          <span><span className="block font-bold text-white">Options avancées</span><span className="block text-xs text-gray-500">Autres licences, stems, ta propre version d’écoute, tonalité, ambiance, mots-clés, description.</span></span>
+          <ChevronDown className={`h-5 w-5 flex-shrink-0 text-gray-400 transition ${advanced ? 'rotate-180' : ''}`} />
+        </button>
+        {advanced && (
+          <div className="space-y-4 border-t border-white/10 p-4">
+            <FileSlot label="Ta version d’écoute (avec ton tag vocal)" hint="MP3 ou WAV, 30 Mo max. Si tu en ajoutes une, elle remplace l’extrait automatique." kind="beatpreview" accept=".mp3,.wav" value={files.previewUploadId} onChange={setFile('previewUploadId')} optional />
+            <FileSlot label="Stems (pistes séparées)" hint="Un fichier ZIP, livré avec les licences Illimitée et Exclusive." kind="stems" accept=".zip" value={files.stemsUploadId} onChange={setFile('stemsUploadId')} optional />
+            <div>
+              <p className="text-sm font-semibold text-white">Autres licences</p>
+              <p className="mb-2 text-xs text-gray-500">Une licence supérieure ne peut pas coûter moins cher qu’une licence inférieure.</p>
+              <div className="space-y-2">
+                {['PREMIUM', 'UNLIMITED'].map((t) => (
+                  <div key={t} className={`flex flex-wrap items-center gap-3 rounded-xl border p-3 ${lic[t].enabled ? 'border-violet-400/40 bg-violet-400/5' : 'border-white/10'}`}>
+                    <label className="flex min-w-0 flex-1 items-center gap-2.5">
+                      <input type="checkbox" className="h-4 w-4 flex-shrink-0 accent-violet-400" checked={lic[t].enabled} onChange={(e) => setL(t, { enabled: e.target.checked })} />
+                      <span className="min-w-0"><span className="block text-sm font-bold text-white">{TIER_NAME[t]}</span><span className="block text-xs text-gray-500">{HINT[t]}</span></span>
+                    </label>
+                    <input className={`${input} w-full sm:w-32`} inputMode="numeric" placeholder="Prix" disabled={!lic[t].enabled} value={lic[t].price} onChange={(e) => setL(t, { price: e.target.value.replace(/\D/g, '').slice(0, 7) })} aria-label={`Prix ${TIER_NAME[t]}`} />
+                  </div>
+                ))}
+              </div>
+            </div>
+            <label className="block text-sm text-gray-300">Tonalité
+              <select className={`${input} mt-1`} value={f.musicKey} onChange={set('musicKey')}><option value="">Non précisée</option>{meta?.keys.map((k) => <option key={k}>{k}</option>)}</select>
             </label>
-            <input className={`${input} w-32`} inputMode="numeric" placeholder="Prix" disabled={!lic[t].enabled} value={lic[t].price} onChange={(e) => setL(t, { price: e.target.value.replace(/\D/g, '').slice(0, 7) })} aria-label={`Prix ${TIER_NAME[t]}`} />
+            <label className="block text-sm text-gray-300">Ambiance
+              <input className={`${input} mt-1`} placeholder="Ex. sombre, festif, mélancolique" maxLength={40} value={f.mood} onChange={set('mood')} />
+            </label>
+            <label className="block text-sm text-gray-300">Mots-clés
+              <input className={`${input} mt-1`} placeholder="Séparés par des virgules" maxLength={200} value={f.tags} onChange={set('tags')} />
+            </label>
+            <label className="block text-sm text-gray-300">Description
+              <textarea className={`${input} mt-1 resize-y`} rows={3} maxLength={1000} value={f.description} onChange={set('description')} />
+            </label>
+            <label className="flex items-center gap-2 text-sm text-gray-300"><input type="checkbox" className="accent-violet-400" checked={f.hidden} onChange={(e) => setF((x) => ({ ...x, hidden: e.target.checked }))} /> Ne pas publier tout de suite (brouillon)</label>
           </div>
-        ))}
+        )}
       </section>
 
-      <label className="flex items-center gap-2 text-sm text-gray-300"><input type="checkbox" className="accent-violet-400" checked={f.hidden} onChange={(e) => setF((x) => ({ ...x, hidden: e.target.checked }))} /> Masquer ce beat du catalogue (brouillon)</label>
       <p className="text-xs text-gray-500">En publiant, tu certifies être l’auteur de ce beat et avoir les droits sur tous les samples utilisés.</p>
       {error && <p className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-200">{error}</p>}
       {ok && <p className="flex items-center gap-2 text-sm text-emerald-300"><CheckCircle2 className="h-4 w-4" /> Beat enregistré.</p>}
-      <button disabled={busy || ok} className="w-full rounded-full bg-violet-400 py-3.5 font-bold text-black hover:bg-violet-300 disabled:opacity-50">{busy ? 'Enregistrement…' : id ? 'Enregistrer les modifications' : 'Publier le beat'}</button>
+      <button disabled={busy || ok} className="w-full rounded-full bg-violet-400 py-3.5 font-bold text-black hover:bg-violet-300 disabled:opacity-50">{busy ? (busyText || 'Enregistrement…') : id ? 'Enregistrer les modifications' : 'Publier le beat'}</button>
     </form>
   );
 }

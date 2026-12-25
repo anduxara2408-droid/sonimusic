@@ -13,6 +13,7 @@ import { useAuth } from '../context/AuthContext';
 import { usePlayer } from '../context/PlayerContext';
 import { Cover, SectionTitle, SongCard, SongRow } from '../components/SongItems';
 import Discography from '../components/artist/Discography';
+import BeatmakerShowcase from '../components/artist/BeatmakerShowcase';
 import MessageButton from '../components/chat/MessageButton';
 import CollabButton from '../components/studio/CollabButton';
 import TipButton from '../components/artist/TipButton';
@@ -56,7 +57,7 @@ const ArtistProfile = () => {
           <Cover src={artist.profilePic} alt={name} className="h-36 w-36 flex-shrink-0 rounded-full shadow-2xl ring-4 ring-black/40 sm:h-44 sm:w-44" />
           <div className="min-w-0 flex-1">
             <p className="flex flex-wrap items-center justify-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-400 sm:justify-start">
-              {artist.role === 'LABEL' ? 'Label' : 'Artiste'}{artist.community ? ` · ${artist.community}` : ''}
+              {artist.role === 'LABEL' ? 'Label' : artist.role === 'BEATMAKER' ? 'Beatmaker' : 'Artiste'}{artist.community ? ` · ${artist.community}` : ''}
               {artist.founder && <FounderInfo name={name} note={artist.founderNote} since={artist.founderSince} />}
             </p>
             <h1 className="mt-1 flex items-center justify-center gap-2 break-words text-3xl font-black text-white sm:justify-start sm:text-5xl">
@@ -101,6 +102,8 @@ const ArtistProfile = () => {
         <SectionTitle title="Populaires" />
         {popular.length === 0 ? <p className="text-sm text-gray-500">Aucun titre publié pour l'instant.</p> : popular.map((s, i) => <SongRow key={s.id} song={s} list={popular} rank={i + 1} />)}
       </section>
+
+      {artist.role === 'BEATMAKER' && <BeatmakerShowcase userId={artist.id} name={name} isMe={isMe} />}
 
       <Discography artistId={id} />
 

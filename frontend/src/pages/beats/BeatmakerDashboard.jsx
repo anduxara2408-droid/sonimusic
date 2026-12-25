@@ -11,34 +11,58 @@ const input = 'w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 te
 
 const Services = ({ userId }) => {
   const [list, setList] = useState(null);
-  const [msg, setMsg] = useState('');
+  const [msg, setMsg] = useState(null);
+  const [busy, setBusy] = useState(false);
   useEffect(() => { api.get(`/api/users/${userId}/services`).then(({ data }) => setList(data.map((s) => ({ ...s, priceFrom: s.priceFrom ?? '', deliveryDays: s.deliveryDays ?? '' })))).catch(() => setList([])); }, [userId]);
   if (!list) return null;
-  const upd = (i, k, v) => setList((l) => l.map((s, j) => (j === i ? { ...s, [k]: v } : s)));
+  const upd = (i, k, v) => { setMsg(null); setList((l) => l.map((s, j) => (j === i ? { ...s, [k]: v } : s))); };
   const save = async () => {
-    setMsg('');
-    try { await api.put('/api/beatmaker/services', { services: list }); setMsg('Services enregistrés.'); } catch (e) { setMsg(e.response?.data?.error || 'Enregistrement impossible.'); }
+    setMsg(null); setBusy(true);
+    try {
+      await api.put('/api/beatmaker/services', { services: list.filter((s) => String(s.title || '').trim()) });
+      const { data } = await api.get(`/api/users/${userId}/services`);
+      setList(data.map((s) => ({ ...s, priceFrom: s.priceFrom ?? '', deliveryDays: s.deliveryDays ?? '' })));
+      setMsg({ ok: true, text: data.length ? `C’est enregistré : ${data.length} service${data.length > 1 ? 's' : ''} visible${data.length > 1 ? 's' : ''} sur ton profil public.` : 'Aucun service sur ton profil.' });
+    } catch (e) { setMsg({ ok: false, text: e.response?.data?.error || 'Enregistrement impossible.' }); } finally { setBusy(false); }
   };
+  const lab = 'block text-xs font-semibold text-gray-300';
   return (
     <section className="mt-8 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
       <h2 className="font-bold text-white">Mes services</h2>
-      <p className="text-xs text-gray-500">Mixage, mastering, beat sur mesure, direction artistique… Affichés sur ton profil public.</p>
+      <p className="text-xs text-gray-500">Ce que tu proposes en plus de tes beats : mixage, mastering, beat sur mesure… Les artistes les voient sur ton profil public et te contactent par message.</p>
+      {list.length === 0 && <p className="mt-3 rounded-xl border border-dashed border-white/15 p-4 text-center text-sm text-gray-400">Tu n’as pas encore de service. Touche « Ajouter un service ».</p>}
       <div className="mt-3 space-y-3">
         {list.map((s, i) => (
-          <div key={i} className="grid grid-cols-1 gap-2 rounded-xl border border-white/10 p-3 sm:grid-cols-[1fr_110px_90px_auto]">
-            <input className={input} placeholder="Service" maxLength={80} value={s.title} onChange={(e) => upd(i, 'title', e.target.value)} aria-label="Service" />
-            <input className={input} placeholder="Dès (MRU)" inputMode="numeric" value={s.priceFrom} onChange={(e) => upd(i, 'priceFrom', e.target.value.replace(/\D/g, ''))} aria-label="Prix à partir de" />
-            <input className={input} placeholder="Jours" inputMode="numeric" value={s.deliveryDays} onChange={(e) => upd(i, 'deliveryDays', e.target.value.replace(/\D/g, ''))} aria-label="Délai en jours" />
-            <button type="button" onClick={() => setList((l) => l.filter((_, j) => j !== i))} className="p-2 text-gray-500 hover:text-red-400" aria-label="Supprimer"><Trash2 className="h-4 w-4" /></button>
-            <textarea className={`${input} sm:col-span-4`} rows={2} placeholder="Description" maxLength={500} value={s.description || ''} onChange={(e) => upd(i, 'description', e.target.value)} aria-label="Description" />
+          <div key={s.id || `n${i}`} className="space-y-3 rounded-xl border border-white/10 p-3">
+            <div className="flex items-start gap-2">
+              <label className="min-w-0 flex-1"><span className={lab}>Nom du service</span>
+                <input className={`${input} mt-1`} placeholder="Ex. Mixage d’un titre" maxLength={80} value={s.title} onChange={(e) => upd(i, 'title', e.target.value)} />
+              </label>
+              <button type="button" onClick={() => { setMsg(null); setList((l) => l.filter((_, j) => j !== i)); }} className="mt-5 flex-shrink-0 p-2 text-gray-500 hover:text-red-400" aria-label="Supprimer ce service"><Trash2 className="h-4 w-4" /></button>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="min-w-0"><span className={lab}>Prix à partir de (MRU)</span>
+                <input className={`${input} mt-1`} inputMode="numeric" placeholder="Ex. 400" value={s.priceFrom} onChange={(e) => upd(i, 'priceFrom', e.target.value.replace(/\D/g, ''))} />
+              </label>
+              <label className="min-w-0"><span className={lab}>Délai de livraison (jours)</span>
+                <input className={`${input} mt-1`} inputMode="numeric" placeholder="Ex. 5" value={s.deliveryDays} onChange={(e) => upd(i, 'deliveryDays', e.target.value.replace(/\D/g, ''))} />
+              </label>
+            </div>
+            <label className="block"><span className={lab}>Description</span>
+              <textarea className={`${input} mt-1`} rows={2} placeholder="Ce que tu fais, ce que le client reçoit…" maxLength={500} value={s.description || ''} onChange={(e) => upd(i, 'description', e.target.value)} />
+            </label>
           </div>
         ))}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        {list.length < 12 && <button type="button" onClick={() => setList((l) => [...l, { title: '', description: '', priceFrom: '', deliveryDays: '' }])} className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/15"><Plus className="h-3.5 w-3.5" /> Ajouter un service</button>}
-        <button type="button" onClick={save} className="rounded-full bg-violet-400 px-4 py-1.5 text-xs font-bold text-black hover:bg-violet-300">Enregistrer</button>
-        {msg && <span className="text-xs text-gray-300">{msg}</span>}
+        {list.length < 12 && <button type="button" onClick={() => { setMsg(null); setList((l) => [...l, { title: '', description: '', priceFrom: '', deliveryDays: '' }]); }} className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-2 text-xs font-bold text-white hover:bg-white/15"><Plus className="h-3.5 w-3.5" /> Ajouter un service</button>}
+        <button type="button" onClick={save} disabled={busy} className="rounded-full bg-violet-400 px-4 py-2 text-xs font-bold text-black hover:bg-violet-300 disabled:opacity-50">{busy ? 'Enregistrement…' : 'Enregistrer'}</button>
       </div>
+      {msg && (
+        <p className={`mt-3 break-words text-sm ${msg.ok ? 'text-emerald-300' : 'text-red-300'}`}>
+          {msg.text} {msg.ok && userId && <Link to={`/artist/${userId}`} className="font-semibold underline">Voir mon profil public</Link>}
+        </p>
+      )}
     </section>
   );
 };
