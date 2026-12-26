@@ -3,6 +3,7 @@ import { Check, X } from 'lucide-react';
 
 const ROWS = [
   ['youtube', 'YouTube et réseaux sociaux'],
+  ['monetize', 'Gagner de l’argent avec les vidéos YouTube'],
   ['streaming', 'Spotify, Apple Music et autres plateformes'],
   ['live', 'Concerts et spectacles'],
   ['radio', 'Radio'],

@@ -109,7 +109,7 @@ export default function BeatPage() {
           {b.owner && <p className="mt-1 text-sm text-gray-400">Voici ta page telle qu’un acheteur la voit. Pour changer les prix ou les droits, utilise « Modifier ce beat ».</p>}
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             {b.licenses.map((l) => {
-              const t = meta?.tiers?.[l.tier];
+              const t = l;
               const lower = !b.owner && RANK.indexOf(l.tier) <= best;
               const free = l.tier === 'FREE';
               return (
@@ -125,8 +125,8 @@ export default function BeatPage() {
             })}
           </div>
 
-          {chosen && meta?.tiers?.[chosen.tier]?.use && <div className="mt-4"><UsageRights use={meta.tiers[chosen.tier].use} title={isFreeSel ? 'Ce que tu peux faire avec le téléchargement gratuit' : `Ce que tu peux faire avec la licence ${TIER_NAME[chosen.tier]}`} /></div>}
-          {isFreeSel && hasPaid && <p className="mt-2 text-xs text-amber-200">Pour mettre ta chanson sur Spotify ou les autres plateformes, choisis une licence payante.</p>}
+          {chosen?.use && <div className="mt-4"><UsageRights use={chosen.use} title={isFreeSel ? 'Ce que tu peux faire avec le téléchargement gratuit' : `Ce que tu peux faire avec la licence ${TIER_NAME[chosen.tier]}`} /></div>}
+          {isFreeSel && hasPaid && !chosen.use?.streaming && <p className="mt-2 text-xs text-amber-200">Pour mettre ta chanson sur Spotify ou les autres plateformes, choisis une licence payante.</p>}
 
           {!b.owner && (
             <>

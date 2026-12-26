@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS "BeatLicense" (
   enabled   BOOLEAN NOT NULL DEFAULT true,
   UNIQUE ("beatId", tier)
 );
+ALTER TABLE "BeatLicense" ADD COLUMN IF NOT EXISTS rights JSONB;
 CREATE TABLE IF NOT EXISTS "BeatPurchase" (
   id            SERIAL PRIMARY KEY,
   number        TEXT NOT NULL UNIQUE,
@@ -115,6 +116,53 @@ export const COMMON_TERMS = [
   'La licence est personnelle : elle ne se transfère pas à un autre artiste sans accord écrit du beatmaker.',
   'Le numéro de licence et la référence de commande prouvent l’achat.',
 ];
+
+// ---------- Droits d'usage choisis par le beatmaker ----------
+// Chaque licence d'un beat porte ses droits (cases cochées par le beatmaker). Sans choix, on utilise les valeurs par défaut du palier.
+const FILE_LINE = {
+  FREE: 'Téléchargement gratuit du fichier fourni par le beatmaker (souvent avec son tag vocal).',
+  BASIC: 'Fichier MP3 sans tag vocal.',
+  PREMIUM: 'Fichier principal (WAV ou MP3, selon l’envoi du beatmaker) sans tag vocal.',
+  UNLIMITED: 'Fichier principal sans tag vocal, et pistes séparées (stems) si le beatmaker les a fournies.',
+  EXCLUSIVE: 'Tous les fichiers disponibles, stems compris s’ils ont été fournis.',
+};
+export const defaultRights = (tier) => {
+  const t = TIERS[tier];
+  return { streaming: Boolean(t.use.streaming), monetize: Boolean(t.use.streaming), live: Boolean(t.use.live), radio: Boolean(t.use.radio), tv: Boolean(t.use.tv), streams: t.streams, clips: t.clips };
+};
+const intOr = (v, min, max, fallback) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= min && n <= max ? n : fallback; };
+export function normalizeRights(tier, raw) {
+  const d = defaultRights(tier);
+  const r = raw && typeof raw === 'object' ? raw : {};
+  const b = (k) => (typeof r[k] === 'boolean' ? r[k] : d[k]);
+  if (tier === 'FREE') {
+    const dist = typeof r.streaming === 'boolean' ? r.streaming : false;
+    return { streaming: dist, monetize: dist, live: dist, radio: false, tv: false, streams: dist ? null : 0, clips: null };
+  }
+  if (tier === 'EXCLUSIVE') return { streaming: true, monetize: true, live: true, radio: true, tv: true, streams: null, clips: null };
+  const streaming = b('streaming');
+  const streams = tier === 'UNLIMITED' ? null : (streaming ? (r.streams === null ? null : intOr(r.streams, 1000, 100_000_000, d.streams)) : 0);
+  const clips = tier === 'UNLIMITED' ? null : (r.clips === null ? null : intOr(r.clips, 1, 100, d.clips));
+  return { streaming, monetize: b('monetize'), live: b('live'), radio: b('radio'), tv: b('tv'), streams, clips };
+}
+const fr = (n) => Number(n).toLocaleString('fr-FR');
+// Texte du contrat, les droits d'usage et les limites, à partir des droits choisis.
+export function describeLicense(tier, rawRights) {
+  const t = TIERS[tier];
+  const rights = normalizeRights(tier, rawRights);
+  const terms = [FILE_LINE[tier], 'Tu peux poser ta voix dessus et publier le morceau sur YouTube et les réseaux sociaux.'];
+  terms.push(rights.monetize ? 'La monétisation YouTube est autorisée.' : 'Sans monétisation : tu ne peux pas gagner d’argent avec les vidéos.');
+  if (rights.streaming) terms.push(`Distribution autorisée sur Spotify, Apple Music, Deezer, Boomplay et les autres plateformes${rights.streams === null ? ', sans limite d’écoutes.' : ` jusqu’à ${fr(rights.streams)} écoutes cumulées.`}`);
+  else terms.push('Interdit : distribuer le morceau sur Spotify, Apple Music, Deezer, Boomplay ou toute autre plateforme de streaming ou de vente.');
+  if (tier !== 'FREE') terms.push(rights.clips === null ? 'Clips vidéo illimités.' : `${rights.clips} clip${rights.clips > 1 ? 's' : ''} vidéo.`);
+  terms.push(rights.live ? 'Concerts et spectacles autorisés.' : 'Concerts et spectacles : non inclus.');
+  terms.push(rights.radio ? 'Radio autorisée.' : 'Radio : non incluse.');
+  if (tier !== 'FREE' && tier !== 'BASIC') terms.push(rights.tv ? 'Télévision autorisée.' : 'Télévision : non incluse.');
+  if (tier === 'FREE') terms.push('Interdit : vendre le fichier du beat ou le déclarer comme sa propre composition.');
+  if (tier === 'EXCLUSIVE') terms.push(...t.terms.slice(2).filter((x) => /retiré|avant l’achat/.test(x)));
+  else terms.push('Licence non exclusive : le beatmaker peut vendre ce beat à d’autres artistes.');
+  return { rights, use: { youtube: true, social: true, streaming: rights.streaming, monetize: rights.monetize, live: rights.live, radio: rights.radio, tv: rights.tv }, streams: rights.streams, clips: rights.clips, terms };
+}
 const TIER_ORDER = ['FREE', 'BASIC', 'PREMIUM', 'UNLIMITED', 'EXCLUSIVE'];
 export const BEAT_GENRES = ['Afrobeat', 'Trap', 'Hip-hop', 'Rap', 'Drill', 'Dancehall', 'Coupé-décalé', 'Mbalax', 'Traditionnel soninké', 'RnB', 'Afro-pop', 'Zouk', 'Gospel', 'Autre'];
 const KEYS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'].flatMap((k) => [`${k} maj`, `${k} min`]);
@@ -134,8 +182,9 @@ const mediaPath = (id) => (id ? `/api/media/${id}` : null);
 // Copie des conditions au moment de l'achat : un changement ultérieur ne modifie jamais un contrat déjà conclu.
 const beatSnapshot = (lic, buyer, buyerId, orderRef, price) => {
   const t = TIERS[lic.tier];
+  const d = describeLicense(lic.tier, lic.rights);
   return {
-    tier: lic.tier, tierName: t.name, terms: t.terms, common: COMMON_TERMS, streams: t.streams, clips: t.clips, exclusive: t.exclusive, use: t.use, free: Boolean(t.free),
+    tier: lic.tier, tierName: t.name, terms: d.terms, common: COMMON_TERMS, streams: d.streams, clips: d.clips, exclusive: t.exclusive, use: d.use, rights: d.rights, free: Boolean(t.free),
     stems: Boolean(lic.stemsUploadId) && t.files.includes('STEMS'),
     beat: { title: lic.title, bpm: lic.bpm, key: lic.musicKey, genre: lic.genre },
     beatmaker: { id: lic.beatmakerId, name: lic.beatmakerName },
@@ -213,7 +262,7 @@ export function registerBeatRoutes(app, { pool, authenticateToken, optionalAuth,
       if (!v || !v.enabled) continue;
       const price = tier === 'FREE' ? 0 : Math.round(Number(v.price));
       if (tier !== 'FREE' && (!Number.isFinite(price) || price < MIN_PRICE || price > MAX_PRICE)) return { error: `Prix de la licence ${TIERS[tier].name} : entre ${MIN_PRICE} et ${MAX_PRICE.toLocaleString('fr-FR')} MRU.` };
-      out.push({ tier, price });
+      out.push({ tier, price, rights: normalizeRights(tier, v.rights) });
     }
     if (!out.length) return { error: 'Choisis « Gratuit » ou indique un prix.' };
     for (let i = 1; i < out.length; i += 1) {
@@ -250,8 +299,8 @@ export function registerBeatRoutes(app, { pool, authenticateToken, optionalAuth,
   const BEAT_COLS = `b.id, b.title, b.genre, b.bpm, b."musicKey", b.mood, b.tags, b.description, b.duration, b.status, b.plays, b."createdAt",
     b."coverUploadId", (b."stemsUploadId" IS NOT NULL) AS "hasStems", b."beatmakerId",
     COALESCE(u."artistName", u.name) AS "beatmakerName", u.handle AS "beatmakerHandle", u."profilePic" AS "beatmakerPic",
-    (SELECT json_agg(json_build_object('id', l.id, 'tier', l.tier, 'price', l.price) ORDER BY l.price) FROM "BeatLicense" l WHERE l."beatId" = b.id AND l.enabled) AS licenses`;
-  const shape = (b) => ({ ...b, cover: mediaPath(b.coverUploadId), coverUploadId: undefined, licenses: b.licenses || [], priceFrom: (b.licenses || []).filter((l) => l.tier !== 'FREE')[0]?.price || null, free: (b.licenses || []).some((l) => l.tier === 'FREE') });
+    (SELECT json_agg(json_build_object('id', l.id, 'tier', l.tier, 'price', l.price, 'rights', l.rights) ORDER BY l.price) FROM "BeatLicense" l WHERE l."beatId" = b.id AND l.enabled) AS licenses`;
+  const shape = (b) => ({ ...b, cover: mediaPath(b.coverUploadId), coverUploadId: undefined, licenses: (b.licenses || []).map(({ rights, ...l }) => ({ ...l, ...describeLicense(l.tier, rights) })), freeDistribution: (b.licenses || []).some((l) => l.tier === 'FREE' && normalizeRights('FREE', l.rights).streaming), priceFrom: (b.licenses || []).filter((l) => l.tier !== 'FREE')[0]?.price || null, free: (b.licenses || []).some((l) => l.tier === 'FREE') });
 
   // ---------- Catalogue public ----------
   app.get('/api/beats', optionalAuth, wrap(async (req, res) => {
@@ -273,7 +322,7 @@ export function registerBeatRoutes(app, { pool, authenticateToken, optionalAuth,
     res.json({ beats: rows.slice(0, 30).map(shape), more: rows.length > 30, genres: BEAT_GENRES });
   }));
 
-  app.get('/api/beats/meta', (req, res) => res.json({ genres: BEAT_GENRES, keys: KEYS, tiers: TIERS, common: COMMON_TERMS, order: TIER_ORDER, minPrice: MIN_PRICE }));
+  app.get('/api/beats/meta', (req, res) => res.json({ genres: BEAT_GENRES, keys: KEYS, tiers: Object.fromEntries(TIER_ORDER.map((k) => [k, { ...TIERS[k], ...describeLicense(k, null) }])), common: COMMON_TERMS, order: TIER_ORDER, minPrice: MIN_PRICE }));
 
   app.get('/api/beats/:id(\\d+)', optionalAuth, wrap(async (req, res) => {
     const b = (await pool.query(`SELECT ${BEAT_COLS} FROM "Beat" b JOIN "User" u ON u.id = b."beatmakerId" WHERE b.id = $1`, [toId(req.params.id)])).rows[0];
@@ -391,8 +440,8 @@ export function registerBeatRoutes(app, { pool, authenticateToken, optionalAuth,
       await client.query(`UPDATE "BeatLicense" SET enabled = false WHERE "beatId" = $1`, [beat.id]);
       for (const l of lic.list) {
         await client.query(
-          `INSERT INTO "BeatLicense" ("beatId", tier, price, enabled) VALUES ($1,$2,$3,true) ON CONFLICT ("beatId", tier) DO UPDATE SET price = EXCLUDED.price, enabled = true`,
-          [beat.id, l.tier, l.price],
+          `INSERT INTO "BeatLicense" ("beatId", tier, price, enabled, rights) VALUES ($1,$2,$3,true,$4) ON CONFLICT ("beatId", tier) DO UPDATE SET price = EXCLUDED.price, enabled = true, rights = EXCLUDED.rights`,
+          [beat.id, l.tier, l.price, JSON.stringify(l.rights)],
         );
       }
       await client.query('COMMIT');
@@ -408,8 +457,8 @@ export function registerBeatRoutes(app, { pool, authenticateToken, optionalAuth,
   app.get('/api/beatmaker/beats/:id', authenticateToken, requireBeatmaker, wrap(async (req, res) => {
     const b = (await pool.query(`SELECT * FROM "Beat" WHERE id = $1 AND "beatmakerId" = $2 AND status <> 'DELETED'`, [toId(req.params.id), req.maker.id])).rows[0];
     if (!b) return res.status(404).json({ error: 'Beat introuvable' });
-    const lic = (await pool.query(`SELECT tier, price, enabled FROM "BeatLicense" WHERE "beatId" = $1`, [b.id])).rows;
-    res.json({ ...b, cover: mediaPath(b.coverUploadId), licenses: Object.fromEntries(lic.map((l) => [l.tier, { price: l.price, enabled: l.enabled }])) });
+    const lic = (await pool.query(`SELECT tier, price, enabled, rights FROM "BeatLicense" WHERE "beatId" = $1`, [b.id])).rows;
+    res.json({ ...b, cover: mediaPath(b.coverUploadId), licenses: Object.fromEntries(lic.map((l) => [l.tier, { price: l.price, enabled: l.enabled, rights: normalizeRights(l.tier, l.rights) }])) });
   }));
   // Suppression : le beat disparaît du catalogue, les fichiers restent pour les acheteurs.
   app.delete('/api/beatmaker/beats/:id', authenticateToken, requireBeatmaker, wrap(async (req, res) => {
