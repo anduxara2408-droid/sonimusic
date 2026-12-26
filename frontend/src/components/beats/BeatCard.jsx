@@ -20,7 +20,7 @@ export const PlayBtn = ({ id, size = 'h-12 w-12' }) => {
 
 export const PriceTag = ({ b }) => {
   const paid = b.priceFrom != null;
-  if (b.free && !paid) return <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-300">Gratuit</span>;
+  if (b.free && !paid) return <span className="flex flex-col items-end gap-0.5"><span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-300">Gratuit</span><span className="text-[10px] text-gray-400">{b.freeDistribution ? 'Spotify permis' : 'YouTube seulement'}</span></span>;
   if (!paid) return null;
   return (
     <span className="flex flex-col items-end gap-0.5">
