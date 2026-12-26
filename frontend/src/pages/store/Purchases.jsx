@@ -25,11 +25,11 @@ const OwnedBeat = ({ p }) => {
         <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-600/40 to-fuchsia-700/40"><Music className="h-6 w-6 text-white" /></span>
         <div className="min-w-0 flex-1">
           <Link to={p.beatId ? `/beat/${p.beatId}` : '#'} className="block truncate font-semibold text-white hover:underline">{p.snapshot.beat.title}</Link>
-          <p className="truncate text-xs text-gray-400">Licence {p.snapshot.tierName} · Prod. {p.snapshot.beatmaker.name} · N° {p.number}</p>
+          <p className="truncate text-xs text-gray-400">{p.tier === 'FREE' ? 'Téléchargement gratuit (YouTube seulement)' : `Licence ${p.snapshot.tierName}`} · Prod. {p.snapshot.beatmaker.name} · N° {p.number}</p>
         </div>
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" onClick={load} className="inline-flex items-center gap-1.5 rounded-full bg-amber-500 px-4 py-2 text-xs font-bold text-black hover:bg-amber-400"><Upload className="h-3.5 w-3.5 rotate-180" /> Obtenir mes fichiers</button>
+        <button type="button" onClick={load} className="inline-flex items-center gap-1.5 rounded-full bg-amber-500 px-4 py-2 text-xs font-bold text-black hover:bg-amber-400"><Upload className="h-3.5 w-3.5 rotate-180" /> {p.tier === 'FREE' ? 'Télécharger le fichier' : 'Obtenir mes fichiers'}</button>
         <Link to={`/licence/${p.number}`} className="inline-flex items-center gap-1.5 rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-white hover:bg-white/10"><Album className="h-3.5 w-3.5" /> Contrat de licence</Link>
       </div>
       {files && <div className="mt-3 flex flex-wrap gap-2">{files.map((f) => <a key={f.label} href={f.url} className="rounded-full bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25">{f.label}</a>)}<span className="self-center text-[11px] text-gray-500">Liens valables 15 minutes.</span></div>}

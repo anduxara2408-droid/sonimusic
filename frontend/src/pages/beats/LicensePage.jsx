@@ -24,7 +24,7 @@ export default function LicensePage() {
         <p className="text-sm text-gray-600">N° {l.number} · {new Date(l.createdAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
         <dl className="mt-6 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
           <div><dt className="text-xs text-gray-500">Beat</dt><dd className="font-semibold">{l.beat.title}{l.beat.bpm ? ` · ${l.beat.bpm} BPM` : ''}{l.beat.key ? ` · ${l.beat.key}` : ''}</dd></div>
-          <div><dt className="text-xs text-gray-500">Prix payé</dt><dd className="font-semibold">{mru(l.price)}</dd></div>
+          <div><dt className="text-xs text-gray-500">Prix</dt><dd className="font-semibold">{Number(l.price) ? mru(l.price) : 'Gratuit'}</dd></div>
           <div><dt className="text-xs text-gray-500">Concédant (beatmaker)</dt><dd className="font-semibold">{l.beatmaker.name}</dd></div>
           <div><dt className="text-xs text-gray-500">Licencié (acheteur)</dt><dd className="font-semibold">{l.buyer.name}</dd></div>
           <div><dt className="text-xs text-gray-500">Commande</dt><dd className="font-semibold">{l.orderRef}</dd></div>

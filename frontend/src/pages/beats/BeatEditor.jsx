@@ -1,15 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { CheckCircle2, ChevronDown, Loader, Upload } from 'lucide-react';
+import { CheckCircle2, ChevronDown, Loader, Upload, Check, X } from 'lucide-react';
 import api from '../../lib/api';
 import { uploadFile, errorMessage } from '../../lib/upload';
 import { AUDIO_ACCEPT } from '../../lib/autoFix';
 import { decodeFile, makePreview } from '../../lib/mediaChecks';
 import { TIER_NAME } from '../../components/beats/BeatCard';
 
-const TIERS = ['BASIC', 'PREMIUM', 'UNLIMITED', 'EXCLUSIVE'];
+const TIERS = ['FREE', 'BASIC', 'PREMIUM', 'UNLIMITED', 'EXCLUSIVE'];
 const HINT = {
-  BASIC: 'MP3, 10 000 écoutes, 1 clip', PREMIUM: 'WAV/MP3, 100 000 écoutes, 3 clips', UNLIMITED: 'Tout illimité, stems inclus (si fournis)', EXCLUSIVE: 'Vendu une seule fois, beat retiré après',
+  BASIC: 'MP3, YouTube + Spotify et plateformes (10 000 écoutes, 1 clip)', PREMIUM: 'WAV/MP3, 100 000 écoutes, 3 clips', UNLIMITED: 'Tout illimité, stems inclus (si fournis)', EXCLUSIVE: 'Vendu une seule fois, beat retiré après',
 };
 const input = 'w-full rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-white placeholder-gray-500 outline-none focus:border-violet-400';
 
@@ -57,10 +57,11 @@ export default function BeatEditor() {
   const navigate = useNavigate();
   const [meta, setMeta] = useState(null);
   const [f, setF] = useState({ title: '', genre: '', bpm: '', musicKey: '', mood: '', tags: '', description: '', hidden: false });
-  const [files, setFiles] = useState({ previewUploadId: null, masterUploadId: null, stemsUploadId: null, coverUploadId: null });
-  const [lic, setLic] = useState({ BASIC: { enabled: true, price: '' }, PREMIUM: { enabled: false, price: '' }, UNLIMITED: { enabled: false, price: '' }, EXCLUSIVE: { enabled: false, price: '' } });
+  const [files, setFiles] = useState({ previewUploadId: null, masterUploadId: null, stemsUploadId: null, coverUploadId: null, freeUploadId: null });
+  const [lic, setLic] = useState({ FREE: { enabled: false }, BASIC: { enabled: true, price: '' }, PREMIUM: { enabled: false, price: '' }, UNLIMITED: { enabled: false, price: '' }, EXCLUSIVE: { enabled: false, price: '' } });
   const [loading, setLoading] = useState(Boolean(id));
   const [advanced, setAdvanced] = useState(false);
+  const [mode, setMode] = useState('PAID');
   const bufferRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -72,8 +73,10 @@ export default function BeatEditor() {
     if (!id) return;
     api.get(`/api/beatmaker/beats/${id}`).then(({ data: b }) => {
       setF({ title: b.title, genre: b.genre || '', bpm: b.bpm || '', musicKey: b.musicKey || '', mood: b.mood || '', tags: (b.tags || []).join(', '), description: b.description || '', hidden: b.status === 'HIDDEN' });
-      setFiles({ previewUploadId: b.previewUploadId, masterUploadId: b.masterUploadId, stemsUploadId: b.stemsUploadId, coverUploadId: b.coverUploadId });
+      setFiles({ previewUploadId: b.previewUploadId, masterUploadId: b.masterUploadId, stemsUploadId: b.stemsUploadId, coverUploadId: b.coverUploadId, freeUploadId: b.freeUploadId || null });
+      setMode(b.licenses.FREE?.enabled && !b.licenses.BASIC?.enabled && !b.licenses.PREMIUM?.enabled && !b.licenses.UNLIMITED?.enabled && !b.licenses.EXCLUSIVE?.enabled ? 'FREE' : 'PAID');
       setLic((l) => Object.fromEntries(TIERS.map((t) => [t, b.licenses[t]?.enabled ? { enabled: true, price: b.licenses[t].price } : { ...l[t], enabled: false }])));
+      setLic((l) => ({ ...l, FREE: { enabled: Boolean(b.licenses.FREE?.enabled) } }));
       if (b.musicKey || b.mood || (b.tags || []).length || b.description || b.stemsUploadId || b.licenses?.PREMIUM?.enabled || b.licenses?.UNLIMITED?.enabled) setAdvanced(true);
     }).catch(() => setError('Beat introuvable.')).finally(() => setLoading(false));
   }, [id]);
@@ -86,8 +89,10 @@ export default function BeatEditor() {
     e.preventDefault();
     setError(''); setBusy(true);
     try {
+      const freeOnly = mode === 'FREE';
       const price = Number(lic.BASIC.price);
-      if (!lic.BASIC.enabled || !price) { setError('Indique le prix de ton beat.'); setBusy(false); return; }
+      if (!freeOnly && (!lic.BASIC.enabled || !price)) { setError('Indique le prix de ton beat.'); setBusy(false); return; }
+      if ((freeOnly || lic.FREE.enabled) && !files.freeUploadId) { setError('Ajoute le fichier gratuit (avec ton tag vocal) : c’est lui que les gens téléchargent.'); setBusy(false); return; }
       if (!files.masterUploadId) { setError('Choisis le fichier de ton beat.'); setBusy(false); return; }
       let previewUploadId = files.previewUploadId;
       if (!previewUploadId) {
@@ -103,7 +108,10 @@ export default function BeatEditor() {
         setFiles((x) => ({ ...x, previewUploadId }));
         setBusyText('');
       }
-      const body = { ...f, ...files, previewUploadId, licenses: lic };
+      const licenses = freeOnly
+        ? { FREE: { enabled: true }, BASIC: { enabled: false }, PREMIUM: { enabled: false }, UNLIMITED: { enabled: false }, EXCLUSIVE: { enabled: false } }
+        : lic;
+      const body = { ...f, ...files, previewUploadId, licenses, freeUploadId: licenses.FREE.enabled ? files.freeUploadId : null };
       if (id) await api.put(`/api/beatmaker/beats/${id}`, body); else await api.post('/api/beatmaker/beats', body);
       setOk(true);
       setTimeout(() => navigate('/beatmaker'), 900);
@@ -141,18 +149,51 @@ export default function BeatEditor() {
       </section>
 
       <section className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-        <h2 className="font-bold text-white">3. Prix</h2>
-        <label className="block text-sm text-gray-300">Prix du beat (MRU)
-          <input className={`${input} mt-1`} inputMode="numeric" required placeholder="Ex. 500" value={lic.BASIC.price} onChange={(e) => setLic((l) => ({ ...l, BASIC: { enabled: true, price: e.target.value.replace(/\D/g, '').slice(0, 7) } }))} />
-        </label>
-        <p className="text-xs text-gray-500">L’acheteur reçoit le fichier MP3 et le droit de l’utiliser pour 1 clip et 10 000 écoutes. Tu reçois 60 % du prix de chaque vente.</p>
-        <label className={`flex flex-wrap items-center gap-3 rounded-xl border p-3 ${lic.EXCLUSIVE.enabled ? 'border-violet-400/40 bg-violet-400/5' : 'border-white/10'}`}>
-          <span className="flex min-w-0 flex-1 items-center gap-2.5">
-            <input type="checkbox" className="h-4 w-4 flex-shrink-0 accent-violet-400" checked={lic.EXCLUSIVE.enabled} onChange={(e) => setL('EXCLUSIVE', { enabled: e.target.checked })} />
-            <span className="min-w-0"><span className="block text-sm font-bold text-white">Proposer aussi l’exclusivité</span><span className="block text-xs text-gray-500">Vendu une seule fois : le beat est retiré du site après la vente.</span></span>
-          </span>
-          {lic.EXCLUSIVE.enabled && <input className={`${input} w-full sm:w-36`} inputMode="numeric" placeholder="Prix exclusif" value={lic.EXCLUSIVE.price} onChange={(e) => setL('EXCLUSIVE', { price: e.target.value.replace(/\D/g, '').slice(0, 7) })} aria-label="Prix exclusif" />}
-        </label>
+        <h2 className="font-bold text-white">3. Gratuit ou payant ?</h2>
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Type de beat">
+          {[['PAID', 'Payant', 'Les artistes achètent une licence'], ['FREE', 'Gratuit', 'Téléchargement gratuit, YouTube seulement']].map(([k, t, d]) => (
+            <button key={k} type="button" role="radio" aria-checked={mode === k} onClick={() => setMode(k)}
+              className={`min-w-0 rounded-xl border p-3 text-left ${mode === k ? (k === 'FREE' ? 'border-emerald-400 bg-emerald-400/10' : 'border-amber-400 bg-amber-400/10') : 'border-white/10 hover:border-white/25'}`}>
+              <span className="block font-bold text-white">{t}</span><span className="block text-xs text-gray-400">{d}</span>
+            </button>
+          ))}
+        </div>
+
+        {mode === 'PAID' && (
+          <>
+            <label className="block text-sm text-gray-300">Prix du beat (MRU)
+              <input className={`${input} mt-1`} inputMode="numeric" required placeholder="Ex. 500" value={lic.BASIC.price} onChange={(e) => setLic((l) => ({ ...l, BASIC: { enabled: true, price: e.target.value.replace(/\D/g, '').slice(0, 7) } }))} />
+            </label>
+            <div className="rounded-xl border border-white/10 bg-black/20 p-3 text-xs text-gray-300">
+              <p className="mb-1.5 font-bold text-white">Ce que l’acheteur peut faire avec la licence de base</p>
+              <p className="flex items-center gap-2"><Check className="h-4 w-4 flex-shrink-0 text-emerald-400" /> YouTube et réseaux sociaux</p>
+              <p className="flex items-center gap-2"><Check className="h-4 w-4 flex-shrink-0 text-emerald-400" /> Spotify, Apple Music et autres plateformes (10 000 écoutes, 1 clip)</p>
+              <p className="flex items-center gap-2"><X className="h-4 w-4 flex-shrink-0 text-red-400" /> Concerts et radio : il faut une licence supérieure</p>
+              <p className="mt-1.5 text-gray-500">Tu reçois 60 % du prix de chaque vente.</p>
+            </div>
+            <label className={`flex flex-wrap items-center gap-3 rounded-xl border p-3 ${lic.EXCLUSIVE.enabled ? 'border-violet-400/40 bg-violet-400/5' : 'border-white/10'}`}>
+              <span className="flex min-w-0 flex-1 items-center gap-2.5">
+                <input type="checkbox" className="h-4 w-4 flex-shrink-0 accent-violet-400" checked={lic.EXCLUSIVE.enabled} onChange={(e) => setL('EXCLUSIVE', { enabled: e.target.checked })} />
+                <span className="min-w-0"><span className="block text-sm font-bold text-white">Proposer aussi l’exclusivité</span><span className="block text-xs text-gray-500">Vendu une seule fois : le beat est retiré de la vente après l’achat.</span></span>
+              </span>
+              {lic.EXCLUSIVE.enabled && <input className={`${input} w-full sm:w-36`} inputMode="numeric" placeholder="Prix exclusif" value={lic.EXCLUSIVE.price} onChange={(e) => setL('EXCLUSIVE', { price: e.target.value.replace(/\D/g, '').slice(0, 7) })} aria-label="Prix exclusif" />}
+            </label>
+            <label className={`flex items-center gap-2.5 rounded-xl border p-3 ${lic.FREE.enabled ? 'border-emerald-400/40 bg-emerald-400/5' : 'border-white/10'}`}>
+              <input type="checkbox" className="h-4 w-4 flex-shrink-0 accent-emerald-400" checked={lic.FREE.enabled} onChange={(e) => setL('FREE', { enabled: e.target.checked })} />
+              <span className="min-w-0"><span className="block text-sm font-bold text-white">Proposer aussi un téléchargement gratuit</span><span className="block text-xs text-gray-500">Pour YouTube seulement. Cela attire les artistes, qui achètent ensuite pour Spotify.</span></span>
+            </label>
+          </>
+        )}
+
+        {(mode === 'FREE' || lic.FREE.enabled) && (
+          <div className="space-y-2 rounded-xl border border-emerald-400/30 bg-emerald-400/5 p-3">
+            <p className="text-sm font-bold text-emerald-200">Beat gratuit : ce que les gens ont le droit de faire</p>
+            <p className="flex items-center gap-2 text-xs text-gray-200"><Check className="h-4 w-4 flex-shrink-0 text-emerald-400" /> Poser leur voix et publier sur YouTube et les réseaux sociaux</p>
+            <p className="flex items-center gap-2 text-xs text-gray-200"><X className="h-4 w-4 flex-shrink-0 text-red-400" /> Distribuer sur Spotify, Apple Music, Deezer et autres plateformes</p>
+            <p className="flex items-center gap-2 text-xs text-gray-200"><X className="h-4 w-4 flex-shrink-0 text-red-400" /> Vendre ou gagner de l’argent avec la chanson</p>
+            <FileSlot label="Fichier gratuit (avec ton tag vocal)" hint="MP3 ou WAV, 30 Mo max. Les gens téléchargent ce fichier, pas ton beat original." kind="beatpreview" accept=".mp3,.wav" value={files.freeUploadId} onChange={setFile('freeUploadId')} />
+          </div>
+        )}
       </section>
 
       <section className="rounded-2xl border border-white/10 bg-white/[0.03]">
@@ -164,6 +205,7 @@ export default function BeatEditor() {
           <div className="space-y-4 border-t border-white/10 p-4">
             <FileSlot label="Ta version d’écoute (avec ton tag vocal)" hint="MP3 ou WAV, 30 Mo max. Si tu en ajoutes une, elle remplace l’extrait automatique." kind="beatpreview" accept=".mp3,.wav" value={files.previewUploadId} onChange={setFile('previewUploadId')} optional />
             <FileSlot label="Stems (pistes séparées)" hint="Un fichier ZIP, livré avec les licences Illimitée et Exclusive." kind="stems" accept=".zip" value={files.stemsUploadId} onChange={setFile('stemsUploadId')} optional />
+            {mode === 'PAID' && (
             <div>
               <p className="text-sm font-semibold text-white">Autres licences</p>
               <p className="mb-2 text-xs text-gray-500">Une licence supérieure ne peut pas coûter moins cher qu’une licence inférieure.</p>
@@ -179,6 +221,7 @@ export default function BeatEditor() {
                 ))}
               </div>
             </div>
+            )}
             <label className="block text-sm text-gray-300">Tonalité
               <select className={`${input} mt-1`} value={f.musicKey} onChange={set('musicKey')}><option value="">Non précisée</option>{meta?.keys.map((k) => <option key={k}>{k}</option>)}</select>
             </label>

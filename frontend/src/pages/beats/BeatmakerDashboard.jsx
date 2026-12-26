@@ -146,7 +146,7 @@ export default function BeatmakerDashboard() {
       {d && (
         <>
           <div className="mt-5 grid grid-cols-3 gap-3 text-center">
-            {[[d.beats.length, 'Beats'], [d.totals.sales, 'Ventes'], [mru(d.totals.revenue), 'Prix cumulés']].map(([v, l]) => (
+            {[[d.beats.length, 'Beats'], [d.totals.sales, 'Ventes'], [mru(d.totals.revenue), 'Prix cumulés'], ...(d.totals.downloads ? [[d.totals.downloads, 'Téléchargements gratuits']] : [])].map(([v, l]) => (
               <div key={l} className="min-w-0 rounded-2xl bg-white/5 px-2 py-4"><p className="break-words text-base font-extrabold text-white sm:text-xl">{v}</p><p className="text-[11px] text-gray-400">{l}</p></div>
             ))}
           </div>
@@ -163,7 +163,7 @@ export default function BeatmakerDashboard() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold text-white">{b.title}</p>
                       <p className="text-xs text-gray-400"><span className={cls}>{st}</span> · {b.genre}{b.bpm ? ` · ${b.bpm} BPM` : ''} · {b.plays} écoute{b.plays > 1 ? 's' : ''} · {b.sales} vente{b.sales > 1 ? 's' : ''}</p>
-                      <p className="text-[11px] text-gray-500">{(b.allLicenses || []).filter((l) => l.enabled).map((l) => `${TIER_NAME[l.tier]} ${Number(l.price).toLocaleString('fr-FR')}`).join(' · ')}</p>
+                      <p className="text-[11px] text-gray-500">{(b.allLicenses || []).filter((l) => l.enabled).map((l) => (l.tier === 'FREE' ? 'Gratuit' : `${TIER_NAME[l.tier]} ${Number(l.price).toLocaleString('fr-FR')}`)).join(' · ')}</p>
                       {b.status === 'BLOCKED' && b.hiddenReason && <p className="text-xs text-red-300">Motif : {b.hiddenReason}</p>}
                     </div>
                     <div className="flex flex-col items-end gap-1 text-xs">
@@ -181,7 +181,7 @@ export default function BeatmakerDashboard() {
             <section className="mt-8">
               <h2 className="font-bold text-white">Dernières ventes</h2>
               <ul className="mt-3 divide-y divide-white/5 rounded-2xl border border-white/10 text-sm">
-                {d.recent.map((r) => <li key={r.number} className="flex items-center justify-between gap-3 p-3"><span className="min-w-0 truncate text-white">{r.title} <span className="text-gray-400">· {TIER_NAME[r.tier]} · {r.buyer}</span></span><span className="flex-shrink-0 text-violet-200">{mru(r.price)}</span></li>)}
+                {d.recent.map((r) => <li key={r.number} className="flex items-center justify-between gap-3 p-3"><span className="min-w-0 truncate text-white">{r.title} <span className="text-gray-400">· {TIER_NAME[r.tier]} · {r.buyer}</span></span><span className="flex-shrink-0 text-violet-200">{Number(r.price) ? mru(r.price) : 'Gratuit'}</span></li>)}
               </ul>
             </section>
           )}

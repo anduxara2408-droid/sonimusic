@@ -4,7 +4,7 @@ import { Disc3, Pause, Play } from 'lucide-react';
 import { mediaUrl } from '../../lib/api';
 import { useBeatAudio } from './useBeatAudio';
 
-export const TIER_NAME = { BASIC: 'Basic', PREMIUM: 'Premium', UNLIMITED: 'Illimitée', EXCLUSIVE: 'Exclusive' };
+export const TIER_NAME = { FREE: 'Gratuit', BASIC: 'Basic', PREMIUM: 'Premium', UNLIMITED: 'Illimitée', EXCLUSIVE: 'Exclusive' };
 export const mru = (n) => `${Number(n || 0).toLocaleString('fr-FR')} MRU`;
 
 export const PlayBtn = ({ id, size = 'h-12 w-12' }) => {
@@ -15,6 +15,18 @@ export const PlayBtn = ({ id, size = 'h-12 w-12' }) => {
       className={`flex ${size} flex-shrink-0 items-center justify-center rounded-full bg-amber-500 text-black shadow-lg hover:bg-amber-400`}>
       {on ? <Pause className="h-5 w-5" /> : <Play className="ml-0.5 h-5 w-5" />}
     </button>
+  );
+};
+
+export const PriceTag = ({ b }) => {
+  const paid = b.priceFrom != null;
+  if (b.free && !paid) return <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-300">Gratuit</span>;
+  if (!paid) return null;
+  return (
+    <span className="flex flex-col items-end gap-0.5">
+      {b.free && <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-300">Gratuit + payant</span>}
+      <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-300">dès {mru(b.priceFrom)}</span>
+    </span>
   );
 };
 
@@ -33,7 +45,7 @@ const BeatCard = ({ b }) => (
       </p>
     </div>
     <div className="flex flex-col items-end gap-2">
-      {b.priceFrom != null && <span className="text-xs font-bold text-amber-300">dès {mru(b.priceFrom)}</span>}
+      <PriceTag b={b} />
       <PlayBtn id={b.id} size="h-10 w-10" />
     </div>
   </Link>

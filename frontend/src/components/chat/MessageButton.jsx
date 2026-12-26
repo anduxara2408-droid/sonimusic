@@ -5,7 +5,7 @@ import api from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 
 // Bouton « Message » sur un profil : ouvre (ou crée) la conversation chiffrée.
-const MessageButton = ({ userId, role, className = '' }) => {
+const MessageButton = ({ userId, role, className = '', label = 'Message' }) => {
   const { isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
@@ -24,7 +24,7 @@ const MessageButton = ({ userId, role, className = '' }) => {
   return (
     <span className="inline-flex flex-col">
       <button onClick={open} disabled={busy} className={className || 'flex items-center gap-2 rounded-full border border-white/30 px-6 py-3 text-sm font-bold text-white hover:bg-white/10'}>
-        <MessageCircle className="h-4 w-4" /> Message
+        <MessageCircle className="h-4 w-4" /> {label}
       </button>
       {err && <span className="mt-1 text-xs text-red-300">{err}</span>}
     </span>
