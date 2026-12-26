@@ -72,6 +72,9 @@ CREATE TABLE IF NOT EXISTS "BeatInvite" (
   "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS "BeatInvite_from_idx" ON "BeatInvite" ("fromId", "createdAt" DESC);
+ALTER TABLE "Beat" ADD COLUMN IF NOT EXISTS "freeUploadId" INTEGER;
+ALTER TABLE "BeatInvite" ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'PENDING';
+ALTER TABLE "BeatInvite" ADD COLUMN IF NOT EXISTS "respondedAt" TIMESTAMPTZ;
 ALTER TABLE "Order" ADD COLUMN IF NOT EXISTS "beatLicenseId" INTEGER;
 ALTER TABLE "Order" ADD COLUMN IF NOT EXISTS "beatId" INTEGER;
 `;
@@ -79,20 +82,29 @@ ALTER TABLE "Order" ADD COLUMN IF NOT EXISTS "beatId" INTEGER;
 // Conditions de chaque licence. Elles sont copiées dans l'achat (snapshot) : un changement
 // ultérieur ne modifie jamais un contrat déjà conclu.
 export const TIERS = {
+  FREE: {
+    name: 'Gratuit', files: ['MP3'], streams: 0, clips: null, exclusive: false, free: true,
+    use: { youtube: true, social: true, streaming: false, live: false, radio: false },
+    terms: ['Téléchargement gratuit du fichier fourni par le beatmaker (souvent avec son tag vocal).', 'Tu peux poser ta voix dessus et publier le morceau sur YouTube et les réseaux sociaux.', 'Interdit : distribuer le morceau sur Spotify, Apple Music, Deezer, Boomplay ou toute autre plateforme de streaming ou de vente.', 'Usage non commercial : pas de vente du morceau et pas de revenus tirés de lui.', 'Licence non exclusive. Pour distribuer ou gagner de l’argent, achète une licence payante.'],
+  },
   BASIC: {
     name: 'Basic', files: ['MP3'], streams: 10000, clips: 1, exclusive: false,
+    use: { youtube: true, social: true, streaming: true, live: false, radio: false },
     terms: ['Fichier MP3 sans tag vocal.', 'Jusqu’à 10 000 écoutes cumulées sur l’ensemble des plateformes.', '1 clip vidéo.', 'Licence non exclusive : le beatmaker peut vendre ce beat à d’autres artistes.'],
   },
   PREMIUM: {
     name: 'Premium', files: ['MP3', 'WAV'], streams: 100000, clips: 3, exclusive: false,
+    use: { youtube: true, social: true, streaming: true, live: true, radio: true },
     terms: ['Fichier principal (WAV ou MP3, selon l’envoi du beatmaker) sans tag vocal.', 'Jusqu’à 100 000 écoutes cumulées.', '3 clips vidéo.', 'Concerts et radio autorisés.', 'Licence non exclusive.'],
   },
   UNLIMITED: {
     name: 'Illimitée', files: ['MP3', 'WAV', 'STEMS'], streams: null, clips: null, exclusive: false,
+    use: { youtube: true, social: true, streaming: true, live: true, radio: true, tv: true },
     terms: ['Fichier principal sans tag vocal, et pistes séparées (stems) si le beatmaker les a fournies.', 'Écoutes et clips illimités.', 'Concerts, radio et télévision autorisés.', 'Licence non exclusive.'],
   },
   EXCLUSIVE: {
     name: 'Exclusive', files: ['MP3', 'WAV', 'STEMS'], streams: null, clips: null, exclusive: true,
+    use: { youtube: true, social: true, streaming: true, live: true, radio: true, tv: true },
     terms: ['Tous les fichiers disponibles, stems compris s’ils ont été fournis.', 'Utilisation illimitée.', 'Le beat est retiré de la vente dès l’achat : plus personne ne peut l’acheter.', 'Les licences non exclusives vendues avant l’achat restent valables.'],
   },
 };
@@ -103,7 +115,7 @@ export const COMMON_TERMS = [
   'La licence est personnelle : elle ne se transfère pas à un autre artiste sans accord écrit du beatmaker.',
   'Le numéro de licence et la référence de commande prouvent l’achat.',
 ];
-const TIER_ORDER = ['BASIC', 'PREMIUM', 'UNLIMITED', 'EXCLUSIVE'];
+const TIER_ORDER = ['FREE', 'BASIC', 'PREMIUM', 'UNLIMITED', 'EXCLUSIVE'];
 export const BEAT_GENRES = ['Afrobeat', 'Trap', 'Hip-hop', 'Rap', 'Drill', 'Dancehall', 'Coupé-décalé', 'Mbalax', 'Traditionnel soninké', 'RnB', 'Afro-pop', 'Zouk', 'Gospel', 'Autre'];
 const KEYS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'].flatMap((k) => [`${k} maj`, `${k} min`]);
 const MIN_PRICE = 100;
@@ -119,6 +131,19 @@ const wrap = (fn) => (req, res, next) => fn(req, res, next).catch((e) => {
 });
 const mediaPath = (id) => (id ? `/api/media/${id}` : null);
 
+// Copie des conditions au moment de l'achat : un changement ultérieur ne modifie jamais un contrat déjà conclu.
+const beatSnapshot = (lic, buyer, buyerId, orderRef, price) => {
+  const t = TIERS[lic.tier];
+  return {
+    tier: lic.tier, tierName: t.name, terms: t.terms, common: COMMON_TERMS, streams: t.streams, clips: t.clips, exclusive: t.exclusive, use: t.use, free: Boolean(t.free),
+    stems: Boolean(lic.stemsUploadId) && t.files.includes('STEMS'),
+    beat: { title: lic.title, bpm: lic.bpm, key: lic.musicKey, genre: lic.genre },
+    beatmaker: { id: lic.beatmakerId, name: lic.beatmakerName },
+    buyer: { id: buyerId, name: buyer?.artistName || buyer?.name || 'Acheteur' },
+    orderRef, price,
+  };
+};
+
 // Appelé par payments.js dans la transaction qui marque la commande payée.
 export async function grantBeatLicense(client, order) {
   if (!order.beatLicenseId) return null;
@@ -130,14 +155,7 @@ export async function grantBeatLicense(client, order) {
   if (!lic) return null;
   const buyer = (await client.query(`SELECT name, "artistName", email FROM "User" WHERE id = $1`, [order.buyerId])).rows[0];
   const t = TIERS[lic.tier];
-  const snapshot = {
-    tier: lic.tier, tierName: t.name, terms: t.terms, common: COMMON_TERMS, streams: t.streams, clips: t.clips, exclusive: t.exclusive,
-    stems: Boolean(lic.stemsUploadId) && t.files.includes('STEMS'),
-    beat: { title: lic.title, bpm: lic.bpm, key: lic.musicKey, genre: lic.genre },
-    beatmaker: { id: lic.beatmakerId, name: lic.beatmakerName },
-    buyer: { id: order.buyerId, name: buyer?.artistName || buyer?.name || 'Acheteur' },
-    orderRef: order.ref, price: order.amount,
-  };
+  const snapshot = beatSnapshot(lic, buyer, order.buyerId, order.ref, order.amount);
   let p;
   for (let i = 0; i < 5 && !p; i += 1) {
     p = (await client.query(
@@ -158,6 +176,7 @@ export async function beatOrderInfo(pool, buyerId, licenseId) {
        FROM "BeatLicense" l JOIN "Beat" b ON b.id = l."beatId" WHERE l.id = $1`, [licenseId],
   )).rows[0];
   if (!l || !l.enabled || l.status !== 'PUBLISHED') return { error: 'Cette licence n’est plus en vente.', code: 404 };
+  if (l.tier === 'FREE') return { error: 'Ce beat est gratuit : utilise le bouton « Télécharger gratuitement ».', code: 400 };
   if (l.beatmakerId === buyerId) return { error: 'Tu ne peux pas acheter ton propre beat.', code: 400 };
   const owned = (await pool.query(`SELECT tier FROM "BeatPurchase" WHERE "buyerId" = $1 AND "beatId" = $2`, [buyerId, l.beatId])).rows;
   if (owned.some((o) => TIER_ORDER.indexOf(o.tier) >= TIER_ORDER.indexOf(l.tier))) {
@@ -192,11 +211,11 @@ export function registerBeatRoutes(app, { pool, authenticateToken, optionalAuth,
     for (const tier of TIER_ORDER) {
       const v = raw?.[tier];
       if (!v || !v.enabled) continue;
-      const price = Math.round(Number(v.price));
-      if (!Number.isFinite(price) || price < MIN_PRICE || price > MAX_PRICE) return { error: `Prix de la licence ${TIERS[tier].name} : entre ${MIN_PRICE} et ${MAX_PRICE.toLocaleString('fr-FR')} MRU.` };
+      const price = tier === 'FREE' ? 0 : Math.round(Number(v.price));
+      if (tier !== 'FREE' && (!Number.isFinite(price) || price < MIN_PRICE || price > MAX_PRICE)) return { error: `Prix de la licence ${TIERS[tier].name} : entre ${MIN_PRICE} et ${MAX_PRICE.toLocaleString('fr-FR')} MRU.` };
       out.push({ tier, price });
     }
-    if (!out.length) return { error: 'Active au moins une licence avec un prix.' };
+    if (!out.length) return { error: 'Choisis « Gratuit » ou indique un prix.' };
     for (let i = 1; i < out.length; i += 1) {
       if (out[i].price < out[i - 1].price) return { error: 'Une licence supérieure ne peut pas coûter moins cher qu’une licence inférieure.' };
     }
@@ -219,10 +238,10 @@ export function registerBeatRoutes(app, { pool, authenticateToken, optionalAuth,
     const want = Object.entries(ids).filter(([, v]) => v);
     if (!want.length) return {};
     const rows = (await pool.query(`SELECT id, kind, status, meta FROM "Upload" WHERE id = ANY($1::int[]) AND "userId" = $2`, [want.map(([, v]) => v), userId])).rows;
-    const kinds = { preview: ['beatpreview'], master: ['beat'], stems: ['stems'], cover: ['cover'] };
+    const kinds = { preview: ['beatpreview'], master: ['beat'], stems: ['stems'], cover: ['cover'], free: ['beatpreview'] };
     for (const [k, v] of want) {
       const r = rows.find((x) => x.id === v);
-      if (!r || !kinds[k].includes(r.kind) || !['READY', 'ATTACHED'].includes(r.status)) return { error: `Fichier ${k === 'preview' ? 'd’écoute' : k === 'master' ? 'principal' : k === 'stems' ? 'des stems' : 'de pochette'} invalide ou expiré. Renvoie-le.` };
+      if (!r || !kinds[k].includes(r.kind) || !['READY', 'ATTACHED'].includes(r.status)) return { error: `Fichier ${k === 'free' ? 'gratuit' : k === 'preview' ? 'd’écoute' : k === 'master' ? 'principal' : k === 'stems' ? 'des stems' : 'de pochette'} invalide ou expiré. Renvoie-le.` };
     }
     return { rows };
   };
@@ -232,7 +251,7 @@ export function registerBeatRoutes(app, { pool, authenticateToken, optionalAuth,
     b."coverUploadId", (b."stemsUploadId" IS NOT NULL) AS "hasStems", b."beatmakerId",
     COALESCE(u."artistName", u.name) AS "beatmakerName", u.handle AS "beatmakerHandle", u."profilePic" AS "beatmakerPic",
     (SELECT json_agg(json_build_object('id', l.id, 'tier', l.tier, 'price', l.price) ORDER BY l.price) FROM "BeatLicense" l WHERE l."beatId" = b.id AND l.enabled) AS licenses`;
-  const shape = (b) => ({ ...b, cover: mediaPath(b.coverUploadId), coverUploadId: undefined, licenses: b.licenses || [], priceFrom: b.licenses?.[0]?.price || null });
+  const shape = (b) => ({ ...b, cover: mediaPath(b.coverUploadId), coverUploadId: undefined, licenses: b.licenses || [], priceFrom: (b.licenses || []).filter((l) => l.tier !== 'FREE')[0]?.price || null, free: (b.licenses || []).some((l) => l.tier === 'FREE') });
 
   // ---------- Catalogue public ----------
   app.get('/api/beats', optionalAuth, wrap(async (req, res) => {
@@ -266,6 +285,34 @@ export function registerBeatRoutes(app, { pool, authenticateToken, optionalAuth,
     res.json({ ...shape(b), licenses: b.status === 'PUBLISHED' ? shape(b).licenses : [], sold, owner, owned });
   }));
 
+  // Téléchargement gratuit : crée une « licence gratuite » (usage YouTube et réseaux, sans distribution), sans paiement.
+  const freeLimiter = rateLimit({ name: 'beats-free', windowMs: 60 * 60 * 1000, max: 30 });
+  app.post('/api/beats/:id(\\d+)/free', authenticateToken, freeLimiter, wrap(async (req, res) => {
+    const u = await me(req.user.id);
+    if (!u || u.accountStatus !== 'ACTIVE') return res.status(403).json({ error: 'Compte indisponible' });
+    const lic = (await pool.query(
+      `SELECT l.*, b.title, b."beatmakerId", b.bpm, b."musicKey", b.genre, b."stemsUploadId", b."freeUploadId", COALESCE(x."artistName", x.name) AS "beatmakerName"
+         FROM "BeatLicense" l JOIN "Beat" b ON b.id = l."beatId" JOIN "User" x ON x.id = b."beatmakerId"
+        WHERE l."beatId" = $1 AND l.tier = 'FREE' AND l.enabled AND b.status = 'PUBLISHED'`, [toId(req.params.id)],
+    )).rows[0];
+    if (!lic || !lic.freeUploadId) return res.status(404).json({ error: 'Ce beat n’est pas disponible en téléchargement gratuit.' });
+    if (lic.beatmakerId === u.id) return res.status(400).json({ error: 'C’est ton propre beat.' });
+    const have = (await pool.query(`SELECT id, number FROM "BeatPurchase" WHERE "buyerId" = $1 AND "beatId" = $2 AND tier = 'FREE'`, [u.id, lic.beatId])).rows[0];
+    if (have) return res.json({ id: have.id, number: have.number, already: true });
+    const buyer = (await pool.query(`SELECT name, "artistName" FROM "User" WHERE id = $1`, [u.id])).rows[0];
+    let p = null;
+    for (let i = 0; i < 5 && !p; i += 1) {
+      p = (await pool.query(
+        `INSERT INTO "BeatPurchase" (number, "beatId", "licenseId", tier, "buyerId", "beatmakerId", "orderId", price, snapshot)
+         VALUES ($1,$2,$3,'FREE',$4,$5,NULL,0,$6) ON CONFLICT DO NOTHING RETURNING id, number`,
+        [licenseNumber(), lic.beatId, lic.id, u.id, lic.beatmakerId, JSON.stringify(beatSnapshot(lic, buyer, u.id, null, 0))],
+      )).rows[0];
+    }
+    if (!p) return res.status(500).json({ error: 'Réessaie dans un instant.' });
+    notify(pool, lic.beatmakerId, { type: 'beat', title: 'Téléchargement gratuit', message: `${buyer?.artistName || buyer?.name || 'Un artiste'} a téléchargé « ${lic.title} » gratuitement.`, link: `/beat/${lic.beatId}`, actorId: u.id }).catch(() => {});
+    res.status(201).json({ id: p.id, number: p.number });
+  }));
+
   // Écoute : version d'écoute (souvent avec tag vocal), lien court.
   app.get('/api/beats/:id(\\d+)/preview', previewLimiter, wrap(async (req, res) => {
     if (!storageConfigured()) return res.status(503).json({ error: 'Stockage indisponible' });
@@ -287,7 +334,7 @@ export function registerBeatRoutes(app, { pool, authenticateToken, optionalAuth,
          FROM "Beat" b JOIN "User" u ON u.id = b."beatmakerId" WHERE b."beatmakerId" = $1 AND b.status <> 'DELETED' ORDER BY b."createdAt" DESC`, [req.maker.id],
     );
     const totals = (await pool.query(
-      `SELECT COUNT(*)::int AS sales, COALESCE(SUM(price), 0)::int AS revenue, COUNT(DISTINCT "buyerId")::int AS buyers FROM "BeatPurchase" WHERE "beatmakerId" = $1`, [req.maker.id],
+      `SELECT COUNT(*) FILTER (WHERE price > 0)::int AS sales, COUNT(*) FILTER (WHERE price = 0)::int AS downloads, COALESCE(SUM(price), 0)::int AS revenue, COUNT(DISTINCT "buyerId") FILTER (WHERE price > 0)::int AS buyers FROM "BeatPurchase" WHERE "beatmakerId" = $1`, [req.maker.id],
     )).rows[0];
     const recent = (await pool.query(
       `SELECT p.number, p.tier, p.price, p."createdAt", p.snapshot->'beat'->>'title' AS title, p.snapshot->'buyer'->>'name' AS buyer, p."buyerId"
@@ -312,7 +359,10 @@ export function registerBeatRoutes(app, { pool, authenticateToken, optionalAuth,
       preview: toId(b.previewUploadId) || beat?.previewUploadId, master: toId(b.masterUploadId) || beat?.masterUploadId,
       stems: b.stemsUploadId === null ? null : (toId(b.stemsUploadId) || beat?.stemsUploadId || null),
       cover: b.coverUploadId === null ? null : (toId(b.coverUploadId) || beat?.coverUploadId || null),
+      free: b.freeUploadId === null ? null : (toId(b.freeUploadId) || beat?.freeUploadId || null),
     };
+    if (lic.list.some((l) => l.tier === 'FREE') && !ids.free) return res.status(400).json({ error: 'Pour un téléchargement gratuit, ajoute le fichier gratuit (avec ton tag vocal) : les gens ne reçoivent pas ton beat original.' });
+    if (!lic.list.some((l) => l.tier === 'FREE')) ids.free = null;
     if (!ids.preview) return res.status(400).json({ error: 'Ajoute la version d’écoute du beat.' });
     if (!ids.master) return res.status(400).json({ error: 'Ajoute le fichier principal (livré à l’acheteur).' });
     const up = await checkUploads(req.maker.id, ids);
@@ -326,16 +376,16 @@ export function registerBeatRoutes(app, { pool, authenticateToken, optionalAuth,
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
-      const vals = [f.title, f.genre, f.bpm, f.musicKey, f.mood, f.tags, f.description, ids.cover, ids.preview, ids.master, ids.stems, duration, status];
+      const vals = [f.title, f.genre, f.bpm, f.musicKey, f.mood, f.tags, f.description, ids.cover, ids.preview, ids.master, ids.stems, duration, status, ids.free];
       if (isNew) {
         beat = (await client.query(
-          `INSERT INTO "Beat" (title, genre, bpm, "musicKey", mood, tags, description, "coverUploadId", "previewUploadId", "masterUploadId", "stemsUploadId", duration, status, "beatmakerId")
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *`, [...vals, req.maker.id],
+          `INSERT INTO "Beat" (title, genre, bpm, "musicKey", mood, tags, description, "coverUploadId", "previewUploadId", "masterUploadId", "stemsUploadId", duration, status, "freeUploadId", "beatmakerId")
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING *`, [...vals, req.maker.id],
         )).rows[0];
       } else {
         beat = (await client.query(
           `UPDATE "Beat" SET title=$1, genre=$2, bpm=$3, "musicKey"=$4, mood=$5, tags=$6, description=$7, "coverUploadId"=$8, "previewUploadId"=$9, "masterUploadId"=$10,
-                  "stemsUploadId"=$11, duration=$12, status = CASE WHEN status = 'BLOCKED' THEN status ELSE $13 END, "updatedAt" = NOW() WHERE id = $14 RETURNING *`, [...vals, beat.id],
+                  "stemsUploadId"=$11, duration=$12, status = CASE WHEN status = 'BLOCKED' THEN status ELSE $13 END, "freeUploadId"=$14, "updatedAt" = NOW() WHERE id = $15 RETURNING *`, [...vals, beat.id],
         )).rows[0];
       }
       await client.query(`UPDATE "BeatLicense" SET enabled = false WHERE "beatId" = $1`, [beat.id]);
@@ -410,20 +460,46 @@ export function registerBeatRoutes(app, { pool, authenticateToken, optionalAuth,
     if (message.length < 5) return res.status(400).json({ error: 'Écris un petit message (5 caractères minimum).' });
     const dup = await pool.query(`SELECT 1 FROM "BeatInvite" WHERE "fromId" = $1 AND "toId" = $2 AND "createdAt" > NOW() - INTERVAL '7 days'`, [req.maker.id, target.id]);
     if (dup.rows.length) return res.status(429).json({ error: 'Tu as déjà invité ce compte cette semaine.' });
-    await pool.query(`INSERT INTO "BeatInvite" ("fromId", "toId", "beatId", message) VALUES ($1,$2,$3,$4)`, [req.maker.id, target.id, beat?.id || null, message]);
+    const inviteId = (await pool.query(`INSERT INTO "BeatInvite" ("fromId", "toId", "beatId", message) VALUES ($1,$2,$3,$4) RETURNING id`, [req.maker.id, target.id, beat?.id || null, message])).rows[0].id;
     const from = req.maker.name;
-    const link = beat ? `/beat/${beat.id}` : `/user/${req.maker.id}`;
+    const link = `/invitation/${inviteId}`;
     await notify(pool, target.id, { type: 'invite', title: `${from} t’invite`, message: beat ? `Beat « ${beat.title} » : ${message}` : message, link, actorId: req.maker.id });
     if (sendEmail && target.email) {
       const tpl = simpleTpl({
         subject: `${from} te propose ${beat ? 'un beat' : 'ses services'} sur DANBE MUSIC`, title: `${from} t’invite`, badge: 'Beatmaker', accent: 'gold', to: target.email,
         bodyHtml: para(`Le beatmaker <b>${esc(from)}</b> t’a envoyé ce message :`) + box(esc(message)) + (beat ? para(`Beat proposé : <b>${esc(beat.title)}</b>.`) : '')
-          + para('Tu peux écouter, acheter une licence ou lui répondre par message sur DANBE MUSIC.'),
-        cta: { label: beat ? 'Écouter le beat' : 'Voir son profil', url: `${frontendUrl}${link}` },
+          + para('Tu peux accepter ou refuser l’invitation sur DANBE MUSIC.'),
+        cta: { label: 'Voir l’invitation', url: `${frontendUrl}${link}` },
       });
       sendEmail({ to: target.email, subject: tpl.subject, html: tpl.html }).catch(() => {});
     }
     res.status(201).json({ sent: true });
+  }));
+
+  // Voir une invitation (destinataire ou expéditeur) et y répondre.
+  app.get('/api/beat-invites/:id', authenticateToken, wrap(async (req, res) => {
+    const r = (await pool.query(
+      `SELECT i.id, i."fromId", i."toId", i.message, i.status, i."createdAt", i."respondedAt", i."beatId",
+              COALESCE(f."artistName", f.name) AS "fromName", f."profilePic" AS "fromPic", COALESCE(t."artistName", t.name) AS "toName",
+              b.title AS "beatTitle", b."coverUploadId" AS "beatCover", b.status AS "beatStatus"
+         FROM "BeatInvite" i JOIN "User" f ON f.id = i."fromId" JOIN "User" t ON t.id = i."toId" LEFT JOIN "Beat" b ON b.id = i."beatId" WHERE i.id = $1`, [toId(req.params.id)],
+    )).rows[0];
+    if (!r || (r.toId !== req.user.id && r.fromId !== req.user.id)) return res.status(404).json({ error: 'Invitation introuvable' });
+    const services = (await pool.query(`SELECT id, title, "priceFrom", "deliveryDays" FROM "BeatService" WHERE "userId" = $1 ORDER BY position, id LIMIT 6`, [r.fromId])).rows;
+    res.json({ id: r.id, mine: r.toId === req.user.id, status: r.status, message: r.message, createdAt: r.createdAt, respondedAt: r.respondedAt,
+      from: { id: r.fromId, name: r.fromName, pic: r.fromPic }, to: { id: r.toId, name: r.toName },
+      beat: r.beatId && r.beatStatus === 'PUBLISHED' ? { id: r.beatId, title: r.beatTitle, cover: mediaPath(r.beatCover) } : null, services });
+  }));
+  const respondLimiter = rateLimit({ name: 'beat-invite-respond', windowMs: 60 * 60 * 1000, max: 60 });
+  app.post('/api/beat-invites/:id/respond', authenticateToken, respondLimiter, wrap(async (req, res) => {
+    const accept = req.body?.accept === true;
+    const r = (await pool.query(`UPDATE "BeatInvite" SET status = $2, "respondedAt" = NOW() WHERE id = $1 AND "toId" = $3 AND status = 'PENDING' RETURNING "fromId", "beatId"`, [toId(req.params.id), accept ? 'ACCEPTED' : 'DECLINED', req.user.id])).rows[0];
+    if (!r) return res.status(409).json({ error: 'Cette invitation n’existe pas ou a déjà reçu une réponse.' });
+    const who = (await pool.query(`SELECT COALESCE("artistName", name) AS name FROM "User" WHERE id = $1`, [req.user.id])).rows[0]?.name || 'Un artiste';
+    await notify(pool, r.fromId, accept
+      ? { type: 'invite', title: `${who} a accepté ton invitation`, message: 'Tu peux maintenant lui écrire pour continuer.', link: `/invitation/${toId(req.params.id)}`, actorId: req.user.id }
+      : { type: 'invite', title: `${who} a décliné ton invitation`, message: 'Pas de souci : tu peux en inviter d’autres.', link: `/invitation/${toId(req.params.id)}`, actorId: req.user.id });
+    res.json({ status: accept ? 'ACCEPTED' : 'DECLINED', fromId: r.fromId });
   }));
 
   // ---------- Acheteur ----------
@@ -444,9 +520,11 @@ export function registerBeatRoutes(app, { pool, authenticateToken, optionalAuth,
   // Fichiers : liens de téléchargement courts, seulement pour l'acheteur.
   app.get('/api/me/beats/:id/files', authenticateToken, wrap(async (req, res) => {
     if (!storageConfigured()) return res.status(503).json({ error: 'Stockage indisponible' });
-    const p = (await pool.query(`SELECT p.*, b."masterUploadId", b."stemsUploadId" FROM "BeatPurchase" p JOIN "Beat" b ON b.id = p."beatId" WHERE p.id = $1 AND p."buyerId" = $2`, [toId(req.params.id), req.user.id])).rows[0];
+    const p = (await pool.query(`SELECT p.*, b."masterUploadId", b."stemsUploadId", b."freeUploadId" FROM "BeatPurchase" p JOIN "Beat" b ON b.id = p."beatId" WHERE p.id = $1 AND p."buyerId" = $2`, [toId(req.params.id), req.user.id])).rows[0];
     if (!p) return res.status(404).json({ error: 'Achat introuvable' });
-    const ids = [p.masterUploadId, p.snapshot?.stems ? p.stemsUploadId : null].filter(Boolean);
+    const mainId = p.tier === 'FREE' ? p.freeUploadId : p.masterUploadId;
+    if (!mainId) return res.status(404).json({ error: 'Fichier indisponible' });
+    const ids = [mainId, p.tier !== 'FREE' && p.snapshot?.stems ? p.stemsUploadId : null].filter(Boolean);
     const ups = (await pool.query(`SELECT id, bucket, key, "originalName" FROM "Upload" WHERE id = ANY($1::int[])`, [ids])).rows;
     const safe = (s) => String(s || 'beat').replace(/[^\w.\- ]+/g, '').slice(0, 80) || 'beat';
     const link = (u, label) => u && {
@@ -454,7 +532,7 @@ export function registerBeatRoutes(app, { pool, authenticateToken, optionalAuth,
       url: presign({ method: 'GET', bucket: u.bucket, key: u.key, expires: 900, query: { 'response-content-disposition': `attachment; filename="${safe(`${p.snapshot.beat.title} - ${label}`)}.${(u.originalName || '').split('.').pop() || 'mp3'}"` } }),
     };
     res.json({
-      files: [link(ups.find((u) => u.id === p.masterUploadId), 'Fichier principal'), link(ups.find((u) => u.id === p.stemsUploadId), 'Stems')].filter(Boolean),
+      files: [link(ups.find((u) => u.id === mainId), p.tier === 'FREE' ? 'Fichier gratuit' : 'Fichier principal'), link(ups.find((u) => u.id === p.stemsUploadId), 'Stems')].filter(Boolean),
       expiresIn: 900,
     });
   }));

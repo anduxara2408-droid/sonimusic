@@ -61,6 +61,7 @@ const Contact = lazy(() => import('./pages/Contact'));
 const XaraMotionLabel = lazy(() => import('./pages/XaraMotionLabel'));
 const Beats = lazy(() => import('./pages/beats/Beats'));
 const BeatPage = lazy(() => import('./pages/beats/BeatPage'));
+const InvitePage = lazy(() => import('./pages/beats/InvitePage'));
 const BeatmakerDashboard = lazy(() => import('./pages/beats/BeatmakerDashboard'));
 const BeatEditor = lazy(() => import('./pages/beats/BeatEditor'));
 const LicensePage = lazy(() => import('./pages/beats/LicensePage'));
@@ -206,6 +207,7 @@ function App() {
             <Route path="/contact" element={<Layout><Contact /></Layout>} />
             <Route path="/beats" element={<Layout><Beats /></Layout>} />
             <Route path="/beat/:id" element={<Layout><BeatPage /></Layout>} />
+            <Route path="/invitation/:id" element={<PrivateRoute><Layout><InvitePage /></Layout></PrivateRoute>} />
             <Route path="/licence/:number" element={<PrivateRoute><Layout><LicensePage /></Layout></PrivateRoute>} />
             <Route path="/beatmaker" element={<RoleRoute roles={['BEATMAKER']}><Layout><BeatmakerDashboard /></Layout></RoleRoute>} />
             <Route path="/beatmaker/new" element={<RoleRoute roles={['BEATMAKER']}><Layout><BeatEditor /></Layout></RoleRoute>} />

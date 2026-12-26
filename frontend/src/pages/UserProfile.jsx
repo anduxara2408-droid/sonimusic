@@ -13,6 +13,7 @@ import MessageButton from '../components/chat/MessageButton';
 import FollowButton from '../components/social/FollowButton';
 import { Contacts, SocialStats, useSocial } from '../components/social/ProfileSocial';
 import { SectionTitle } from '../components/SongItems';
+import BeatmakerShowcase from '../components/artist/BeatmakerShowcase';
 import { ROLE_BADGE, ROLE_LABEL } from '../lib/profile';
 
 // Profil public d'un auditeur ou d'un beatmaker (les artistes et labels ont leur propre page).
@@ -84,6 +85,8 @@ const UserProfile = () => {
           <p className="whitespace-pre-line text-sm leading-relaxed text-gray-300">{p.bio}</p>
         </section>
       )}
+
+      {p.role === 'BEATMAKER' && <BeatmakerShowcase userId={p.id} name={p.artistName || p.name} isMe={isMe} role={p.role} />}
 
       <section className="mt-8">
         <SectionTitle title="Playlists publiques" />

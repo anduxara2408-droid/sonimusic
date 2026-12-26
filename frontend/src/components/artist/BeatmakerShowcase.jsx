@@ -3,9 +3,10 @@ import { Link } from 'react-router-dom';
 import api from '../../lib/api';
 import { SectionTitle } from '../SongItems';
 import BeatCard, { mru } from '../beats/BeatCard';
+import MessageButton from '../chat/MessageButton';
 
 // Profil public d'un beatmaker : ses beats en vente et les services qu'il propose.
-const BeatmakerShowcase = ({ userId, name, isMe }) => {
+const BeatmakerShowcase = ({ userId, name, isMe, role = 'BEATMAKER' }) => {
   const [beats, setBeats] = useState(null);
   const [services, setServices] = useState(null);
   useEffect(() => {
@@ -34,10 +35,15 @@ const BeatmakerShowcase = ({ userId, name, isMe }) => {
                   {s.priceFrom ? <span>À partir de <b className="text-white">{mru(s.priceFrom)}</b></span> : <span>Prix sur demande</span>}
                   {s.deliveryDays ? <span>Livraison en {s.deliveryDays} jour{s.deliveryDays > 1 ? 's' : ''}</span> : null}
                 </p>
+                <div className="mt-3">
+                  {isMe
+                    ? <Link to="/beatmaker" className="text-xs font-semibold text-violet-300 underline">Modifier dans mon espace beatmaker</Link>
+                    : <MessageButton userId={userId} role={role} label="Demander ce service" className="inline-flex items-center gap-2 rounded-full bg-violet-400 px-4 py-2 text-sm font-bold text-black hover:bg-violet-300" />}
+                </div>
               </li>
             ))}
           </ul>
-          {!isMe && <p className="mt-3 text-sm text-gray-400">Pour commander, écris à {name} avec le bouton « Message » en haut de la page.</p>}
+          {!isMe && <p className="mt-3 text-xs text-gray-500">Le bouton ouvre une conversation avec {name} : vous vous mettez d’accord sur le prix et le délai.</p>}
         </section>
       )}
       {isMe && services && services.length === 0 && (
