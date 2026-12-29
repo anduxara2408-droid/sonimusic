@@ -36,7 +36,9 @@ export default api;
 export const mediaUrl = (path) => {
   if (!path) return '';
   if (/^https?:\/\//.test(path)) return path;
-  return path.startsWith('/') ? path : `/${path}`;
+  const p = path.startsWith('/') ? path : `/${path}`;
+  // Les pochettes de beats viennent de l'API (/api/media/…), pas du site : sans l'adresse de l'API, l'image est cassée.
+  return p.startsWith('/api/') ? `${API_URL}${p}` : p;
 };
 
 // Adresse à partager : la page de partage donne l'aperçu (pochette, titre) puis ouvre la vraie page.
